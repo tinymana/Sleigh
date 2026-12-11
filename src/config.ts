@@ -95,7 +95,7 @@ export const TUNING = {
 /** Painted sprite characters, one per zombie look (see chapters.ts SpawnDef.look). */
 export type ZChar = 'clubkid' | 'queen' | 'leather' | 'santa' | 'church' | 'gym' | 'churchman' | 'teen' | 'pumpkin' | 'sweater' | 'scio' | 'mormon' | 'influencer' | 'rocker' | 'rapper' | 'producer' | 'alt' | 'furry'
   | 'valet' | 'wrapper' | 'lifeguard' | 'bouncer' | 'baller' | 'swimmer' | 'swimmer2'
-  | 'partygoer' | 'biker' | 'laborer' | 'shopkeeper';
+  | 'partygoer' | 'biker' | 'laborer' | 'shopkeeper' | 'redjacket' | 'bluevest' | 'lowrider';
 export type SpriteChar = ZChar | 'jesus' | 'rudolph' | SurvivorChar;
 /** Survivors with painted art, by survivor id (others still use the ink drawing). */
 export type SurvivorChar = 'holly' | 'mary' | 'anita';
@@ -107,6 +107,7 @@ const ZCHARS: Record<number, ZChar> = {
   16: 'rapper', 17: 'producer', 18: 'alt', 19: 'furry',
   20: 'valet', 21: 'wrapper', 22: 'lifeguard', 23: 'bouncer', 24: 'baller', 25: 'swimmer', 26: 'swimmer2',
   27: 'partygoer', 28: 'biker', 29: 'laborer', 30: 'shopkeeper',
+  31: 'redjacket', 32: 'bluevest', 33: 'lowrider',
 };
 export const zcharFor = (look: number): ZChar => ZCHARS[look] ?? 'queen';
 /** Debris looks used for the boss corpses (not regular zombies). */
@@ -159,6 +160,9 @@ export const SPRITES: Record<SpriteChar, SpriteMeta> = {
   biker: { h: 2.05, aspect: 2 / 3, head: [0.33, 0, 0.6, 0.18], armL: [0.04, 0.15, 0.4, 0.59], armR: [0.68, 0.2, 0.95, 0.6], body: [0.22, 0.02, 0.78, 1], armPart: 0.85, headPart: 0.45, fall: -1 },
   laborer: { h: 2.0, aspect: 2 / 3, head: [0.36, 0, 0.6, 0.18], armL: [0.04, 0.16, 0.33, 0.6], armR: [0.63, 0.16, 0.96, 0.62], body: [0.22, 0.02, 0.78, 1], armPart: 0.85, headPart: 0.45, fall: -1 },
   shopkeeper: { h: 1.9, aspect: 2 / 3, head: [0.34, 0, 0.62, 0.18], armL: [0.06, 0.17, 0.37, 0.57], armR: [0.63, 0.2, 0.93, 0.69], body: [0.22, 0.02, 0.78, 1], armPart: 0.8, headPart: 0.5, fall: -1 },
+  redjacket: { h: 2.05, aspect: 2 / 3, head: [0.33, 0, 0.63, 0.18], armL: [0.06, 0.16, 0.33, 0.59], armR: [0.61, 0.2, 0.94, 0.6], body: [0.22, 0.02, 0.78, 1], armPart: 0.85, headPart: 0.5, fall: -1 },
+  bluevest: { h: 2.05, aspect: 2 / 3, head: [0.3, 0, 0.61, 0.18], armL: [0.04, 0.15, 0.29, 0.59], armR: [0.66, 0.23, 0.96, 0.62], body: [0.2, 0.02, 0.8, 1], armPart: 0.85, headPart: 0.5, fall: -1 },
+  lowrider: { h: 2.05, aspect: 2 / 3, head: [0.37, 0, 0.6, 0.18], armL: [0.07, 0.23, 0.3, 0.6], armR: [0.66, 0.19, 0.93, 0.6], body: [0.22, 0.02, 0.78, 1], armPart: 0.85, headPart: 0.45, fall: -1 },
   gym: { h: 2.0, aspect: 2 / 3, head: [0.37, 0, 0.63, 0.19], armL: [0.06, 0.21, 0.33, 0.59], armR: [0.66, 0.21, 0.95, 0.59], body: [0.28, 0, 0.72, 1], armPart: 0.85, headPart: 0.42, fall: -1 },
   // Halo centre sits at (0.53, 0.115) of the canvas, i.e. 4.45 world units up, where the sim's weak point is.
   // Drawn facing right and mirrored when he walks left. Nose measured on the art; the nose is the weak point.

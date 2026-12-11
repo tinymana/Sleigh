@@ -51,6 +51,9 @@ CHARS = {
     'biker': ('butch_biker', 800, False),
     'laborer': ('mexican_day_laborer', 800, False),
     'shopkeeper': ('korean_store_owner', 800, False),
+    'redjacket': ('red_streetwear', 800, False),
+    'bluevest': ('blue_streetwear', 800, False),
+    'lowrider': ('lowrider_streetwear', 800, False),
     'jesus': ('jesus', 1280, False),
     'rudolph': ('rudolph', 1280, False),
 }

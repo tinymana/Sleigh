@@ -3,7 +3,7 @@
 import { TUNING, SPRITES, zcharFor, NBox, SURVIVOR_ART } from '../config';
 
 /** Zombie looks that can join the Rudolph fight in the parking lot. */
-const RUDOLPH_ADDS = [0, 1, 1, 2, 3, 7, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 27, 28, 29, 30];
+const RUDOLPH_ADDS = [0, 1, 1, 2, 3, 7, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 27, 28, 29, 30, 31, 32, 33];
 import { CHAPTERS, ChapterDef, ShotDef, CamKey, CHURCH, LOT, BARKS, BossKind } from './chapters';
 import { makeView, View, Cam, billboardRect, project, inRect, toCam, SRect } from './proj';
 import type {

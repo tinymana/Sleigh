@@ -10,7 +10,8 @@ export interface CamKey { t: number; x: number; z: number; yaw?: number; y?: num
  *  12 Scientology guy, 13 Mormon on a bike, 14 influencer, 15 hair band singer,
  *  16 rapper, 17 Hollywood producer, 18 alt kid, 19 furry in a fox suit,
  *  20 valet, 21 mall gift wrapper, 22 rooftop lifeguard, 23 bouncer, 24 basketball player, 25/26 swimmers,
- *  27 partygoer, 28 butch biker, 29 day laborer, 30 store owner (8 and 9 are boss corpses) */
+ *  27 partygoer, 28 butch biker, 29 day laborer, 30 store owner,
+ *  31 red bomber, 32 cobalt vest, 33 lowrider (8 and 9 are boss corpses) */
 export interface SpawnDef { at: number; x: number; z: number; emerge: Emerge; group?: string; ex?: number; look?: number; /** walk speed multiplier (zombies from far doorways) */ spd?: number }
 export interface HoldDef { at: number; until: 'clear' | 'chimneys'; group?: string; max?: number }
 export interface ChimneyDef { id: string; x: number; y: number; z: number }
@@ -83,12 +84,12 @@ const crash: ShotDef = {
     { at: 1.6, x: -2.0, z: 13.3, emerge: 'rise', group: 'a', look: 1 },
     { at: 2.0, x: 2.0, z: 24, emerge: 'walk', group: 'a', look: 12 },
     { at: 2.4, x: -12.4, z: 19.5, emerge: 'door', ex: -1.2, group: 'a', look: 20, spd: 1.9 },
-    { at: 2.9, x: -4.5, z: 22, emerge: 'walk', group: 'a', look: 10 },
+    { at: 2.9, x: -4.5, z: 22, emerge: 'walk', group: 'a', look: 32 },
     { at: 3.4, x: 1.2, z: 21, emerge: 'walk', group: 'a', look: 13 },
     { at: 3.9, x: 5.5, z: 26, emerge: 'walk', group: 'a', look: 16, spd: 1.6 },
     { at: 4.4, x: 12.0, z: 19.5, emerge: 'door', ex: 1.2, group: 'a', look: 17, spd: 1.9 },
-    { at: 5.0, x: -2.0, z: 13.3, emerge: 'rise', group: 'a', look: 7 },
-    { at: 5.6, x: -1.0, z: 28, emerge: 'walk', group: 'a', look: 17, spd: 2.2 },
+    { at: 5.0, x: -2.0, z: 13.3, emerge: 'rise', group: 'a', look: 33 },
+    { at: 5.6, x: -1.0, z: 28, emerge: 'walk', group: 'a', look: 31, spd: 2.2 },
     { at: 6.3, x: -12.4, z: 19.5, emerge: 'door', ex: -1.2, group: 'a', look: 11, spd: 1.9 },
     { at: 7.0, x: 3.5, z: 23, emerge: 'walk', group: 'a', look: 15 },
     { at: 7.8, x: 12.0, z: 19.5, emerge: 'door', ex: 1.2, group: 'a', look: 23, spd: 1.9 },
