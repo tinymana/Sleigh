@@ -519,7 +519,9 @@ export class Sim {
   elfTrigger(ax: number, ay: number) {
     const e = this.elf;
     for (const tag of this.tags) if (tag.enabled && tag.rect && inRect(tag.rect, ax, ay)) { this.useTag(tag); return; }
-    if (e.cd > 0 || e.reloadT > 0) return;
+    if (e.cd > 0) return;
+    // like Santa's shotgun, pulling the trigger with rounds left cancels a reload (no dead trigger after an accidental flick)
+    if (e.reloadT > 0) { if (e.loaded > 0) e.reloadT = 0; else return; }
     if (e.loaded <= 0) { this.elfReload(); return; }
     e.loaded--; e.cd = TUNING.elfCooldown; e.recoil = 1; e.muzzle = 0.06; e.shots++;
     this.stats.shots++;

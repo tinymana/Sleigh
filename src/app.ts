@@ -282,7 +282,7 @@ export class App {
           <canvas id="lgqr" width="220" height="220" aria-label="QR code to join with your phone"></canvas>
           <div class="lg-steps">
             <p><b>1.</b> Scan the code with your phone's camera.<br><small id="lgurl"></small></p>
-            <p><b>2.</b> Tap <b>LOAD UP</b>, point the top of the phone at the middle of this screen, tap <b>CENTER</b>.</p>
+            <p><b>2.</b> Tap <b>LOAD UP</b>, point the top of the phone at the middle of this screen and tap <b>CENTER</b>, then at its top-right corner and tap <b>CORNER</b>.</p>
             <p><b>3.</b> Pull the candy-cane trigger. Flick the phone down to reload.</p>
             <p><b>2 PLAYERS:</b> a second phone scans the same code and joins as <b>Santa's Little Helper</b>, an elf with a six-shot revolver. You share Santa's hearts and presents.</p>
             <p class="lg-status" id="lgstatus">Starting up…</p>

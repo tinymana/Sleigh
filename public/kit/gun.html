@@ -89,6 +89,13 @@ input{font:400 44px/1 var(--hfont);width:6ch;text-align:center;letter-spacing:10
   <button id="centerBtn"><span class="lbl">Center</span></button>
 </section>
 
+<section class="scr" id="sCorner">
+  <h1>Now the corner</h1>
+  <p id="cornerTip">Point the top of your phone at the <b>top-right corner of the screen</b> and tap Corner. This fits the sight to your screen's size and how far away you are.</p>
+  <button id="cornerBtn"><span class="lbl">Corner</span></button>
+  <button class="sm alt" id="cornerSkip">Skip</button>
+</section>
+
 <section class="scr" id="sGun" style="justify-content:space-between">
   <style>
     #sGun{padding-top:calc(40px + env(safe-area-inset-top))}
@@ -163,7 +170,11 @@ if (!id) { id = Math.random().toString(36).slice(2, 10); try { sessionStorage.se
 let room = LG.cleanCode(params.get('r')), link = null, slot = -1, live = false, helloT = null, cfg = null;
 let tv = {s: 'title', left: null, score: 0, ask: null, win: null, msg: null};
 let aimOn = false, touchpad = false, a0 = null, b0 = null, curA = 0, curB = 0, ax = 0, ay = 0, ry = 0, lastSend = 0, lastX = 9, lastY = 9;
-let lastB = null, lastBt = 0, reloadT = 0, below = false;
+let lastB = null, lastBt = 0, reloadT = 0, below = false, trigT = -1e9;
+/* degrees from the middle of the screen to its right edge and top edge, measured by the corner step (null = not measured) */
+let spanX = null, spanY = null;
+/* recent sight positions, so a shot uses where the gun pointed just before the thumb jolted the phone */
+const hist = [];
 let sens = 5; try { sens = +localStorage.getItem('lg_sens') || 5; } catch (e) {}
 $('sVal').textContent = sens;
 
@@ -234,23 +245,27 @@ function onTilt(e) {
   if (e.alpha == null || e.beta == null) return;
   aimOn = true; curA = e.alpha; curB = e.beta;
   const now = performance.now();
-  if (lastB != null && cfg && cfg.reload && now - lastBt < 120) {           // quick downward flick = reload
+  if (lastB != null && cfg && cfg.reload && now - lastBt < 120 && now - trigT > 450) { // quick downward flick = reload
     const v = (curB - lastB) / ((now - lastBt) / 1000);
-    if (v < -320) reload();
+    if (v < -480) reload();
   }
   lastB = curB; lastBt = now;
   if (a0 == null) return;
-  const span = 26 - sens * 2.2; // degrees from the middle to the edge of the TV
+  // degrees from the middle to the edge of the screen: measured by the corner step when done (a far TV is a
+  // narrow angle, a laptop a wide one), otherwise a guess; Aim speed nudges either way
+  const tune = 1 - (sens - 5) * 0.07;
+  const span = spanX ? spanX * tune : 26 - sens * 2.2, spanV = spanY ? spanY * tune : span * .5625;
   let dA = a0 - curA; if (dA > 180) dA -= 360; if (dA < -180) dA += 360;
-  const nx = dA / span, ny = -(curB - b0) / (span * .5625);
+  const nx = dA / span, ny = -(curB - b0) / spanV;
   ry = ny;
-  if (cfg && cfg.reload) { if (ny > 1.35 && !below) { below = true; reload(); } else if (ny < 1.0) below = false; } // point below the TV = reload
+  if (cfg && cfg.reload && now - trigT > 450) { if (ny > 1.35 && !below) { below = true; reload(); } else if (ny < 1.0) below = false; } // point below the TV = reload
   ax += (Math.max(-1, Math.min(1, nx)) - ax) * .55; ay += (Math.max(-1, Math.min(1, ny)) - ay) * .55;
+  hist.push({t: now, x: ax, y: ay}); while (hist.length && now - hist[0].t > 400) hist.shift();
   pushAim();
 }
 function pushAim(force) {
   const now = performance.now();
-  if (!force && now - lastSend < 40) return;
+  if (!force && now - lastSend < 25) return;
   if (!force && Math.abs(ax - lastX) < .002 && Math.abs(ay - lastY) < .002 && now - lastSend < 1000) return;
   lastSend = now; lastX = ax; lastY = ay;
   send({t: 'aim', x: +ax.toFixed(4), y: +ay.toFixed(4)});
@@ -269,7 +284,18 @@ $('enable').onclick = async () => {
     else show('sCenter');
   }, 900);
 };
-$('centerBtn').onclick = () => { a0 = curA; b0 = curB; ax = 0; ay = 0; pushAim(true); show('sGun'); syncOverlay(); tone(880, .08); };
+$('centerBtn').onclick = () => { a0 = curA; b0 = curB; ax = 0; ay = 0; pushAim(true); show('sCorner'); tone(880, .08); };
+$('cornerBtn').onclick = () => {
+  let dA = a0 - curA; if (dA > 180) dA -= 360; if (dA < -180) dA += 360;
+  const dB = curB - b0;
+  if (dA < 2.5 || dA > 45 || dB < 1.5 || dB > 35) {
+    $('cornerTip').innerHTML = 'Hmm, that wasn\u2019t up and to the right of where you centered. Point at the <b>top-right corner</b> and tap Corner again.';
+    tone(200, .12, 'square'); buzz([40, 40, 40]); return;
+  }
+  spanX = dA; spanY = dB; setSens(5);
+  ax = 0; ay = 0; pushAim(true); show('sGun'); syncOverlay(); tone(1180, .08);
+};
+$('cornerSkip').onclick = () => { show('sGun'); syncOverlay(); };
 $('recenter').onclick = () => { if (touchpad) { ax = 0; ay = 0; pushAim(true); } else show('sCenter'); };
 function setSens(v) { sens = Math.max(1, Math.min(9, v)); $('sVal').textContent = sens; try { localStorage.setItem('lg_sens', sens); } catch (e) {} }
 $('sDown').onclick = () => setSens(sens - 1); $('sUp').onclick = () => setSens(sens + 1);
@@ -284,7 +310,13 @@ $('pad').addEventListener('pointerup', () => padLast = null);
 const trig = $('trigger');
 trig.addEventListener('pointerdown', e => { e.preventDefault(); trig.classList.add('down'); fire(); });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => trig.addEventListener(ev, () => trig.classList.remove('down')));
-function fire() { audio(); send({t: 'fire', x: +ax.toFixed(4), y: +ay.toFixed(4)}); buzz(25); tone(160, .06, 'triangle'); noise(.05); }
+function fire() {
+  audio(); const now = performance.now(); trigT = now;
+  // aim from ~90 ms ago: tapping the trigger tips the phone, so "now" is a little off target
+  let x = ax, y = ay;
+  if (!touchpad) for (let i = hist.length - 1; i >= 0; i--) if (now - hist[i].t >= 90) { x = hist[i].x; y = hist[i].y; break; }
+  send({t: 'fire', x: +x.toFixed(4), y: +y.toFixed(4)}); buzz(25); tone(160, .06, 'triangle'); noise(.05);
+}
 let fbT = null;
 function santaHud(h) {
   if (h.hp != null) $('hHearts').innerHTML = '♥'.repeat(Math.max(0, h.hp)) + '<i>' + '♥'.repeat(Math.max(0, (h.max || 5) - h.hp)) + '</i>';
