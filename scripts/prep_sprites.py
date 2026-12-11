@@ -36,6 +36,10 @@ CHARS = {
     'mormon': ('mormon_bike_helmet', 800, False),
     'influencer': ('female_influencer', 800, False),
     'rocker': ('hair_band_lead_singer', 800, False),
+    'rapper': ('rapper', 800, False),
+    'producer': ('producer', 800, False),
+    'alt': ('alt_person', 800, False),
+    'furry': ('furry_person', 800, False),
     'jesus': ('jesus', 1280, False),
     'rudolph': ('rudolph', 1280, False),
 }
