@@ -19,6 +19,7 @@ function bot(s: Sim, until: () => boolean, max = 400) {
     const b = s.boss;
     const danger = new Set<number>();
     if (b && b.state === 'chargeWarn') danger.add(b.lane);
+    if (b && b.state === 'specialWarn') for (const l of b.danger ?? []) danger.add(l);
     for (const p of s.projectiles) danger.add(p.lane);
     for (const m of s.marks) if (m.row === 0 && m.state !== 'down') danger.add(m.lane);
     if (danger.has(s.lane)) {
@@ -256,9 +257,62 @@ describe('Chapter 2: Swole Night', () => {
   });
 });
 
-describe('Chapter 4: Midnight Massacre', () => {
+describe('Chapter 3: Club Tinsel', () => {
+  it('a bot clears the dance floor, the VIP lounge and beats Lady Gangrene on many seeds', () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      const s = new Sim(3, { seed });
+      s.begin();
+      expect(bot(s, () => s.phase === 'done', 500), `seed ${seed}`).toBe(true);
+      expect(s.events.some((e) => e.t === 'bossIntro' && e.name === 'LADY GANGRENE')).toBe(true);
+    }
+  });
+
+  it('the death drop always leaves one safe lane and hits the lanes it warned about', () => {
+    const s = new Sim(3, { atBoss: true, seed: 2 });
+    s.begin(); tick(s, 4.5);
+    const b = s.boss!;
+    for (let i = 0; i < 6; i++) {
+      b.state = 'stalk'; b.t = 99; b.step = 2; // next in the cycle: the special
+      tick(s, 1 / 30);
+      expect(b.state).toBe('specialWarn');
+      expect(b.danger!.length).toBe(2);
+      expect(b.danger).toContain(s.lane);
+      const safe = [0, 1, 2].find((l) => !b.danger!.includes(l))!;
+      s.lane = safe; s.cam.x = TUNING.laneX[safe];
+      const hp = s.hp;
+      tick(s, 1.5);
+      expect(s.hp).toBe(hp);
+    }
+  });
+});
+
+describe('Chapter 4: The Mall', () => {
+  it('a bot clears the concourse, the food court and beats Mall Santa on many seeds', () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      const s = new Sim(4, { seed });
+      s.begin();
+      expect(bot(s, () => s.phase === 'done', 500), `seed ${seed}`).toBe(true);
+      expect(s.events.some((e) => e.t === 'bossIntro' && e.name === 'MALL SANTA')).toBe(true);
+    }
+  });
+
+  it("the bell calls in shoppers, and standing in a rung lane hurts", () => {
+    const s = new Sim(4, { atBoss: true, seed: 6 });
+    s.begin(); tick(s, 4.5);
+    const b = s.boss!;
+    b.state = 'stalk'; b.t = 99; b.step = 1;
+    tick(s, 1 / 30);
+    expect(b.state).toBe('specialWarn');
+    const before = s.zombies.length, hp = s.hp;
+    tick(s, 1.3);
+    expect(s.zombies.length).toBeGreaterThan(before);
+    expect(s.hp).toBeLessThan(hp);
+  });
+});
+
+describe('Chapter 5: Midnight Massacre', () => {
   it('the bell revives each defeated graveyard zombie once per ring with no duplicates', () => {
-    const s = new Sim(4, { atBoss: true });
+    const s = new Sim(5, { atBoss: true });
     s.begin();
     for (let i = 0; i < 10; i++) { s.hp = 99; tick(s, 1); }
     const grave = s.zombies.filter((z) => z.enc);
@@ -271,7 +325,7 @@ describe('Chapter 4: Midnight Massacre', () => {
   });
 
   it('phase gates fire once; defeat stops spawning and collapses the horde', () => {
-    const s = new Sim(4, { atBoss: true });
+    const s = new Sim(5, { atBoss: true });
     s.begin(); tick(s, 5); s.hp = 99;
     const b = s.boss!;
     b.state = 'stalk';
@@ -286,7 +340,7 @@ describe('Chapter 4: Midnight Massacre', () => {
 
   it('grave rush always leaves a safe lane', () => {
     for (let seed = 1; seed < 30; seed++) {
-      const s = new Sim(4, { seed, atBoss: true });
+      const s = new Sim(5, { seed, atBoss: true });
       s.begin();
       s.lane = seed % 3;
       s.markGraves();
@@ -297,7 +351,7 @@ describe('Chapter 4: Midnight Massacre', () => {
   });
 
   it('full chapter: hill, Zombie Jesus, final present, finale done', () => {
-    const s = new Sim(4, { seed: 11 });
+    const s = new Sim(5, { seed: 11 });
     s.begin();
     const ok = bot(s, () => s.phase === 'done', 500);
     expect(s.dead).toBe(false);
@@ -308,7 +362,7 @@ describe('Chapter 4: Midnight Massacre', () => {
 
   it('random casts: the bot finishes Chapter 4 on many different seeds', () => {
     for (let seed = 1; seed <= 8; seed++) {
-      const s = new Sim(4, { seed });
+      const s = new Sim(5, { seed });
       s.begin();
       expect(bot(s, () => s.phase === 'done', 500), `seed ${seed}`).toBe(true);
       expect(s.stats.saved, `seed ${seed} saves`).toBe(s.stats.survivorsTotal);
@@ -316,7 +370,7 @@ describe('Chapter 4: Midnight Massacre', () => {
   });
 
   it('the church tree refuses the present while the boss lives', () => {
-    const s = new Sim(4, { atBoss: true });
+    const s = new Sim(5, { atBoss: true });
     s.begin(); tick(s, 2);
     s.update(1 / 60, { ...NO_INPUT, interact: true });
     expect(s.treeLit).toBe(false);

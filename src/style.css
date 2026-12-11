@@ -95,3 +95,12 @@ button:focus-visible::before { content: '\25B6  '; }
 .lightgun .lg-status { padding: 6px 10px; border: 2px dashed rgba(255,255,255,.5); border-radius: 8px; }
 .lightgun .lg-status.ok { border: 2px solid #7dff4a; color: #7dff4a; }
 @media (max-height: 520px) { .lightgun .lg-row { gap: 12px; } .lightgun canvas { width: 120px; } }
+
+/* chapter clear: the score panel sits in the empty right half of the SLEIGHED IT card */
+@media (min-aspect-ratio: 4/3) {
+  .panel.results { position: relative; margin: auto 2.5vw 3vh auto; max-width: min(500px, 37vw); max-height: 66vh; padding: 12px 18px 14px; gap: 6px; background-color: rgba(26, 15, 51, 0.92); }
+  .panel.results h2 { font-size: clamp(22px, 4vh, 36px); padding-right: 64px; }
+  .results table { font-size: clamp(15px, 2.6vh, 20px); }
+  .results .rank { position: absolute; top: -9vh; right: 10px; margin: 0; font-size: clamp(48px, 11vh, 86px); }
+  .results button { padding-top: 4px; padding-bottom: 4px; }
+}

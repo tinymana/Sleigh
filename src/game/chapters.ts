@@ -2,8 +2,8 @@
 import type { Emerge } from './types';
 import type { LoaderKey } from '../config';
 
-export type SceneKind = 'blvd' | 'roof' | 'pool' | 'lot' | 'hill' | 'church' | 'gym' | 'deck';
-export type ChapterId = 1 | 2 | 4;
+export type SceneKind = 'blvd' | 'roof' | 'pool' | 'lot' | 'hill' | 'church' | 'gym' | 'deck' | 'club' | 'runway' | 'mall' | 'village';
+export type ChapterId = 1 | 2 | 3 | 4 | 5;
 
 export interface CamKey { t: number; x: number; z: number; yaw?: number; y?: number; roll?: number; /** horizon height (fraction of screen), to match a painted plate */ hz?: number }
 /** look: 0 club kid, 1 drag queen, 2 leather daddy, 3 SantaCon Santa, 4 churchgoer, 5 gym bro,
@@ -53,7 +53,7 @@ export interface ShotDef {
   cast?: number[];
 }
 
-export type BossKind = 'rudolph' | 'jesus' | 'chad';
+export type BossKind = 'rudolph' | 'jesus' | 'chad' | 'gangrene' | 'mallsanta';
 
 export interface ChapterDef {
   id: ChapterId;
@@ -65,7 +65,7 @@ export interface ChapterDef {
   gifts: number;
   shots: ShotDef[];
   boss: BossKind;
-  arena: 'lot' | 'church' | 'deck';
+  arena: 'lot' | 'church' | 'deck' | 'runway' | 'village';
   /** Painted boss arena (camera at z 0; lanes slide it sideways). */
   arenaPlate?: PlateDef;
   bossName: string;
@@ -88,6 +88,10 @@ export const CAST_HILL = [4, 4, 4, 6, 6, 6, 34, 34, 34, 37, 37, 44, 46, 11, 11, 
 /** Swole Night Fitness: gym rats, pool-deck Hollywood, and the queens who came for the steam room. */
 export const CAST_GYM = [35, 35, 35, 36, 36, 36, 14, 14, 24, 24, 1, 1, 1, 17, 23, 27, 16, 12, 40, 43, 18, 22];
 export const CAST_GYMPOOL = [22, 22, 25, 25, 26, 26, 35, 35, 36, 14, 14, 1, 1, 1, 17, 27];
+/** Club Tinsel: the queens own the night; the party crowd and the door staff fill in. */
+export const CAST_CLUB = [1, 1, 1, 1, 1, 0, 0, 2, 2, 3, 23, 23, 27, 27, 18, 15, 16, 17, 43, 45, 40, 14, 19];
+/** The Mall: shoppers, staff, mall cops, and the Swole Night mall-location regulars. */
+export const CAST_MALL = [7, 7, 21, 21, 38, 38, 39, 39, 41, 41, 10, 10, 11, 11, 46, 44, 1, 1, 30, 14, 13, 12, 35, 36, 29];
 export const CAST_LOT = [1, 1, 1, 0, 2, 3, 3, 7, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 20, 21, 23, 24, 27, 28, 28, 29, 30, 31, 32, 33, 35, 36, 38, 39, 39, 40, 41, 42, 43, 44, 45, 46];
 
 const crash: ShotDef = {
@@ -297,10 +301,179 @@ export const CHAPTER2: ChapterDef = {
   bossOutro: 'Should have skipped leg day. Oh wait. You did.',
 };
 
-// ---------------------------------------------------------------- roadmap (not built yet)
-// Chapter 3 — CLUB TINSEL: the drag cabaret mid-show. Boss: LADY GANGRENE (weaponized wig, death-drop slams).
-// Chapter 4 — THE MALL: Santa's sack is empty after the club, so he hits the mall to restock the gifts.
-//             Swole Night Fitness has a mall location too. Boss: MALL SANTA.
+
+// ---------------------------------------------------------------- chapter 3: CLUB TINSEL
+// Painted plates; positions read off them with the PlateDef formula.
+
+const clubFloor: ShotDef = {
+  id: 'c3-floor', kind: 'club', enter: 'cut', cast: CAST_CLUB,
+  // The light-up dance floor: open x -4..4 out to the stage steps at z ~13; booths on the left (x ~ -6),
+  // the DJ rig and bar on the right (x ~ 5.5).
+  plate: { bg: 'club-plate.webp', vp: [836, 474], size: PLATE, zRef: 1, match: 10 },
+  keys: [
+    { t: 0, x: 0, z: 0, hz: 0.504 }, { t: 1.4, x: 0, z: 1.5, hz: 0.504 },
+    { t: 4.0, x: 0.4, z: 4.5, yaw: 0.04, hz: 0.504 }, { t: 6.6, x: 0, z: 14, hz: 0.504 },
+  ],
+  holds: [
+    { at: 1.4, until: 'clear', group: 'a', max: 32 },
+    { at: 4.0, until: 'clear', group: 'b', max: 32 },
+  ],
+  spawns: [
+    { at: 0.8, x: 0, z: 13, emerge: 'walk', group: 'a' },
+    { at: 1.3, x: -2.6, z: 10, emerge: 'rise', group: 'a' },
+    { at: 1.9, x: 2.8, z: 11, emerge: 'walk', group: 'a', spd: 1.2 },
+    { at: 2.5, x: -6.0, z: 8, emerge: 'walk', group: 'a' },
+    { at: 3.1, x: 5.6, z: 9, emerge: 'walk', group: 'a' },
+    { at: 3.7, x: 1.0, z: 13.5, emerge: 'walk', group: 'a', spd: 1.6 },
+    { at: 4.3, x: -1.6, z: 8, emerge: 'rise', group: 'a' },
+    { at: 4.9, x: 3.6, z: 12, emerge: 'walk', group: 'a', spd: 1.4 },
+    { at: 5.5, x: -4.0, z: 12, emerge: 'walk', group: 'a' },
+    { at: 6.1, x: 0.4, z: 14, emerge: 'walk', group: 'a', spd: 1.8 },
+    { at: 7.6, x: -3.0, z: 13, emerge: 'walk', group: 'b', spd: 1.3 },
+    { at: 8.1, x: 3.2, z: 14, emerge: 'walk', group: 'b' },
+    { at: 8.6, x: 0, z: 15, emerge: 'walk', group: 'b', spd: 1.8 },
+    { at: 9.2, x: -6.2, z: 11, emerge: 'walk', group: 'b' },
+    { at: 9.8, x: 5.8, z: 12, emerge: 'walk', group: 'b', spd: 1.5 },
+    { at: 10.4, x: 1.6, z: 10, emerge: 'rise', group: 'b' },
+    { at: 11.0, x: -1.4, z: 15, emerge: 'walk', group: 'b', spd: 2.0 },
+    { at: 11.6, x: 2.6, z: 16, emerge: 'walk', group: 'b' },
+    { at: 12.2, x: -2.4, z: 9, emerge: 'rise', group: 'b', spd: 1.4 },
+  ],
+  chimneys: [],
+  survivors: [],
+  barks: [
+    { at: 0.4, text: 'Club Tinsel. Last time I was here I lost a sleigh bell and my dignity.' },
+    { at: 4.4, text: "The dance floor's still lit. Somebody's still serving." },
+  ],
+};
+
+const clubBar: ShotDef = {
+  id: 'c3-bar', kind: 'club', enter: 'whoosh', cast: CAST_CLUB,
+  // The VIP lounge: the bar runs down the left (x ~ -3.5), booths and the wig wall on the right (x 3..6),
+  // the neon VIP hallway straight ahead (x 0, z ~17).
+  plate: { bg: 'club-bar.webp', vp: [839, 466], size: PLATE, zRef: 0, match: 10 },
+  keys: [{ t: 0, x: 0, z: 0, hz: 0.495 }, { t: 1.4, x: 0, z: 1.0, hz: 0.495 }, { t: 4.4, x: -0.3, z: 2.0, yaw: -0.03, hz: 0.495 }],
+  holds: [{ at: 1.4, until: 'clear', group: 'a', max: 34 }],
+  spawns: [
+    { at: 0.6, x: 0, z: 17, emerge: 'door', ex: 0.6, group: 'a', spd: 1.6 },
+    { at: 1.1, x: 3.4, z: 9, emerge: 'walk', group: 'a' },
+    { at: 1.7, x: -2.6, z: 12, emerge: 'walk', group: 'a' },
+    { at: 2.3, x: 0.4, z: 17, emerge: 'door', ex: -0.6, group: 'a', spd: 1.8 },
+    { at: 2.9, x: 4.6, z: 12, emerge: 'walk', group: 'a', spd: 1.2 },
+    { at: 3.5, x: -3.0, z: 8, emerge: 'walk', group: 'a' },
+    { at: 4.1, x: 0, z: 17, emerge: 'door', ex: 0.6, group: 'a', spd: 2.0 },
+    { at: 4.7, x: 2.8, z: 7, emerge: 'walk', group: 'a' },
+    { at: 5.3, x: -1.8, z: 15, emerge: 'walk', group: 'a', spd: 1.5 },
+    { at: 5.9, x: 5.2, z: 10, emerge: 'walk', group: 'a' },
+    { at: 6.5, x: -0.4, z: 17, emerge: 'door', ex: -0.6, group: 'a', spd: 2.0 },
+    { at: 7.1, x: 1.8, z: 14, emerge: 'walk', group: 'a' },
+    { at: 7.7, x: -2.8, z: 10, emerge: 'walk', group: 'a', spd: 1.4 },
+    { at: 8.3, x: 3.8, z: 15, emerge: 'walk', group: 'a', spd: 1.6 },
+  ],
+  chimneys: [],
+  survivors: [],
+  barks: [
+    { at: 0.4, text: 'VIP lounge. Open bar. Dead bartender. Classic Tinsel.' },
+    { at: 4.0, text: "That's a LOT of wigs. Somebody's getting snatched tonight." },
+  ],
+};
+
+export const CHAPTER3: ChapterDef = {
+  id: 3, num: 3, title: 'CLUB TINSEL', sub: 'CLUB TINSEL, 11:34 PM', loader: 'club', gifts: 4,
+  shots: [clubFloor, clubBar], boss: 'gangrene', arena: 'runway',
+  // The main stage: the runway runs from the stage (z ~17) straight at the camera, x -1.6..1.6.
+  arenaPlate: { bg: 'club-arena.webp', vp: [836, 517], size: PLATE, zRef: 0, match: 10 },
+  bossName: 'LADY GANGRENE', bossTag: 'QUEEN OF THE DEATH DROP',
+  bossIntro: 'Lady Gangrene?! Honey, your show ended an hour ago.',
+  bossOutro: 'Sashay away, sweetheart. Permanently.',
+};
+
+// ---------------------------------------------------------------- chapter 4: THE MALL
+
+const concourse: ShotDef = {
+  id: 'c4-concourse', kind: 'mall', enter: 'cut', cast: CAST_MALL,
+  // Two-storey concourse: the fountain sits dead ahead (x -1.6..1.6, z ~9.5), the escalators behind it
+  // (z ~13), shutters down both sides (x ~ -5.5 / 5.5, z 6..12). Swole Night's mall location is upstairs.
+  plate: { bg: 'mall-plate.webp', vp: [838, 565], size: PLATE, zRef: 1, match: 10 },
+  keys: [
+    { t: 0, x: 0, z: 0, hz: 0.6 }, { t: 1.4, x: 0, z: 1.5, hz: 0.6 },
+    { t: 4.0, x: 0.3, z: 3.5, yaw: 0.03, hz: 0.6 }, { t: 6.6, x: -2.5, z: 13, yaw: -0.1, hz: 0.6 },
+  ],
+  holds: [
+    { at: 1.4, until: 'clear', group: 'a', max: 32 },
+    { at: 4.0, until: 'clear', group: 'b', max: 32 },
+  ],
+  spawns: [
+    { at: 0.8, x: -5.4, z: 7.5, emerge: 'door', ex: 1.2, group: 'a' },
+    { at: 1.3, x: 2.6, z: 10, emerge: 'walk', group: 'a' },
+    { at: 1.9, x: 5.4, z: 8, emerge: 'door', ex: -1.2, group: 'a', spd: 1.2 },
+    { at: 2.5, x: -2.8, z: 11, emerge: 'walk', group: 'a' },
+    { at: 3.1, x: 1.0, z: 13.5, emerge: 'walk', group: 'a', spd: 1.5 },
+    { at: 3.7, x: -5.6, z: 10, emerge: 'door', ex: 1.2, group: 'a' },
+    { at: 4.3, x: 5.6, z: 11, emerge: 'door', ex: -1.2, group: 'a', spd: 1.4 },
+    { at: 4.9, x: -1.2, z: 13.5, emerge: 'walk', group: 'a' },
+    { at: 5.5, x: 3.0, z: 12, emerge: 'walk', group: 'a', spd: 1.6 },
+    { at: 6.1, x: -3.4, z: 9, emerge: 'walk', group: 'a' },
+    { at: 7.6, x: -5.4, z: 12, emerge: 'door', ex: 1.2, group: 'b', spd: 1.3 },
+    { at: 8.1, x: 5.4, z: 12.5, emerge: 'door', ex: -1.2, group: 'b' },
+    { at: 8.6, x: 0.8, z: 14, emerge: 'walk', group: 'b', spd: 1.8 },
+    { at: 9.2, x: -2.6, z: 12, emerge: 'walk', group: 'b' },
+    { at: 9.8, x: 3.2, z: 10, emerge: 'walk', group: 'b', spd: 1.5 },
+    { at: 10.4, x: -0.8, z: 14.5, emerge: 'walk', group: 'b', spd: 2.0 },
+    { at: 11.0, x: -5.6, z: 9, emerge: 'door', ex: 1.2, group: 'b' },
+    { at: 11.6, x: 5.6, z: 9.5, emerge: 'door', ex: -1.2, group: 'b', spd: 1.6 },
+    { at: 12.2, x: 2.2, z: 14, emerge: 'walk', group: 'b' },
+  ],
+  chimneys: [],
+  survivors: [],
+  barks: [
+    { at: 0.4, text: "The mall. Santa's sack is empty, so... shopping trip." },
+    { at: 4.4, text: 'Swole Night has a mall location? Of course it does.' },
+  ],
+};
+
+const foodCourt: ShotDef = {
+  id: 'c4-food', kind: 'mall', enter: 'whoosh', cast: CAST_MALL,
+  // Food court: counters along the back (z ~19), tables both sides (x ~ -5 / 5, z 6..13), open aisle down the middle.
+  plate: { bg: 'mall-food.webp', vp: [836, 400], size: PLATE, zRef: 0, match: 10 },
+  keys: [{ t: 0, x: 0, z: 0, hz: 0.425 }, { t: 1.4, x: 0, z: 1.0, hz: 0.425 }, { t: 4.4, x: 0.3, z: 2.0, yaw: 0.03, hz: 0.425 }],
+  holds: [{ at: 1.4, until: 'clear', group: 'a', max: 34 }],
+  spawns: [
+    { at: 0.6, x: -1.0, z: 18, emerge: 'walk', group: 'a', spd: 1.6 },
+    { at: 1.1, x: -5.0, z: 9, emerge: 'walk', group: 'a' },
+    { at: 1.7, x: 4.8, z: 11, emerge: 'walk', group: 'a' },
+    { at: 2.3, x: 1.4, z: 18, emerge: 'walk', group: 'a', spd: 1.8 },
+    { at: 2.9, x: -3.6, z: 12, emerge: 'walk', group: 'a', spd: 1.2 },
+    { at: 3.5, x: 5.4, z: 7, emerge: 'walk', group: 'a' },
+    { at: 4.1, x: 0, z: 19, emerge: 'walk', group: 'a', spd: 2.0 },
+    { at: 4.7, x: -5.4, z: 6, emerge: 'walk', group: 'a' },
+    { at: 5.3, x: 3.4, z: 14, emerge: 'walk', group: 'a', spd: 1.5 },
+    { at: 5.9, x: -2.0, z: 16, emerge: 'walk', group: 'a' },
+    { at: 6.5, x: 4.6, z: 9, emerge: 'walk', group: 'a' },
+    { at: 7.1, x: -0.6, z: 19, emerge: 'walk', group: 'a', spd: 2.0 },
+    { at: 7.7, x: -4.6, z: 14, emerge: 'walk', group: 'a', spd: 1.4 },
+    { at: 8.3, x: 2.0, z: 17, emerge: 'walk', group: 'a', spd: 1.6 },
+  ],
+  chimneys: [],
+  survivors: [],
+  barks: [
+    { at: 0.4, text: 'Food court. Smells like pretzels and regret.' },
+    { at: 4.0, text: "Nobody touch the Pizza Planet. It's been there since '98." },
+  ],
+};
+
+export const CHAPTER4: ChapterDef = {
+  id: 4, num: 4, title: 'THE MALL', sub: 'WEST HOLLYWEIRD GALLERIA, 11:47 PM', loader: 'mall', gifts: 4,
+  shots: [concourse, foodCourt], boss: 'mallsanta', arena: 'village',
+  // Santa's Village: the throne stage sits at z ~9; candy canes and the queue rope frame the floor.
+  arenaPlate: { bg: 'mall-arena.webp', vp: [836, 400], size: PLATE, zRef: 0, match: 10 },
+  bossName: 'MALL SANTA', bossTag: 'FORTY-NINE NINETY-NINE A PHOTO',
+  bossIntro: 'A mall Santa?! Buddy, you are giving us ALL a bad name.',
+  bossOutro: 'Nobody pays fifty bucks for a photo with a fake.',
+};
+
+// ---------------------------------------------------------------- roadmap
+// The whole night: Boulevard > Swole Night > Club Tinsel > The Mall > Midnight Massacre.
 
 // ---------------------------------------------------------------- chapter 4
 
@@ -346,8 +519,8 @@ const hill: ShotDef = {
   ],
 };
 
-export const CHAPTER4: ChapterDef = {
-  id: 4, num: 5, title: 'MIDNIGHT MASSACRE', sub: 'ST. TINSELTOWN, 11:58 PM', loader: 'ch4', gifts: 2,
+export const CHAPTER5: ChapterDef = {
+  id: 5, num: 5, title: 'MIDNIGHT MASSACRE', sub: 'ST. TINSELTOWN, 11:58 PM', loader: 'ch4', gifts: 2,
   shots: [hill], boss: 'jesus', arena: 'church',
   arenaPlate: { bg: 'church-plate.webp', vp: [836, 560], size: PLATE, zRef: 0, match: 10 },
   bossName: 'ZOMBIE JESUS', bossTag: 'THE BIRTHDAY BOY',
@@ -355,9 +528,9 @@ export const CHAPTER4: ChapterDef = {
   bossOutro: 'Happy birthday. Sorry about the halo.',
 };
 
-export const CHAPTERS: Record<ChapterId, ChapterDef> = { 1: CHAPTER1, 2: CHAPTER2, 4: CHAPTER4 };
-/** Play order. Club Tinsel and the Mall slot in between once they're built. */
-export const CHAPTER_ORDER: ChapterId[] = [1, 2, 4];
+export const CHAPTERS: Record<ChapterId, ChapterDef> = { 1: CHAPTER1, 2: CHAPTER2, 3: CHAPTER3, 4: CHAPTER4, 5: CHAPTER5 };
+/** Play order: the whole night. */
+export const CHAPTER_ORDER: ChapterId[] = [1, 2, 3, 4, 5];
 export const nextChapter = (id: ChapterId): ChapterId | null => CHAPTER_ORDER[CHAPTER_ORDER.indexOf(id) + 1] ?? null;
 
 // ---------------------------------------------------------------- arena geometry
@@ -366,9 +539,6 @@ export const LOT = {
   // the painted sleigh sits ~9 units out
   wreck: { x: 0, z: 9.2 },
 };
-
-/** Chad's sun deck: he stalks in front of the stage and charges down a lane. */
-export const DECK = { stalkZ: 10, hitZ: 5.4 };
 
 export const CHURCH = {
   chapelZ: 30,
@@ -404,10 +574,15 @@ export const BARKS = {
 
 /** Every zombie look a chapter can put on screen (scripted spawns, casts, attackers, boss-fight extras). */
 export function chapterLooks(ch: ChapterDef): number[] {
-  const looks = new Set<number>(ch.boss === 'rudolph' ? CAST_LOT : ch.boss === 'chad' ? CAST_GYM : CAST_HILL);
+  const looks = new Set<number>(ch.boss === 'rudolph' ? CAST_LOT : bossCast(ch.boss));
   for (const s of ch.shots) {
     for (const l of s.cast ?? s.spawns.map((sp) => sp.look ?? 0)) looks.add(l);
     for (const sv of s.survivors) looks.add(sv.attacker.look);
   }
   return [...looks];
+}
+
+/** Extra zombies a boss fight calls in. */
+export function bossCast(b: BossKind): number[] {
+  return b === 'rudolph' ? CAST_LOT : b === 'chad' ? CAST_GYM : b === 'gangrene' ? CAST_CLUB : b === 'mallsanta' ? CAST_MALL : CAST_HILL;
 }

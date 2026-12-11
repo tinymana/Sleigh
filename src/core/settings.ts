@@ -8,7 +8,7 @@ export interface Settings {
 const KEY = 'sleigh.settings.v1';
 const BEST = 'sleigh.best.v1';
 
-export interface BestTimes { ch1?: number; ch2?: number; ch4?: number; fullClear?: number }
+export interface BestTimes { ch1?: number; ch2?: number; club?: number; mall?: number; ch4?: number; fullClear?: number }
 
 function storage(): Storage | null {
   try {
@@ -54,7 +54,7 @@ export function fmtTime(sec: number): string {
 
 // ---------------------------------------------------------------- arcade high scores (this device)
 const SCORES = 'sleigh.scores.v1';
-export type Board = 'ch1' | 'ch2' | 'ch4' | 'run';
+export type Board = 'ch1' | 'ch2' | 'club' | 'mall' | 'ch4' | 'run';
 export interface ScoreRow { name: string; score: number; rank: string; date: number }
 export const BOARD_SIZE = 10;
 

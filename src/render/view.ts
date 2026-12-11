@@ -3,7 +3,8 @@
 import { Sim } from '../game/sim';
 import { View, Cam, NEAR, toCam } from '../game/proj';
 import { CHURCH, LOT } from '../game/chapters';
-import { PALETTE as C, TUNING, zcharFor, isBossLook, bossChar, CHAD_LOOK, SURVIVOR_ART } from '../config';
+import { PALETTE as C, TUNING, zcharFor, isBossLook, bossChar, SURVIVOR_ART } from '../config';
+import { BRAWLERS, PROJ_ART, isBrawler } from '../game/bosses';
 import { Sprites, drawSprite, drawPart, drawCollapse, walkPose } from './sprites';
 import type { Img } from '../core/assets';
 import type { PlateDef } from '../game/chapters';
@@ -226,8 +227,8 @@ export class View3D {
       case 'lot': if (this.plateBg(sim)) this.lotWarnings(sim); else this.lot(sim); break;
       case 'hill': if (!this.plateBg(sim)) this.hill(); break;
       case 'church': this.church(sim, this.plateBg(sim)); break;
-      case 'gym': this.plateBg(sim); break;
-      case 'deck': if (this.plateBg(sim)) this.lotWarnings(sim); break;
+      case 'gym': case 'club': case 'mall': this.plateBg(sim); break;
+      case 'deck': case 'runway': case 'village': if (this.plateBg(sim)) this.lotWarnings(sim); break;
     }
     this.decals(sim);
     this.entities(sim);
@@ -424,6 +425,11 @@ export class View3D {
       const x = TUNING.laneX[b.lane];
       const on = Math.floor(this.t * 12) % 2 === 0;
       this.ground(x - 1.4, 0.2, x + 1.4, b.z, on ? C.red : '#7a0018', true, 0.55);
+    }
+    // a brawler's special (death drop, bell): the lanes it will hit flash until it lands
+    if (b && (b.state === 'specialWarn' || b.state === 'special') && b.danger?.length) {
+      const on = b.state === 'special' || Math.floor(this.t * 12) % 2 === 0;
+      for (const l of b.danger) { const x = TUNING.laneX[l]; this.ground(x - 1.4, 0.2, x + 1.4, b.z, on ? C.pink : '#5a0a3a', true, 0.5); }
     }
     for (const p of sim.projectiles) {
       const x = TUNING.laneX[p.lane];
@@ -656,10 +662,9 @@ export class View3D {
         this.bb(p.x, p.z, p.y, (g, k) => I.ornament(g, k, this.t));
         this.light(p.x, p.y, p.z, 1, '255,120,40', 0.6);
       } else {
-        const file = p.kind === 'dumbbell' ? 'sprites/chad/prop_dumbbell.webp' : 'sprites/chad/prop_shaker.webp';
-        const w = p.kind === 'dumbbell' ? 1.5 : 0.9, spin = p.t * (p.kind === 'dumbbell' ? 5 : 9);
-        this.bb(p.x, p.z, p.y, (g, k) => { if (!I.bossProp(g, k, file, w, spin)) I.ornament(g, k, this.t); });
-        this.light(p.x, p.y, p.z, 1, p.kind === 'dumbbell' ? '255,200,58' : '46,230,255', 0.45);
+        const a = PROJ_ART[p.kind], spin = p.t * a.spin;
+        this.bb(p.x, p.z, p.y, (g, k) => { if (!I.bossProp(g, k, a.file, a.w, spin)) I.ornament(g, k, this.t); });
+        this.light(p.x, p.y, p.z, 1, a.light, 0.45);
       }
     }
     for (const a of sim.ammoDrops) {
@@ -669,18 +674,23 @@ export class View3D {
     }
     const b = sim.boss;
     if (b && b.state !== 'dead') {
-      if (b.kind === 'chad') {
-        const sp = this.sprites?.ready('chad') ? this.sprites : null;
-        const pose = sim.chadPose(b);
+      if (isBrawler(b.kind)) {
+        const ch = b.kind, d = BRAWLERS[ch];
+        const sp = this.sprites?.ready(ch) ? this.sprites : null;
+        const pose = sim.bossPose(b);
         if (sp) this.bb(b.x, b.z, 0, (g, k) => {
-          const stunned = b.state === 'stunned', charge = b.state === 'charge';
+          const stunned = b.state === 'stunned', charge = b.state === 'charge', slam = b.state === 'special';
           const stomp = Math.abs(Math.sin(b.walkT * 4.2)) * 0.05;
-          const rot = stunned ? Math.sin(this.t * 9) * 0.05 : charge ? Math.sin(this.t * 22) * 0.015 : Math.sin(b.walkT * 4.2) * 0.02;
-          drawSprite(g, k, sp, 'chad', { pose, rot, lift: stunned ? -0.05 : stomp, scale: charge ? 1.04 : 1, flash: b.hitFlash > 0 ? 0.55 : 0 });
+          const rot = stunned ? Math.sin(this.t * 9) * 0.05 : charge ? Math.sin(this.t * 22) * 0.015 : b.state === 'specialWarn' ? Math.sin(this.t * 16) * 0.02 : Math.sin(b.walkT * 4.2) * 0.02;
+          drawSprite(g, k, sp, ch, { pose, rot, lift: stunned ? -0.05 : stomp, scale: charge || slam ? 1.04 : 1, flash: b.hitFlash > 0 ? 0.55 : 0 });
         });
-        // neon on the shakers he still holds
-        this.light(b.x + 1.2, 1.6, b.z - 0.1, 1.2, '46,230,255', 0.35);
-        if (b.phase < 2) this.light(b.x - 1.2, 1.6, b.z - 0.1, 1.2, '255,46,154', 0.35);
+        if (ch === 'chad') {
+          // neon on the shakers he still holds
+          this.light(b.x + 1.2, 1.6, b.z - 0.1, 1.2, '46,230,255', 0.35);
+          if (b.phase < 2) this.light(b.x - 1.2, 1.6, b.z - 0.1, 1.2, '255,46,154', 0.35);
+        } else if (ch === 'mallsanta') this.light(b.x, 1.7, b.z - 0.1, 1.0, '255,35,64', 0.45); // the buckle
+        else this.light(b.x, 3.4, b.z - 0.1, 1.4, '255,46,154', 0.35); // the tiara
+        void d;
       } else if (b.kind === 'rudolph') {
         const sp = this.sprites?.ready('rudolph') ? this.sprites : null;
         const charge = b.state === 'chargeWarn' || b.state === 'charge';
@@ -728,7 +738,7 @@ export class View3D {
         continue;
       }
       if (this.reduced && d.kind !== 'wig' && d.kind !== 'gift') continue;
-      if ((d.kind === 'arm' || d.kind === 'head') && (!isBossLook(d.look) || d.look === CHAD_LOOK) && this.sprites?.ready(bossChar(d.look) ?? zcharFor(d.look))) {
+      if ((d.kind === 'arm' || d.kind === 'head') && (!isBossLook(d.look) || d.look >= 48) && this.sprites?.ready(bossChar(d.look) ?? zcharFor(d.look))) {
         const sp = this.sprites, ch = bossChar(d.look) ?? zcharFor(d.look), kind = d.kind;
         this.bb(d.x, d.z, d.y, (g, k) => { drawPart(g, k, sp, ch, kind, d.side ?? 1, d.rot); });
         continue;

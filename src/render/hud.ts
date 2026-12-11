@@ -253,7 +253,7 @@ export class Hud {
     const bw = Math.min(w * 0.5, 520 * s), x = (w - bw) / 2, y = 16 * s;
     comicBox(g, x - 6 * s, y - 4 * s, bw + 12 * s, 30 * s, C.ink, 3);
     g.fillStyle = '#3a0a1a'; g.fillRect(x, y + 2 * s, bw, 18 * s);
-    g.fillStyle = b.kind === 'jesus' ? C.green : b.kind === 'chad' ? C.pink : C.red; g.fillRect(x, y + 2 * s, bw * (b.hp / b.maxHp), 18 * s);
+    g.fillStyle = b.kind === 'jesus' ? C.green : b.kind === 'chad' || b.kind === 'gangrene' ? C.pink : C.red; g.fillRect(x, y + 2 * s, bw * (b.hp / b.maxHp), 18 * s);
     g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(x, y + 2 * s, bw * (b.hp / b.maxHp), 5 * s);
     label(g, sim.chapter.bossName, x + 4 * s, y + 44 * s, 20 * s, C.white);
   }
@@ -262,6 +262,7 @@ export class Hud {
     const danger = new Set<number>();
     const b = sim.boss!;
     if (b.state === 'chargeWarn') danger.add(b.lane);
+    if (b.state === 'specialWarn') for (const l of b.danger ?? []) danger.add(l);
     for (const p of sim.projectiles) danger.add(p.lane);
     for (const m of sim.marks) if (m.row === 0 && m.state !== 'down') danger.add(m.lane);
     const y = h - 26 * s;

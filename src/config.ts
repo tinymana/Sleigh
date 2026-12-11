@@ -2,7 +2,7 @@
 
 export interface NRect { x: number; y: number; w: number; h: number }
 
-export type LoaderKey = 'ch1' | 'gym' | 'ch2' | 'ch3' | 'ch4';
+export type LoaderKey = 'ch1' | 'gym' | 'club' | 'mall' | 'ch4';
 
 export interface LoaderArt {
   key: LoaderKey;
@@ -22,19 +22,24 @@ export const LOADERS: Record<LoaderKey, LoaderArt> = {
   // Chapter 2 art isn't in yet: the plain ink loader shows the title until load-gym.webp lands.
   gym: { key: 'gym', file: 'load-gym.webp', chapter: 'CHAPTER 2', caption: 'SWOLE NIGHT', track: null },
   // Measured from the supplied art (inner area of the baked gold track).
-  ch2: { key: 'ch2', file: 'load-ch2.webp', chapter: 'CHAPTER 2', caption: 'CLUB TINSEL', track: { x: 0.0251, y: 0.9277, w: 0.3236, h: 0.0351 } },
-  ch3: { key: 'ch3', file: 'load-ch3.webp', chapter: 'CHAPTER 3', caption: 'THE MALL', track: { x: 0.0197, y: 0.9447, w: 0.3678, h: 0.0255 } },
-  ch4: { key: 'ch4', file: 'load-midnight-massacre.webp', chapter: 'CHAPTER 4', caption: 'MIDNIGHT MASSACRE', track: { x: 0.0305, y: 0.9097, w: 0.4139, h: 0.0457 } },
+  // the Club and Mall cards had their chapter numbers repainted (3 and 4) when Swole Night became chapter 2
+  club: { key: 'club', file: 'load-club.webp', chapter: 'CHAPTER 3', caption: 'CLUB TINSEL', track: { x: 0.0251, y: 0.9277, w: 0.3236, h: 0.0351 } },
+  mall: { key: 'mall', file: 'load-mall.webp', chapter: 'CHAPTER 4', caption: 'THE MALL', track: { x: 0.0197, y: 0.9447, w: 0.3678, h: 0.0255 } },
+  ch4: { key: 'ch4', file: 'load-midnight-massacre.webp', chapter: 'CHAPTER 5', caption: 'MIDNIGHT MASSACRE', track: { x: 0.0305, y: 0.9097, w: 0.4139, h: 0.0457 } },
 };
 
 export const TITLE_FILE = 'sleigh-title.webp';
+/** Game over and chapter-clear cards. */
+export const DOWN_FILE = 'card-down.webp';
+export const CLEAR_FILE = 'card-sleighed.webp';
 
 /** Boss intro cards: the empty purple band (normalized) is where the name goes. */
-export const BOSS_CARDS: Record<'rudolph' | 'jesus' | 'gangrene' | 'chad', { file: string; band: NRect }> = {
+export const BOSS_CARDS: Record<'rudolph' | 'jesus' | 'gangrene' | 'chad' | 'mallsanta', { file: string; band: NRect }> = {
   rudolph: { file: 'boss-rudolph.webp', band: { x: 0.03, y: 0.378, w: 0.47, h: 0.229 } },
   jesus: { file: 'boss-jesus.webp', band: { x: 0.03, y: 0.42, w: 0.43, h: 0.175 } },
   gangrene: { file: 'boss-gangrene.webp', band: { x: 0.03, y: 0.369, w: 0.47, h: 0.243 } },
   chad: { file: 'boss-chad.webp', band: { x: 0.03, y: 0.366, w: 0.4, h: 0.229 } },
+  mallsanta: { file: 'boss-mallsanta.webp', band: { x: 0.03, y: 0.68, w: 0.4, h: 0.22 } },
 };
 
 export function assetUrl(file: string): string {
@@ -90,6 +95,8 @@ export const TUNING = {
   bossHp: 130,
   rudolphHp: 90,
   chadHp: 110,
+  gangreneHp: 120,
+  mallsantaHp: 130,
   hordeCap: 10,
   laneX: [-3, 0, 3] as const,
 };
@@ -100,7 +107,7 @@ export type ZChar = 'clubkid' | 'queen' | 'leather' | 'santa' | 'church' | 'gym'
   | 'valet' | 'wrapper' | 'lifeguard' | 'bouncer' | 'baller' | 'swimmer' | 'swimmer2'
   | 'partygoer' | 'biker' | 'laborer' | 'shopkeeper' | 'redjacket' | 'bluevest' | 'lowrider' | 'choir' | 'gymreg' | 'gymstaff'
   | 'bible' | 'samples' | 'cart' | 'star' | 'mallcop' | 'king' | 'bombshell' | 'reindeermom' | 'contest' | 'gaga';
-export type SpriteChar = ZChar | 'jesus' | 'rudolph' | 'chad' | SurvivorChar;
+export type SpriteChar = ZChar | 'jesus' | 'rudolph' | 'chad' | 'gangrene' | 'mallsanta' | SurvivorChar;
 /** Survivors with painted art, by survivor id (others still use the ink drawing). */
 export type SurvivorChar = 'holly' | 'mary' | 'anita';
 export const SURVIVOR_ART: Record<string, SurvivorChar | undefined> = { holly: 'holly', mary: 'mary', anita: 'anita' };
@@ -116,11 +123,11 @@ const ZCHARS: Record<number, ZChar> = {
 };
 export const zcharFor = (look: number): ZChar => ZCHARS[look] ?? 'queen';
 /** Debris looks used for the boss corpses (not regular zombies). */
-export const isBossLook = (look: number) => look === 8 || look === 9 || look === CHAD_LOOK;
+export const isBossLook = (look: number) => look === 8 || look === 9 || (look >= CHAD_LOOK && look <= 50);
 /** Debris look for Chad's corpse and ripped-off arm. */
 export const CHAD_LOOK = 48;
 /** Sprite folder for a boss debris look. */
-export const bossChar = (look: number): SpriteChar | null => (look === 8 ? 'rudolph' : look === 9 ? 'jesus' : look === CHAD_LOOK ? 'chad' : null);
+export const bossChar = (look: number): SpriteChar | null => (look === 8 ? 'rudolph' : look === 9 ? 'jesus' : look === CHAD_LOOK ? 'chad' : look === 49 ? 'gangrene' : look === 50 ? 'mallsanta' : null);
 /** Normalized box inside the sprite canvas: [x0, y0, x1, y1], y measured from the top. */
 export type NBox = [number, number, number, number];
 export interface SpriteMeta {
@@ -206,6 +213,24 @@ export const SPRITES: Record<SpriteChar, SpriteMeta> = {
       walk_r: [[0.72, 0.45, 0.96, 0.66]],
       lunge: [[0.0, 0.44, 0.24, 0.63], [0.76, 0.44, 1.0, 0.63]],
       throw: [[0.04, 0.02, 0.54, 0.21]],
+    },
+  },
+  // Lady Gangrene: the wig and tiara are the weak point (she throws the wig, so it follows her bald head).
+  gangrene: {
+    h: 4.3, aspect: 2 / 3, head: [0.35, 0.04, 0.66, 0.24], armL: [0.1, 0.2, 0.35, 0.55], armR: [0.65, 0.2, 0.9, 0.55], body: [0.2, 0.04, 0.8, 0.98],
+    armPart: 1.4, headPart: 1.0, fall: -1, extra: ['throw', 'hurt', 'split', 'pose', 'prop_spiked_wig', 'prop_platform_heel'],
+    weak: {
+      walk: [[0.35, 0.04, 0.66, 0.24]], walk_r: [[0.36, 0.04, 0.66, 0.24]], lunge: [[0.32, 0.04, 0.69, 0.24]], throw: [[0.1, 0.04, 0.56, 0.24]],
+      hurt: [[0.37, 0.07, 0.72, 0.27]], split: [[0.19, 0.29, 0.67, 0.49]], pose: [[0.36, 0.04, 0.64, 0.24]],
+    },
+  },
+  // Mall Santa: the glowing red belt buckle is the weak point.
+  mallsanta: {
+    h: 3.9, aspect: 2 / 3, head: [0.35, 0.05, 0.65, 0.28], armL: [0.04, 0.28, 0.32, 0.55], armR: [0.68, 0.28, 0.96, 0.55], body: [0.1, 0.05, 0.9, 0.98],
+    armPart: 1.4, headPart: 1.0, fall: -1, extra: ['throw', 'hurt', 'bell', 'prop_present'],
+    weak: {
+      walk: [[0.4, 0.46, 0.6, 0.59]], walk_r: [[0.4, 0.46, 0.6, 0.59]], lunge: [[0.41, 0.47, 0.6, 0.59]], throw: [[0.4, 0.48, 0.58, 0.6]],
+      bell: [[0.41, 0.51, 0.59, 0.62]], hurt: [[0.53, 0.48, 0.68, 0.58]],
     },
   },
   // Survivors: only the body box is used (shooting them costs a heart)

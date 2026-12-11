@@ -60,7 +60,30 @@ export function drawCard(g: G, w: number, h: number, t: number, o: { chapter: st
   }
 }
 
-export function drawDown(g: G, w: number, h: number, t: number, checkpoint: boolean) {
+/** A full-screen painted card, cropped to fill (cover), fading in over the game. */
+export function drawCover(g: G, w: number, h: number, img: Img, alpha = 1) {
+  const s = Math.max(w / img.width, h / img.height), iw = img.width * s, ih = img.height * s;
+  g.save(); g.globalAlpha = alpha;
+  g.drawImage(img as CanvasImageSource, (w - iw) / 2, (h - ih) / 2, iw, ih);
+  g.restore();
+}
+
+export function drawDown(g: G, w: number, h: number, t: number, checkpoint: boolean, img?: Img) {
+  if (img) {
+    // the painted SANTA DOWN card (title baked in); retry prompt along the bottom
+    g.fillStyle = 'rgba(40,0,10,0.45)'; g.fillRect(0, 0, w, h);
+    drawCover(g, w, h, img, Math.min(1, t * 2.5));
+    const grad = g.createLinearGradient(0, h * 0.72, 0, h);
+    grad.addColorStop(0, 'rgba(13,8,24,0)'); grad.addColorStop(1, 'rgba(13,8,24,0.85)');
+    g.fillStyle = grad; g.fillRect(0, h * 0.72, w, h * 0.28);
+    if (t > 0.5 && Math.floor(t * 2.5) % 2 === 0) {
+      g.font = `${Math.round(h * 0.05)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 7; g.strokeStyle = C.ink;
+      const msg = checkpoint ? 'TAP OR PRESS R: RETRY FROM THE BOSS' : 'TAP OR PRESS R TO RETRY';
+      g.strokeText(msg, w / 2, h * 0.92); g.fillStyle = C.gold; g.fillText(msg, w / 2, h * 0.92);
+    }
+    return;
+  }
   g.fillStyle = 'rgba(40,0,10,0.55)'; g.fillRect(0, 0, w, h);
   halftone(g, 0, 0, w, h, 'rgba(212,0,36,0.25)', 12);
   g.save(); g.translate(w / 2, h * 0.36); g.rotate(-0.08);

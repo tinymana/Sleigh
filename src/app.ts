@@ -6,13 +6,13 @@ import { Assets } from './core/assets';
 import { Sfx, Theme } from './core/audio';
 import { Input } from './core/input';
 import { loadSettings, saveSettings, Settings, recordBest, loadBest, fmtTime, Board, loadScores, qualifies, addScore, cleanInitials, ScoreRow } from './core/settings';
-import { LOADERS, TITLE_FILE, BOSS_CARDS, spriteFiles, SpriteChar, SurvivorChar, SURVIVOR_ART, zcharFor, TUNING } from './config';
+import { LOADERS, TITLE_FILE, DOWN_FILE, CLEAR_FILE, BOSS_CARDS, spriteFiles, SpriteChar, SurvivorChar, SURVIVOR_ART, zcharFor, TUNING } from './config';
 import { Sprites } from './render/sprites';
 import { PhoneGun } from './core/phonegun';
 import { View3D } from './render/view';
 import { Hud, FP_FILES } from './render/hud';
 import { setPropArt, PROP_FILES } from './render/ink';
-import { drawTitle, drawCard, drawDown, contain, drawBossCard } from './render/screens';
+import { drawTitle, drawCard, drawDown, drawCover, contain, drawBossCard } from './render/screens';
 import { voiceFile, VOICE_FILES } from './game/voices';
 
 type Mode = 'title' | 'card' | 'play' | 'down' | 'results';
@@ -79,7 +79,7 @@ export class App {
       document.fonts?.load('40px "Bangers"'), document.fonts?.load('bold 20px "Comic Neue"'),
     ].filter(Boolean)).catch(() => {});
     // title art first, then the chapter loaders and boss cards, so they're already in when a chapter starts
-    this.assets.load(TITLE_FILE).then(() => [LOADERS.ch1.file, LOADERS.ch4.file, BOSS_CARDS.rudolph.file, BOSS_CARDS.chad.file, BOSS_CARDS.jesus.file].forEach((f) => this.assets.load(f)));
+    this.assets.load(TITLE_FILE).then(() => [LOADERS.ch1.file, LOADERS.ch4.file, BOSS_CARDS.rudolph.file, BOSS_CARDS.chad.file, BOSS_CARDS.jesus.file, DOWN_FILE, CLEAR_FILE].forEach((f) => this.assets.load(f)));
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('blur', () => { if (this.mode === 'play' && !this.paused) this.togglePause(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.mode === 'play' && !this.paused) this.togglePause(); });
@@ -146,7 +146,8 @@ export class App {
       g.restore();
       this.input.layoutButtons(this.w, this.h, sim.phase === 'boss', sim.tags.find((t) => t.enabled)?.label.split(' ')[0] ?? null);
       this.hud.draw(g, sim, this.input, this.w, this.h, this.time);
-      if (this.mode === 'down') drawDown(g, this.w, this.h, this.time, sim.phase === 'boss');
+      if (this.mode === 'down') drawDown(g, this.w, this.h, this.downT, sim.phase === 'boss', this.assets.get(DOWN_FILE));
+      if (this.mode === 'results') { const im = this.assets.get(CLEAR_FILE); if (im) drawCover(g, this.w, this.h, im); }
       if (this.bossCard) {
         const card = BOSS_CARDS[sim.chapter.boss];
         const img = this.assets.get(card.file);
@@ -213,8 +214,7 @@ export class App {
     this.menu(`
       <div class="menu title-menu">
         <button data-a="ch1" autofocus>START GAME</button>
-        <button data-a="ch2">SWOLE NIGHT <small>CHAPTER 2</small></button>
-        <button data-a="ch4">MIDNIGHT MASS <small>FINALE</small></button>
+        <button data-a="select">CHAPTER SELECT</button>
         <button data-a="gun">PHONE LIGHT GUN ${this.phone.connected ? '<small>CONNECTED</small>' : ''}</button>
         <button data-a="scores">HIGH SCORES</button>
         <button data-a="options">OPTIONS</button>
@@ -222,12 +222,23 @@ export class App {
         ${best.fullClear ? `<p class="best">BEST FULL CLEAR ${fmtTime(best.fullClear)}</p>` : ''}
       </div>`, {
       ch1: () => { this.run = {}; this.startCard(1); },
-      ch2: () => { this.run = {}; this.startCard(2); },
-      ch4: () => { this.run = {}; this.startCard(4); },
+      select: () => this.showChapters(),
       gun: () => this.showLightGun(),
       scores: () => this.showScores(),
       options: () => this.showOptions(() => this.showTitle()),
       credits: () => this.showCredits(),
+    });
+  }
+
+  private showChapters() {
+    this.menu(`
+      <div class="menu panel">
+        <h2>CHAPTER SELECT</h2>
+        ${CHAPTER_ORDER.map((c, i) => `<button data-a="c${c}"${i ? '' : ' autofocus'}>${CHAPTERS[c].num}. ${CHAPTERS[c].title}</button>`).join('')}
+        <button data-a="back">BACK</button>
+      </div>`, {
+      ...Object.fromEntries(CHAPTER_ORDER.map((c) => [`c${c}`, () => { this.run = {}; this.startCard(c); }])),
+      back: () => this.showTitle(),
     });
   }
 
@@ -245,6 +256,8 @@ export class App {
         <div class="boards">
           <section><h3>THE BOULEVARD</h3>${this.scoreTable('ch1')}</section>
           <section><h3>SWOLE NIGHT</h3>${this.scoreTable('ch2')}</section>
+          <section><h3>CLUB TINSEL</h3>${this.scoreTable('club')}</section>
+          <section><h3>THE MALL</h3>${this.scoreTable('mall')}</section>
           <section><h3>MIDNIGHT MASSACRE</h3>${this.scoreTable('ch4')}</section>
           <section><h3>THE WHOLE NIGHT</h3>${this.scoreTable('run')}</section>
         </div>
@@ -391,7 +404,7 @@ export class App {
     this.clearMenu();
     this.input.enabled = false;
     this.sim = null;
-    this.card = { t: 0, ready: false, progress: 0, tasks: [], done: 0, note: chapter === 4 && (this.run[1] || this.run[2]) ? 'CLUB TINSEL AND THE MALL ARE STILL IN THE OVEN. SKIPPING TO MIDNIGHT.' : '' };
+    this.card = { t: 0, ready: false, progress: 0, tasks: [], done: 0, note: '' };
     const art = LOADERS[CHAPTERS[chapter].loader];
     const theme = THEME_OF[chapter];
     const boss = BOSS_THEME_OF[chapter];
@@ -405,7 +418,7 @@ export class App {
     const tasks = [this.fontsReady, artP.then(() => this.sfx.preloadTheme(theme)), artP.then(() => this.sfx.preloadTheme(boss)), artP.then(() => this.sfx.preloadVoices(VOICE_FILES)), artP, after(BOSS_CARDS[CHAPTERS[chapter].boss].file),
       ...cast.flatMap((c) => spriteFiles(c).map((f) => after(f))),
       ...[...CHAPTERS[chapter].shots.map((s) => s.plate), CHAPTERS[chapter].arenaPlate].flatMap((p) => (p ? [p.bg, p.fg].filter((f): f is string => !!f) : [])).map((f) => after(f)),
-      ...(chapter === 4 ? ['sprites/tree/unlit.webp', 'sprites/tree/lit.webp', 'sprites/bell.webp'].map((f) => after(f)) : []),
+      ...(ch.boss === 'jesus' ? ['sprites/tree/unlit.webp', 'sprites/tree/lit.webp', 'sprites/bell.webp'].map((f) => after(f)) : []),
       ...[...FP_FILES, ...PROP_FILES].map((f) => after(f))];
     this.card.tasks = tasks;
     for (const t of tasks) Promise.resolve(t).finally(() => { this.card.done++; });
@@ -471,7 +484,7 @@ export class App {
     this.run[this.chapter] = stats;
     this.input.enabled = false;
     this.music('victory');
-    const rec = recordBest(BOARD_OF[this.chapter] as 'ch1' | 'ch2' | 'ch4', stats.time);
+    const rec = recordBest(BOARD_OF[this.chapter] as Exclude<Board, 'run'>, stats.time);
     const acc = stats.shots ? Math.round((stats.hits / stats.shots) * 100) : 0;
     const rank = gradeOf(stats, acc);
     const board: Board = BOARD_OF[this.chapter];
@@ -528,7 +541,7 @@ export class App {
           if (box) box.outerHTML = `<div class="saved"><h3>${CHAPTERS[this.chapter].title}</h3>${this.scoreTable(board, placed)}</div>`;
           this.sfx.play('ui');
         },
-        next: () => this.startCard(nextChapter(this.chapter) ?? 4),
+        next: () => this.startCard(nextChapter(this.chapter) ?? 5),
         retry: () => this.startCard(this.chapter),
         again: () => { this.run = {}; this.startCard(1); },
         title: () => this.showTitle(),
@@ -542,9 +555,10 @@ export class App {
   }
 }
 
-const THEME_OF: Record<ChapterId, Theme> = { 1: 'ch1', 2: 'gym', 4: 'ch4' };
-const BOSS_THEME_OF: Record<ChapterId, Theme> = { 1: 'boss1', 2: 'boss2', 4: 'boss4' };
-const BOARD_OF: Record<ChapterId, Board> = { 1: 'ch1', 2: 'ch2', 4: 'ch4' };
+const THEME_OF: Record<ChapterId, Theme> = { 1: 'ch1', 2: 'gym', 3: 'club', 4: 'mall', 5: 'ch4' };
+const BOSS_THEME_OF: Record<ChapterId, Theme> = { 1: 'boss1', 2: 'boss2', 3: 'boss3', 4: 'bossMall', 5: 'boss4' };
+/** Score boards. The finale keeps its old 'ch4' board so saved scores survive the renumbering. */
+const BOARD_OF: Record<ChapterId, Board> = { 1: 'ch1', 2: 'ch2', 3: 'club', 4: 'mall', 5: 'ch4' };
 
 const accOf = (s: ChapterStats) => (s.shots ? Math.round((s.hits / s.shots) * 100) : 0);
 
