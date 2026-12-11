@@ -280,7 +280,7 @@ export class App {
     const art = LOADERS[chapter === 1 ? 'ch1' : 'ch4'];
     const theme: Theme = chapter === 1 ? 'ch1' : 'ch4';
     const boss: Theme = chapter === 1 ? 'boss1' : 'boss4';
-    const cast: SpriteChar[] = chapter === 4 ? ['queen', 'gym', 'jesus'] : ['queen', 'gym', 'rudolph', 'holly', 'mary'];
+    const cast: SpriteChar[] = chapter === 4 ? ['queen', 'gym', 'jesus', 'anita'] : ['queen', 'gym', 'rudolph', 'holly', 'mary'];
     const tasks = [this.fontsReady, this.sfx.preloadTheme(theme), this.sfx.preloadTheme(boss), this.assets.load(art.file), this.assets.load(BOSS_CARDS[CHAPTERS[chapter].boss].file),
       ...cast.flatMap((c) => spriteFiles(c).map((f) => this.assets.load(f))),
       ...CHAPTERS[chapter].shots.flatMap((s) => (s.plate ? [s.plate.bg, s.plate.fg].filter((f): f is string => !!f) : [])).map((f) => this.assets.load(f))];
