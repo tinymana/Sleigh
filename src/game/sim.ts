@@ -2,7 +2,7 @@
 // renderer/audio read state and drain `events`. A retry is a fresh Sim.
 import { TUNING, SPRITES, zcharFor, NBox, SURVIVOR_ART } from '../config';
 
-import { BANTER } from './banter';
+import { BANTER, RECOGNISE } from './banter';
 import { CHAPTERS, ChapterDef, ShotDef, CamKey, CHURCH, LOT, BARKS, BossKind, CAST_LOT, CAST_HILL } from './chapters';
 import { makeView, View, Cam, billboardRect, project, inRect, toCam, SRect } from './proj';
 import type {
@@ -167,6 +167,19 @@ export class Sim {
     this.barkCd = 3.2;
     this.emit({ t: 'bark', text, who, zombie });
   }
+  // Santa now and then recognises someone he just shot (an old name off his list)
+  private recogCd = 12;
+  private recognised = new Set<string>();
+  private recognise(z: Zombie) {
+    const lines = RECOGNISE[z.look];
+    if (!lines || this.recogCd > 0 || this.barkCd > 0 || this.reply || this.phase !== 'shot') return;
+    const line = this.pick(lines);
+    if (this.recognised.has(line) || this.rnd() > 0.35) return;
+    this.recognised.add(line);
+    this.recogCd = 22;
+    this.bark(line, undefined, true);
+  }
+
   // zombie trash talk: one heckle at a time, Santa answers a beat later
   private tauntCd = 5;
   private reply: { text: string; t: number } | null = null;
@@ -296,6 +309,7 @@ export class Sim {
     this.giftCd = Math.max(0, this.giftCd - dt);
     this.barkCd = Math.max(0, this.barkCd - dt);
     this.tauntCd = Math.max(0, this.tauntCd - dt);
+    this.recogCd = Math.max(0, this.recogCd - dt);
     if (this.reply && (this.reply.t -= dt) <= 0) { this.bark(this.reply.text, undefined, true); this.reply = null; this.barkCd = 3.5; }
     this.panelCd = Math.max(0, this.panelCd - dt);
     this.recoil = Math.max(0, this.recoil - dt * 5);
@@ -663,6 +677,7 @@ export class Sim {
     if (z.state === 'dead' || z.state === 'pending') return;
     z.state = 'dead'; z.t = 0; z.attackT = 0;
     this.stats.kills++;
+    this.recognise(z);
     this.sfx('splat', z.x, z.z);
     this.gib(z.x, 1.1 + z.y, z.z, popHead ? 55 : 40);
     if (popHead) { this.stats.headshots++; z.headless = true; this.fling(z, 'head', 0, 1.2); this.panel(this.pick(['HEADSHOT!', 'POP!', 'SPLAT!', 'NOGGIN NOG!']), '#ff2340'); }

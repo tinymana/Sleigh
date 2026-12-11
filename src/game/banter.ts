@@ -142,3 +142,28 @@ export function banterLines(): [string, string][] {
   for (const v of Object.values(BANTER)) for (const b of v.lines) out.push([v.name, b.line], ['SANTA', b.reply]);
   return out;
 }
+
+/**
+ * Santa recognises someone he just shot: an old name off his list and the present he botched.
+ * Said now and then right after a kill. Keyed by zombie look.
+ */
+export const RECOGNISE: Record<number, string[]> = {
+  0: ["Wait... little Tyler? I still owe him a scooter from '09. Sorry, Tyler."],
+  1: ['Oh no. Miss Tinsel Tits? I LOVED her brunch show. Sorry, Mama.'],
+  3: ["Was that Kevin from accounting? He's been on the naughty list since the office party."],
+  4: ['Mrs. Higgins. Fruitcake every year. I am so sorry about all the fruitcake.'],
+  7: ["Oh, poor Becky... sorry about the Little Miss Pris make-up set. Misdelivered. Maybe this never would've happened to you..."],
+  10: ['Linda? I gave your kids coal ONE year. One!'],
+  11: ['Gary... your nana mailed ME that sweater, to deliver. I did. This is on me, Gary.'],
+  13: ['Elder Johnson. Nice list, eleven years running. That one hurt.'],
+  14: ["Kayla asked for a ring light every Christmas since 2015. I gave her one. I created this."],
+  17: ['Marty asked for an Oscar every single year. Finally got a statue. Headstone.'],
+  19: ["Dylan asked for a 'fursuit' in 2012. I thought it was a typo. Sent a fur coat. Sorry, Dylan."],
+  20: ["Hector? He parked the sleigh in '98 and didn't scratch it. {beep} it, Hector."],
+  24: ['Jasmine! I owe that girl a hoop. Left it on a roof in Encino.'],
+  25: ['Little Kevin asked for floaties. I brought socks. And look at him now.'],
+  29: ["Miguel! He fixed my chimney in '04. Best roof in L.A. I'm so sorry, Miguel."],
+  30: ['Mrs. Park sold me batteries every Christmas Eve for thirty years. Oh, {beep}.'],
+  35: ['Brenda asked for a ThighMaster in 1992. I gave her a gym membership. Look what I started.'],
+  40: ["Oh no. I gave that one her first headshot. The 8 by 10 kind."],
+};

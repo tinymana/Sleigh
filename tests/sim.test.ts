@@ -4,7 +4,7 @@ import { NO_INPUT, FrameInput } from '../src/game/types';
 import { billboardRect } from '../src/game/proj';
 import { TUNING } from '../src/config';
 import { CHAPTER1, BARKS, CHAPTERS, chapterLooks, BOSS_LOOKALIKES } from '../src/game/chapters';
-import { BANTER } from '../src/game/banter';
+import { BANTER, RECOGNISE } from '../src/game/banter';
 
 const tick = (s: Sim, secs: number, input: Partial<FrameInput> = {}) => {
   const n = Math.round(secs * 60);
@@ -95,6 +95,22 @@ describe('Banter', () => {
       }
     }
     expect(total).toBeGreaterThan(2);
+  });
+});
+
+describe('Recognition', () => {
+  it('Santa sometimes recognises someone he shot, never the same line twice in a run', () => {
+    const all = Object.values(RECOGNISE).flat();
+    let seen = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      const s = new Sim(1, { seed });
+      s.begin();
+      bot(s, () => s.phase === 'boss', 300);
+      const said = (s.events as { t: string; text?: string }[]).filter((e) => e.t === 'bark' && all.includes(e.text!)).map((e) => e.text);
+      expect(new Set(said).size, `seed ${seed}`).toBe(said.length);
+      seen += said.length;
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 });
 
