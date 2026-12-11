@@ -26,6 +26,8 @@ export interface Boss {
   pulseR: number; pulseOn: boolean;
   walkT: number; rings: number;
   lane: number; cycles: number;
+  /** Rudolph: 1 facing right (as painted), -1 mirrored */
+  face: number;
 }
 
 export interface Mark { x: number; z: number; w: number; d: number; lane: number; row: number; state: 'warn' | 'up' | 'down'; t: number }
@@ -240,7 +242,7 @@ export class Sim {
     const kind = this.chapter.boss;
     const base: Boss = {
       kind, x: 0, z: 0, hp: 0, maxHp: 0, state: 'enter', t: 0, phase: 1, next: '',
-      gates: { p2: false, p3: false, dead: false }, hitFlash: 0, bellSwing: 0, pulseR: 0, pulseOn: false, walkT: 0, rings: 0, lane: 1, cycles: 0,
+      gates: { p2: false, p3: false, dead: false }, hitFlash: 0, bellSwing: 0, pulseR: 0, pulseOn: false, walkT: 0, rings: 0, lane: 1, cycles: 0, face: 1,
     };
     if (kind === 'jesus') {
       this.boss = { ...base, z: CHURCH.doorZ, hp: TUNING.bossHp, maxHp: TUNING.bossHp, next: 'bell' };
@@ -445,7 +447,7 @@ export class Sim {
         const weak = inRect(bossR.weak, px, py);
         bossDmg += weak ? 2 : 1; any = true;
         const b = this.boss!;
-        if (weak) this.sparkle(b.x, bossR.weakY, b.z - 0.1, b.kind === 'jesus' ? '#b6ff6a' : '#ff2340');
+        if (weak) this.sparkle(b.kind === 'rudolph' ? this.rudolphNose(b).x : b.x, bossR.weakY, b.z - 0.1, b.kind === 'jesus' ? '#b6ff6a' : '#ff2340');
         else this.bleedWorld(b.x + (this.rnd() - 0.5) * 0.8, 1.2 + this.rnd() * 1.4, b.z, 3);
       }
     }
@@ -572,14 +574,27 @@ export class Sim {
       const weak: SRect = { x: hp.sx - hr, y: hp.sy - hr * 0.7, w: hr * 2, h: hr * 1.4 };
       return { body: { x: Math.min(r.x, weak.x), y: weak.y, w: Math.max(r.w, weak.w), h: r.y + r.h - weak.y }, weak, weakY: 4.45, rz: r.rz, full: r };
     }
-    // Rudolph is drawn at 1.5x: body ~3.2 wide, antlers up to ~4.8. The nose drops when he lowers his head.
-    const r = billboardRect(this.view, this.cam, b.x, b.z, 3.2, 4.8, 0);
+    // Rudolph's painted canvas; the nose (weak point) moves with his pose and facing.
+    const m = SPRITES.rudolph;
+    const r = billboardRect(this.view, this.cam, b.x, b.z, m.h * m.aspect, m.h, 0);
     if (!r) return null;
-    const ny = b.state === 'chargeWarn' || b.state === 'charge' ? 1.8 : b.state === 'stunned' ? 2.2 : 2.4;
-    const np = project(this.view, this.cam, b.x, ny, b.z)!;
-    const nr = 0.42 * np.sc;
+    const box = (q: NBox): SRect => ({ x: r.x + q[0] * r.w, y: r.y + q[1] * r.h, w: (q[2] - q[0]) * r.w, h: (q[3] - q[1]) * r.h });
+    const body = box(b.face < 0 ? [1 - m.body[2], m.body[1], 1 - m.body[0], m.body[3]] : m.body);
+    const n = this.rudolphNose(b);
+    const np = project(this.view, this.cam, n.x, n.y, b.z)!;
+    const nr = n.r * np.sc;
     const weak: SRect = { x: np.sx - nr, y: np.sy - nr, w: nr * 2, h: nr * 2 };
-    return { body: r, weak, weakY: ny, rz: r.rz, full: r };
+    return { body, weak, weakY: n.y, rz: r.rz, full: r };
+  }
+
+  /** Charging and roaring use the head-on lunge pose; everything else the side-on walk. */
+  rudolphLunging(b: Boss) { return b.state === 'chargeWarn' || b.state === 'charge' || b.state === 'roar'; }
+
+  /** World position of Rudolph's nose for the pose on screen (hit radius included). */
+  rudolphNose(b: Boss) {
+    const m = SPRITES.rudolph, lunge = this.rudolphLunging(b);
+    const [nx, ny] = lunge ? m.noseLunge! : m.nose!;
+    return { x: b.x + b.face * (nx - 0.5) * m.h * m.aspect, y: (1 - ny) * m.h, r: lunge ? 0.5 : 0.45 };
   }
 
   // ---------------------------------------------------------------- damage
@@ -825,7 +840,6 @@ export class Sim {
     this.spawningStopped = true;
     this.marks = []; this.projectiles = []; this.ammoDrops = [];
     this.emit({ t: 'shake', amt: 12 });
-    const fake = { x: b.x, z: b.z, y: 0.8, look: 9 } as Zombie;
     if (b.kind === 'jesus') {
       this.sfx('halo');
       this.emit({ t: 'flash', color: '170,255,120', a: 0.65 });
@@ -841,13 +855,11 @@ export class Sim {
       this.sfx('splat'); this.sfx('snort');
       this.emit({ t: 'flash', color: '255,40,60', a: 0.6 });
       this.gib(b.x, 1.4, b.z, 160, false);
-      fake.look = 8;
-      this.fling(fake, 'nose', 0, 1.6); this.fling(fake, 'antler', -1, 1.3); this.fling(fake, 'antler', 1, 1.3);
       this.emit({ t: 'stamp', text: 'NOSE-ECTOMY', color: '#ff2340', sub: 'CHAPTER CLEAR' });
       this.outroT = 0;
     }
     this.lensSplat(0.35, 0.4, 7); this.lensSplat(0.7, 0.55, 6);
-    this.addDebris({ x: b.x, y: 0, z: b.z, vx: 0, vy: 0, vz: 0, rot: 0, vr: 0, kind: 'corpse', look: b.kind === 'jesus' ? 9 : 8, life: 0 });
+    this.addDebris({ x: b.x, y: 0, z: b.z, vx: 0, vy: 0, vz: 0, rot: 0, vr: 0, kind: 'corpse', look: b.kind === 'jesus' ? 9 : 8, life: 0, side: b.face });
     this.emit({ t: 'bossDefeated' });
     this.bark(this.chapter.bossOutro, undefined, true);
     let k = 0;
@@ -888,7 +900,10 @@ export class Sim {
         break;
       case 'stalk': {
         b.z += (10 - b.z) * Math.min(1, dt * 2);
-        b.x = Math.sin(this.time * (fast ? 1.6 : 1.1)) * 3.2; b.walkT += dt;
+        const w = fast ? 1.6 : 1.1;
+        b.x = Math.sin(this.time * w) * 3.2; b.walkT += dt;
+        const vx = Math.cos(this.time * w);
+        if (vx > 0.2) b.face = 1; else if (vx < -0.2) b.face = -1;
         if (b.t > (fast ? 1.8 : 2.6)) {
           b.t = 0; b.cycles++;
           const pat = b.next;
@@ -907,8 +922,8 @@ export class Sim {
       }
       case 'charge':
         b.z -= (fast ? 17 : 14) * dt; b.walkT += dt * 3;
-        if (b.z <= 4.2) {
-          b.z = 4.2; b.state = 'stunned'; b.t = 0;
+        if (b.z <= 5.2) {
+          b.z = 5.2; b.state = 'stunned'; b.t = 0;
           this.sfx('crash', b.x, b.z); this.emit({ t: 'shake', amt: 9 });
           if (this.lane === b.lane) this.hurt(b.x, b.z);
           else if (this.rnd() < 0.6) this.bark('Missed me, Blitzen-brain!');
@@ -927,7 +942,8 @@ export class Sim {
           if (fast) lanes.push([0, 1, 2].filter((l) => l !== this.lane)[Math.floor(this.rnd() * 2)]);
           for (const lane of lanes) {
             const T = 1.7;
-            this.projectiles.push({ id: this.nextId++, x: b.x, y: 2.4, z: b.z - 0.5, vx: (TUNING.laneX[lane] - b.x) / T, vy: 0, vz: (0.9 - (b.z - 0.5)) / T, lane, t: 0, kind: 'ornament' });
+            const n = this.rudolphNose(b);
+            this.projectiles.push({ id: this.nextId++, x: n.x, y: n.y, z: b.z - 0.5, vx: (TUNING.laneX[lane] - n.x) / T, vy: n.y /* launch height */, vz: (0.9 - (b.z - 0.5)) / T, lane, t: 0, kind: 'ornament' });
           }
           this.sfx('ornament', b.x, b.z);
         }
@@ -942,7 +958,9 @@ export class Sim {
     for (const p of this.projectiles) {
       p.t += dt;
       p.x += p.vx * dt; p.z += p.vz * dt;
-      p.y = 2.4 - p.t * 0.6 + Math.sin(Math.min(1, p.t / 1.7) * Math.PI) * 1.2;
+      // arc from the launch height (kept in vy) down to Santa's face
+      const f = Math.min(1, p.t / 1.7);
+      p.y = p.vy + (1.4 - p.vy) * f + Math.sin(f * Math.PI) * 1.0;
       if (p.t >= 1.7) {
         if (this.lane === p.lane) this.hurt(p.x, p.z);
         this.shatter(p.x, p.y, p.z + 0.5, 14);

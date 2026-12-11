@@ -38,6 +38,8 @@ export interface DrawOpts {
   /** hide everything above the neck (head shot off) */
   headless?: boolean;
   shadow?: boolean;
+  /** mirror left-right (Rudolph walking left) */
+  flip?: boolean;
 }
 
 export function drawSprite(g: G, k: number, sp: Sprites, ch: SpriteChar, o: DrawOpts): boolean {
@@ -53,6 +55,7 @@ export function drawSprite(g: G, k: number, sp: Sprites, ch: SpriteChar, o: Draw
   if (o.alpha !== undefined) g.globalAlpha = o.alpha;
   g.translate(0, -(o.lift ?? 0) * k);
   if (o.rot) g.rotate(o.rot);
+  if (o.flip) g.scale(-1, 1);
   if (o.headless) { const cut = neckY(m.head); g.beginPath(); g.rect(-w, -h * (1 - cut), w * 2, h * 2); g.clip(); }
   g.drawImage(img as CanvasImageSource, -w / 2, -h, w, h);
   if (o.flash && o.flash > 0) {
@@ -93,14 +96,14 @@ export function drawPart(g: G, k: number, sp: Sprites, ch: SpriteChar, kind: 'ar
  * Death: the zombie topples back in its death pose (or its one-armed pose, so a lost arm never
  * comes back), then fades out and leaves the blood behind. Jesus stays down.
  */
-export function drawCollapse(g: G, k: number, sp: Sprites, ch: SpriteChar, t: number, o: { arms: number; firstArm?: number; headless: boolean; id: number; stay?: boolean }): boolean {
+export function drawCollapse(g: G, k: number, sp: Sprites, ch: SpriteChar, t: number, o: { arms: number; firstArm?: number; headless: boolean; id: number; stay?: boolean; flip?: boolean }): boolean {
   const m = SPRITES[ch];
   const dur = o.stay ? 1.1 : 0.55;
   const f = Math.min(1, t / dur), e = f * f * (3 - 2 * f);
   const pose: PoseName = o.arms ? walkPose(o.arms, o.firstArm) : 'death';
-  const dir = o.arms ? (o.id % 2 ? 1 : -1) : m.fall;
+  const dir = (o.arms ? (o.id % 2 ? 1 : -1) : m.fall) * (o.flip ? -1 : 1);
   const fade = o.stay ? 1 : t < 1.0 ? 1 : Math.max(0, 1 - (t - 1.0) / 0.6);
   if (fade <= 0) return true;
   const sink = o.stay ? 0.08 : 0.16;
-  return drawSprite(g, k, sp, ch, { pose, rot: dir * e * (o.stay ? 0.22 : 0.42), lift: -e * sink * m.h, alpha: fade, headless: o.headless, shadow: true });
+  return drawSprite(g, k, sp, ch, { pose, rot: dir * e * (o.stay ? 0.22 : 0.42), lift: -e * sink * m.h, alpha: fade, headless: o.headless, shadow: true, flip: o.flip });
 }

@@ -94,7 +94,7 @@ export const TUNING = {
 // ---------------------------------------------------------------- sprites
 /** Painted sprite characters. Regular zombies: odd looks are drag queens, even looks gym bros. */
 export type ZChar = 'queen' | 'gym';
-export type SpriteChar = ZChar | 'jesus';
+export type SpriteChar = ZChar | 'jesus' | 'rudolph';
 export const zcharFor = (look: number): ZChar => (look % 2 === 1 ? 'queen' : 'gym');
 /** Normalized box inside the sprite canvas: [x0, y0, x1, y1], y measured from the top. */
 export type NBox = [number, number, number, number];
@@ -108,11 +108,15 @@ export interface SpriteMeta {
   armPart: number; headPart: number;
   /** Which way the death pose falls (-1 left). */
   fall: number;
+  /** Rudolph: nose centre in the walk and lunge poses (the art faces right). */
+  nose?: [number, number]; noseLunge?: [number, number];
 }
 export const SPRITES: Record<SpriteChar, SpriteMeta> = {
   queen: { h: 2.15, aspect: 2 / 3, head: [0.3, 0.02, 0.7, 0.29], armL: [0.08, 0.27, 0.34, 0.56], armR: [0.64, 0.36, 0.88, 0.58], body: [0.26, 0, 0.74, 1], armPart: 0.85, headPart: 0.62, fall: -1 },
   gym: { h: 2.0, aspect: 2 / 3, head: [0.37, 0, 0.63, 0.19], armL: [0.06, 0.21, 0.33, 0.59], armR: [0.66, 0.21, 0.95, 0.59], body: [0.28, 0, 0.72, 1], armPart: 0.85, headPart: 0.42, fall: -1 },
   // Halo centre sits at (0.53, 0.115) of the canvas, i.e. 4.45 world units up, where the sim's weak point is.
+  // Drawn facing right and mirrored when he walks left. Nose measured on the art; the nose is the weak point.
+  rudolph: { h: 4.4, aspect: 2 / 3, head: [0.55, 0.12, 0.98, 0.45], armL: [0.1, 0.55, 0.35, 1], armR: [0.6, 0.55, 0.85, 1], body: [0.06, 0.08, 0.98, 1], armPart: 1.6, headPart: 2.0, fall: 1, nose: [0.795, 0.305], noseLunge: [0.625, 0.39] },
   jesus: { h: 5.03, aspect: 2 / 3, head: [0.42, 0.08, 0.62, 0.22], armL: [0.06, 0.3, 0.3, 0.6], armR: [0.7, 0.3, 0.97, 0.6], body: [0.25, 0.04, 0.78, 1], armPart: 1.5, headPart: 1.0, fall: -1 },
 };
 export const SPRITE_POSES = ['walk', 'walk_l', 'walk_r', 'lunge', 'death'] as const;

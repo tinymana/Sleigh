@@ -552,9 +552,19 @@ export class View3D {
     const b = sim.boss;
     if (b && b.state !== 'dead') {
       if (b.kind === 'rudolph') {
-        this.bb(b.x, b.z, 0, (g, k) => I.rudolph(g, k * 1.5, { walk: b.walkT, state: b.state, flash: b.hitFlash > 0, t: this.t, phase: b.phase }));
+        const sp = this.sprites?.ready('rudolph') ? this.sprites : null;
         const charge = b.state === 'chargeWarn' || b.state === 'charge';
-        this.light(b.x, charge ? 1.8 : 2.4, b.z - 0.1, charge ? 3.5 : 2, '255,35,64', 0.9);
+        this.bb(b.x, b.z, 0, (g, k) => {
+          if (!sp) { I.rudolph(g, k * 1.5, { walk: b.walkT, state: b.state, flash: b.hitFlash > 0, t: this.t, phase: b.phase }); return; }
+          const lunge = sim.rudolphLunging(b);
+          const stunned = b.state === 'stunned';
+          const gallop = Math.abs(Math.sin(b.walkT * 5)) * 0.06;
+          const rot = stunned ? Math.sin(this.t * 9) * 0.05 : lunge ? Math.sin(this.t * 24) * 0.012 : Math.sin(b.walkT * 5) * 0.025;
+          drawSprite(g, k, sp, 'rudolph', { pose: lunge ? 'lunge' : 'walk', flip: b.face < 0, rot, lift: stunned ? -0.1 : gallop, scale: b.state === 'charge' ? 1.04 : 1, flash: b.hitFlash > 0 ? 0.55 : 0 });
+        });
+        const n = sp ? sim.rudolphNose(b) : { x: b.x, y: charge ? 1.8 : 2.4 };
+        // painted nose already glows: keep the light small so it doesn't wash out his face
+        this.light(n.x, n.y, b.z - 0.1, sp ? (charge ? 1.6 : 1.0) : charge ? 3.5 : 2, '255,35,64', sp ? 0.45 : 0.9);
       } else {
         const slump = b.state === 'recover' || b.state === 'graveBurst';
         const sp = this.sprites?.ready('jesus') ? this.sprites : null;
@@ -577,11 +587,11 @@ export class View3D {
     for (const d of sim.debris) {
       if (d.kind === 'corpse') {
         const id = Math.abs(Math.floor(d.x * 13 + d.z * 7));
-        const ch = d.look === 9 ? 'jesus' : d.look < 8 ? zcharFor(d.look) : null;
+        const ch = d.look === 9 ? 'jesus' : d.look === 8 ? 'rudolph' : zcharFor(d.look);
         if (ch && this.sprites?.ready(ch)) {
-          if (d.look !== 9 && d.life > 1.7) continue;
+          if (d.look < 8 && d.life > 1.7) continue;
           const sp = this.sprites;
-          this.bb(d.x, d.z, d.y, (g, k) => { drawCollapse(g, k, sp, ch, d.life, { arms: d.arms ?? 0, firstArm: d.firstArm, headless: !!d.headless, id, stay: d.look === 9 }); }, { clipGround: d.y < 0 });
+          this.bb(d.x, d.z, d.y, (g, k) => { drawCollapse(g, k, sp, ch, d.life, { arms: d.arms ?? 0, firstArm: d.firstArm, headless: !!d.headless, id, stay: d.look >= 8, flip: d.look === 8 && (d.side ?? 1) < 0 }); }, { clipGround: d.y < 0 });
           continue;
         }
         this.bb(d.x, d.z, 0.05, (g, k) => { g.translate(0, -0.1 * k); I.corpse(g, k, d.look, this.reduced, id); });

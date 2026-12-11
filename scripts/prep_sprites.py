@@ -23,8 +23,12 @@ CHARS = {
     'queen': ('queen', 960, True),
     'gym': ('glutes', 960, False),
     'jesus': ('jesus', 1280, False),
+    'rudolph': ('rudolph', 1280, False),
 }
-POSES = {'walk': 'walk', 'walk_left_arm_gone': 'walk_l', 'walk_right_arm_gone': 'walk_r', 'lunge': 'lunge', 'death': 'death'}
+POSES = {'walk': 'walk', 'walk_left_arm_gone': 'walk_l', 'walk_right_arm_gone': 'walk_r', 'lunge': 'lunge', 'death': 'death',
+         # Rudolph's pack names forelegs instead of arms
+         'walk_left_foreleg_gone': 'walk_l', 'walk_right_foreleg_gone': 'walk_r'}
+PARTS = {'left_arm': 'arm_l', 'right_arm': 'arm_r', 'left_foreleg': 'arm_l', 'right_foreleg': 'arm_r', 'head': 'head'}
 
 
 def clean(img):
@@ -90,6 +94,8 @@ def main(packs):
         files = {a['id']: root / a['path'] for a in man['assets']}
         meta[name] = {'poses': {}, 'parts': {}}
         for src_id, dst in POSES.items():
+            if src_id not in files:
+                continue
             img = clean(cv2.imread(str(files[src_id]), cv2.IMREAD_UNCHANGED))
             if grade:
                 img = neon_grade(img)
@@ -98,7 +104,9 @@ def main(packs):
         # gore parts: separate files if supplied, else crop the sheet
         rects = man.get('gore_sheet_rectangles_px')
         sheet = cv2.imread(str(files['gore_parts_sheet']), cv2.IMREAD_UNCHANGED)
-        for part, dst in (('left_arm', 'arm_l'), ('right_arm', 'arm_r'), ('head', 'head')):
+        for part, dst in PARTS.items():
+            if part not in files and part not in (rects or {}):
+                continue
             if part in files:
                 img = cv2.imread(str(files[part]), cv2.IMREAD_UNCHANGED)
             else:
