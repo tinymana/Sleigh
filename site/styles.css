@@ -138,3 +138,14 @@ a { color: var(--gold); }
 .foot__studio { display: inline-block; }
 .foot__studio img { width: 220px; height: auto; margin: 0 auto 14px; opacity: .92; }
 .foot p { margin: 0; }
+
+/* ---- top bar (appears after the hero) ---- */
+.topbar {
+  position: fixed; inset: 0 0 auto 0; z-index: 5; display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 4vw; padding-top: max(8px, env(safe-area-inset-top)); background: rgba(13,8,24,.92); border-bottom: 4px solid var(--ink);
+  box-shadow: 0 4px 0 rgba(255,46,154,.35); transform: translateY(-110%); transition: transform .25s ease;
+}
+.topbar.is-on { transform: none; }
+.topbar__logo img { width: 150px; }
+.btn--small { font-size: 20px; padding: 9px 16px 8px; box-shadow: 4px 4px 0 var(--ink); }
+.final__logo { width: min(520px, 84vw); filter: drop-shadow(6px 6px 0 var(--ink)); }

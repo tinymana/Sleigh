@@ -25,7 +25,14 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <header class="hero">
+  <nav class="topbar" aria-label="Site">
+    <a class="topbar__logo" href="#top" aria-label="SLEIGH, back to top">
+      <img src="assets/brand/sleigh-logo-360.webp" srcset="assets/brand/sleigh-logo-360.webp 360w, assets/brand/sleigh-logo-720.webp 720w" sizes="150px" width="720" height="275" alt="SLEIGH">
+    </a>
+    <a class="btn btn--small" href="play/">Play free</a>
+  </nav>
+
+  <header class="hero" id="top">
     <img class="hero__art"
       src="assets/art/title-1280.webp"
       srcset="assets/art/title-800.webp 800w, assets/art/title-1280.webp 1280w, assets/art/title-1672.webp 1672w"
@@ -178,6 +185,7 @@
 
     <section class="band final">
       <div class="wrap final__inner">
+        <img class="final__logo" src="assets/brand/sleigh-logo-720.webp" srcset="assets/brand/sleigh-logo-360.webp 360w, assets/brand/sleigh-logo-720.webp 720w" sizes="(min-width: 700px) 520px, 84vw" width="720" height="275" alt="SLEIGH" loading="lazy" decoding="async">
         <p class="title">Santa's coming to town.<br><em>Badly.</em></p>
         <a class="btn btn--big" href="play/">Play free now</a>
         <p class="rating"><span class="rating__badge">Rated naughty</span> Cartoon blood and gore, crude humor, bleeped language. Made for grown-ups.</p>
@@ -191,5 +199,13 @@
     </a>
     <p>© 2026 Tiny Mana Studios. SLEIGH is a work of parody.</p>
   </footer>
+  <script>
+    // Show the slim top bar once the hero (with its own logo) has scrolled away.
+    (function () {
+      var bar = document.querySelector('.topbar'), hero = document.querySelector('.hero');
+      if (!('IntersectionObserver' in window)) { bar.classList.add('is-on'); return; }
+      new IntersectionObserver(function (e) { bar.classList.toggle('is-on', !e[0].isIntersecting); }, { threshold: 0.08 }).observe(hero);
+    })();
+  </script>
 </body>
 </html>
