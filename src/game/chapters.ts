@@ -233,7 +233,7 @@ const gymFloor: ShotDef = {
   ],
   spawns: [
     { at: 1.0, x: 0, z: 17.5, emerge: 'door', ex: 0.6, group: 'a' },
-    { at: 1.5, x: -2.4, z: 12, emerge: 'walk', group: 'a' },
+    { at: 1.5, x: 0.8, z: 14, emerge: 'walk', group: 'a' }, // kept clear of Barbie Bells on the left
     { at: 2.0, x: 3.0, z: 13, emerge: 'walk', group: 'a', spd: 1.2 },
     { at: 2.6, x: -0.6, z: 17.5, emerge: 'door', ex: -0.6, group: 'a', spd: 1.6 },
     { at: 3.2, x: -5.4, z: 9, emerge: 'walk', group: 'a' },
@@ -253,7 +253,13 @@ const gymFloor: ShotDef = {
     { at: 12.6, x: 0.4, z: 18, emerge: 'door', ex: 0.6, group: 'b', spd: 2.2 },
   ],
   chimneys: [],
-  survivors: [],
+  survivors: [
+    {
+      id: 'barbie', at: 2.4, x: -2.2, z: 10, name: 'BARBIE BELLS', look: 1,
+      thanks: 'You spotted me, Santa! Take a heart, you earned it!', reward: 'life',
+      attacker: { x: -5.6, z: 13, look: 0, emerge: 'walk' }, // lurches out of the rack row
+    },
+  ],
   barks: [
     { at: 0.4, text: 'Swole Night Fitness. Open twenty-four seven. Even for the dead.' },
     { at: 4.6, text: 'Nobody re-racks their weights. Not even after the apocalypse.' },
