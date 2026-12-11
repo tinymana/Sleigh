@@ -19,8 +19,7 @@ export interface LoaderArt {
  */
 export const LOADERS: Record<LoaderKey, LoaderArt> = {
   ch1: { key: 'ch1', file: 'load-ch1.webp', chapter: 'CHAPTER 1', caption: 'THE BOULEVARD', track: { x: 0.0239, y: 0.9362, w: 0.3296, h: 0.0287 } },
-  // Chapter 2 art isn't in yet: the plain ink loader shows the title until load-gym.webp lands.
-  gym: { key: 'gym', file: 'load-gym.webp', chapter: 'CHAPTER 2', caption: 'SWOLE NIGHT', track: null },
+  gym: { key: 'gym', file: 'load-gym.webp', chapter: 'CHAPTER 2', caption: 'SWOLE NIGHT', track: { x: 0.0407, y: 0.8937, w: 0.3762, h: 0.0425 } },
   // Measured from the supplied art (inner area of the baked gold track).
   // the Club and Mall cards had their chapter numbers repainted (3 and 4) when Swole Night became chapter 2
   club: { key: 'club', file: 'load-club.webp', chapter: 'CHAPTER 3', caption: 'CLUB TINSEL', track: { x: 0.0251, y: 0.9277, w: 0.3236, h: 0.0351 } },
