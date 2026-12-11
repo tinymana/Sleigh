@@ -653,7 +653,8 @@ export class View3D {
       this.light(p.x, p.y, p.z, 1, '255,120,40', 0.6);
     }
     for (const a of sim.ammoDrops) {
-      this.bb(a.x, a.z, 0.3 + Math.sin(this.t * 4) * 0.05, (g, k) => { I.poly(g, k, [-0.35, 0, 0.35, 0, 0.35, 0.4, -0.35, 0.4], C.red); I.poly(g, k, [-0.05, 0, 0.05, 0, 0.05, 0.4, -0.05, 0.4], C.gold, false); for (const x of [-0.22, -0.12, 0.12, 0.22]) I.poly(g, k, [x - 0.03, 0.1, x + 0.03, 0.1, x + 0.03, 0.32, x - 0.03, 0.32], '#d8b040', false); });
+      // a present full of shells, bobbing where the zombie fell
+      this.bb(a.x, a.z, 0.3 + Math.sin(this.t * 4) * 0.05, (g, k) => I.gift(g, k * 1.2, 2, Math.sin(this.t * 3) * 0.15));
       this.light(a.x, 0.5, a.z, 0.8, '255,200,58', 0.5);
     }
     const b = sim.boss;

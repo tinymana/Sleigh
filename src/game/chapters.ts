@@ -111,7 +111,7 @@ const crash: ShotDef = {
   ],
 };
 
-const rooftops: ShotDef = {
+export const ROOFTOPS: ShotDef = {
   id: 'c1-roof', kind: 'roof', enter: 'climb',
   keys: [{ t: 0, x: 0, z: 0 }, { t: 1.5, x: 0, z: 3 }, { t: 4.0, x: 0, z: 10 }, { t: 7.0, x: 0, z: 19 }],
   holds: [
@@ -172,7 +172,8 @@ const pool: ShotDef = {
 
 export const CHAPTER1: ChapterDef = {
   id: 1, title: 'THE BOULEVARD', sub: 'WEST HOLLYWEIRD, 11:02 PM', loader: 'ch1', gifts: 6,
-  shots: [crash, rooftops, pool], boss: 'rudolph', arena: 'lot',
+  // The rooftops (`ROOFTOPS` above) come back once their painted plate arrives; only roof-fg.webp exists so far.
+  shots: [crash, pool], boss: 'rudolph', arena: 'lot',
   arenaPlate: { bg: 'lot-plate.webp', fg: 'lot-fg.webp', vp: [838, 384], size: PLATE, zRef: 0, match: 10 },
   bossName: 'RUDOLPH', bossTag: 'THE RED-NOSED ROADKILL',
   bossIntro: 'Rudolph?! You were supposed to be the {beep} designated driver!',

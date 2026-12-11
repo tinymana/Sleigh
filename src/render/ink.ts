@@ -289,7 +289,24 @@ export function jesus(g: G, k: number, o: { walk: number; state: string; flash: 
 
 // ---------------------------------------------------------------- props
 
+// ---------------------------------------------------------------- painted props
+// Presents, Rudolph's ornaments and grave hands use painted art once it's loaded (set by the app).
+let art: (file: string) => CanvasImageSource & { width: number; height: number } | undefined = () => undefined;
+export function setPropArt(get: typeof art) { art = get; }
+export const PROP_FILES = ['sprites/props/gift-a.webp', 'sprites/props/gift-b.webp', 'sprites/props/ornament.webp'];
+
+function painted(g: G, file: string, k: number, wWorld: number, cy: number, rot: number): boolean {
+  const im = art(file);
+  if (!im) return false;
+  const w = wWorld * k, h = w * (im.height / im.width);
+  g.save(); g.translate(0, -cy * k); g.rotate(rot);
+  g.drawImage(im, -w / 2, -h / 2, w, h);
+  g.restore();
+  return true;
+}
+
 export function gift(g: G, k: number, color: number, rot: number) {
+  if (painted(g, color % 3 === 2 ? 'sprites/props/gift-a.webp' : 'sprites/props/gift-b.webp', k, 0.62, 0.06, rot)) return;
   const cols = [[C.red, C.gold], ['#1f8a4c', C.white], [C.pink, C.cyan], [C.gold, C.red]][color % 4];
   g.save(); g.rotate(rot);
   poly(g, k, [-0.22, 0.22, 0.22, 0.22, 0.22, -0.2, -0.22, -0.2], cols[0]);
@@ -371,6 +388,13 @@ export function chimney(g: G, k: number, hit: boolean, t: number) {
 }
 
 export function hand(g: G, k: number) {
+  // a painted zombie arm clawing up out of the grave (the arm art hangs down, so flip it)
+  const im = art('sprites/gym/arm_l.webp');
+  if (im) {
+    const h = 1.0 * k, w = h * (im.width / im.height);
+    g.save(); g.scale(1, -1); g.drawImage(im, -w / 2, 0, w, h); g.restore();
+    return;
+  }
   poly(g, k, [-0.12, 0, 0.12, 0, 0.1, 0.45, -0.1, 0.45], '#4a3a2a');
   ell(g, k, 0, 0.55, 0.14, 0.13, C.zombie);
   for (const f of [-0.09, -0.03, 0.03, 0.09]) line(g, k, [f, 0.62, f * 1.3, 0.82], C.zombie, 0.05);
@@ -401,6 +425,7 @@ export function bareTree(g: G, k: number, seed: number) {
 }
 
 export function ornament(g: G, k: number, t: number) {
+  if (painted(g, 'sprites/props/ornament.webp', k, 0.7, 0, Math.sin(t * 6) * 0.5)) return;
   g.save(); g.rotate(t * 8);
   ell(g, k, 0, 0, 0.32, 0.32, C.red);
   ell(g, k, -0.1, 0.1, 0.08, 0.08, '#ffb0b8', false);
