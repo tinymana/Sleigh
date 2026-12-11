@@ -93,7 +93,8 @@ export const TUNING = {
 
 // ---------------------------------------------------------------- sprites
 /** Painted sprite characters, one per zombie look (see chapters.ts SpawnDef.look). */
-export type ZChar = 'clubkid' | 'queen' | 'leather' | 'santa' | 'church' | 'gym' | 'churchman' | 'teen' | 'pumpkin' | 'sweater' | 'scio' | 'mormon' | 'influencer' | 'rocker' | 'rapper' | 'producer' | 'alt' | 'furry';
+export type ZChar = 'clubkid' | 'queen' | 'leather' | 'santa' | 'church' | 'gym' | 'churchman' | 'teen' | 'pumpkin' | 'sweater' | 'scio' | 'mormon' | 'influencer' | 'rocker' | 'rapper' | 'producer' | 'alt' | 'furry'
+  | 'valet' | 'wrapper' | 'lifeguard' | 'bouncer' | 'baller' | 'swimmer' | 'swimmer2';
 export type SpriteChar = ZChar | 'jesus' | 'rudolph' | SurvivorChar;
 /** Survivors with painted art, by survivor id (others still use the ink drawing). */
 export type SurvivorChar = 'holly' | 'mary' | 'anita';
@@ -103,6 +104,7 @@ const ZCHARS: Record<number, ZChar> = {
   0: 'clubkid', 1: 'queen', 2: 'leather', 3: 'santa', 4: 'church', 5: 'gym',
   6: 'churchman', 7: 'teen', 10: 'pumpkin', 11: 'sweater', 12: 'scio', 13: 'mormon', 14: 'influencer', 15: 'rocker',
   16: 'rapper', 17: 'producer', 18: 'alt', 19: 'furry',
+  20: 'valet', 21: 'wrapper', 22: 'lifeguard', 23: 'bouncer', 24: 'baller', 25: 'swimmer', 26: 'swimmer2',
 };
 export const zcharFor = (look: number): ZChar => ZCHARS[look] ?? 'queen';
 /** Debris looks used for the boss corpses (not regular zombies). */
@@ -144,6 +146,13 @@ export const SPRITES: Record<SpriteChar, SpriteMeta> = {
   producer: { h: 1.85, aspect: 2 / 3, head: [0.3, 0, 0.66, 0.2], armL: [0.02, 0.14, 0.35, 0.63], armR: [0.66, 0.16, 0.98, 0.63], body: [0.18, 0.02, 0.82, 1], armPart: 0.85, headPart: 0.5, fall: -1 },
   alt: { h: 2.05, aspect: 2 / 3, head: [0.35, 0, 0.6, 0.18], armL: [0.09, 0.19, 0.38, 0.58], armR: [0.56, 0.17, 0.92, 0.62], body: [0.25, 0.02, 0.75, 1], armPart: 0.85, headPart: 0.5, fall: -1 },
   furry: { h: 2.1, aspect: 2 / 3, head: [0.26, 0, 0.64, 0.2], armL: [0.01, 0.22, 0.34, 0.63], armR: [0.61, 0.23, 0.93, 0.63], body: [0.22, 0.02, 0.78, 1], armPart: 0.9, headPart: 0.6, fall: -1 },
+  valet: { h: 2.05, aspect: 2 / 3, head: [0.37, 0, 0.57, 0.18], armL: [0.11, 0.17, 0.35, 0.59], armR: [0.58, 0.17, 0.89, 0.6], body: [0.25, 0.02, 0.75, 1], armPart: 0.85, headPart: 0.45, fall: -1 },
+  wrapper: { h: 1.95, aspect: 2 / 3, head: [0.34, 0, 0.68, 0.18], armL: [0.05, 0.23, 0.33, 0.6], armR: [0.67, 0.25, 0.95, 0.59], body: [0.2, 0.02, 0.8, 1], armPart: 0.85, headPart: 0.55, fall: -1 },
+  lifeguard: { h: 2.05, aspect: 2 / 3, head: [0.34, 0, 0.64, 0.18], armL: [0.06, 0.22, 0.34, 0.6], armR: [0.65, 0.21, 0.92, 0.59], body: [0.22, 0.02, 0.78, 1], armPart: 0.85, headPart: 0.5, fall: -1 },
+  bouncer: { h: 2.2, aspect: 2 / 3, head: [0.29, 0, 0.64, 0.18], armL: [0.04, 0.13, 0.3, 0.62], armR: [0.7, 0.19, 0.97, 0.66], body: [0.18, 0.02, 0.82, 1], armPart: 1.0, headPart: 0.55, fall: -1 },
+  baller: { h: 2.15, aspect: 2 / 3, head: [0.26, 0, 0.55, 0.17], armL: [0.06, 0.19, 0.39, 0.55], armR: [0.58, 0.2, 0.94, 0.41], body: [0.22, 0.02, 0.72, 1], armPart: 0.85, headPart: 0.55, fall: -1 },
+  swimmer: { h: 2.05, aspect: 2 / 3, head: [0.38, 0, 0.6, 0.18], armL: [0.04, 0.18, 0.34, 0.6], armR: [0.59, 0.18, 0.97, 0.6], body: [0.25, 0.02, 0.75, 1], armPart: 0.85, headPart: 0.45, fall: -1 },
+  swimmer2: { h: 1.95, aspect: 2 / 3, head: [0.36, 0, 0.59, 0.18], armL: [0.05, 0.2, 0.32, 0.57], armR: [0.6, 0.21, 0.96, 0.57], body: [0.25, 0.02, 0.75, 1], armPart: 0.85, headPart: 0.45, fall: -1 },
   gym: { h: 2.0, aspect: 2 / 3, head: [0.37, 0, 0.63, 0.19], armL: [0.06, 0.21, 0.33, 0.59], armR: [0.66, 0.21, 0.95, 0.59], body: [0.28, 0, 0.72, 1], armPart: 0.85, headPart: 0.42, fall: -1 },
   // Halo centre sits at (0.53, 0.115) of the canvas, i.e. 4.45 world units up, where the sim's weak point is.
   // Drawn facing right and mirrored when he walks left. Nose measured on the art; the nose is the weak point.

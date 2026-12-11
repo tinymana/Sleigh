@@ -1,6 +1,9 @@
 // SLEIGH rail-shooter simulation. DOM-free: the app feeds input + view size,
 // renderer/audio read state and drain `events`. A retry is a fresh Sim.
 import { TUNING, SPRITES, zcharFor, NBox, SURVIVOR_ART } from '../config';
+
+/** Zombie looks that can join the Rudolph fight in the parking lot. */
+const RUDOLPH_ADDS = [0, 1, 2, 3, 7, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24];
 import { CHAPTERS, ChapterDef, ShotDef, CamKey, CHURCH, LOT, BARKS, BossKind } from './chapters';
 import { makeView, View, Cam, billboardRect, project, inRect, toCam, SRect } from './proj';
 import type {
@@ -929,7 +932,7 @@ export class Sim {
           b.next = pat === 'charge' ? 'throw' : 'charge';
           if (pat === 'charge') { b.state = 'chargeWarn'; b.lane = this.lane; this.sfx('snort', b.x, b.z); }
           else b.state = 'throw';
-          if (b.cycles % (fast ? 2 : 3) === 0) for (const s of fast ? [-1, 1, 0] : [-1, 1]) this.spawn(s * 6, 10 + this.rnd() * 3, 'walk', 0, [0, 1, 2, 3, 7, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19][Math.floor(this.rnd() * 15)]);
+          if (b.cycles % (fast ? 2 : 3) === 0) for (const s of fast ? [-1, 1, 0] : [-1, 1]) this.spawn(s * 6, 10 + this.rnd() * 3, 'walk', 0, RUDOLPH_ADDS[Math.floor(this.rnd() * RUDOLPH_ADDS.length)]);
         }
         break;
       }

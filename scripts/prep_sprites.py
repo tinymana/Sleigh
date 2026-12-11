@@ -40,6 +40,13 @@ CHARS = {
     'producer': ('producer', 800, False),
     'alt': ('alt_person', 800, False),
     'furry': ('furry_person', 800, False),
+    'valet': ('valet', 800, False),
+    'wrapper': ('mall_gift_wrapper', 800, False),
+    'lifeguard': ('rooftop_lifeguard', 800, False),
+    'bouncer': ('nightclub_bouncer', 800, False),
+    'baller': ('basketball_player', 800, False),
+    'swimmer': ('male_swimmer', 800, False),
+    'swimmer2': ('female_swimmer', 800, False),
     'jesus': ('jesus', 1280, False),
     'rudolph': ('rudolph', 1280, False),
 }
