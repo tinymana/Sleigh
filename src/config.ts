@@ -67,7 +67,7 @@ export const TUNING = {
   playerHp: 5,
   hurtInvuln: 0.9,
   shellsLoadedMax: 2,
-  startSpare: 40,
+  startSpare: 70,
   pellets: 7,
   /** Pellet scatter radius as a fraction of view height (light-gun spread). */
   spread: 0.045,
@@ -84,10 +84,10 @@ export const TUNING = {
   attackCooldown: 1.3,
   survivorGrace: 6, // seconds before an unsaved survivor gets bitten
 
-  finaleSpare: 40,
+  finaleSpare: 60,
   bossHp: 130,
   rudolphHp: 90,
-  hordeCap: 7,
+  hordeCap: 10,
   laneX: [-3, 0, 3] as const,
 };
 

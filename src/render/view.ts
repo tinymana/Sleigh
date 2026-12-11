@@ -525,9 +525,16 @@ export class View3D {
     if (bc[2] > NEAR) {
       const k = this.v.F / bc[2];
       g.save(); g.translate(this.sx(bc), this.sy(bc)); g.rotate(b.bellSwing * 0.6);
-      I.poly(g, k, [-0.15, 0, 0.15, 0, 0.15, -0.3, -0.15, -0.3], '#5a4a2a');
-      I.poly(g, k, [-0.4, -0.3, 0.4, -0.3, 0.75, -1.4, -0.75, -1.4], '#d8a23a');
-      I.ell(g, k, 0, -1.5, 0.12, 0.12, '#8a6a1a');
+      const art = this.art('sprites/bell.webp');
+      if (art) {
+        // painted bell swings from its yoke (the yoke sits 16% down the image)
+        const s = 2.4 * k;
+        g.drawImage(art as CanvasImageSource, -s / 2, -0.16 * s, s, s);
+      } else {
+        I.poly(g, k, [-0.15, 0, 0.15, 0, 0.15, -0.3, -0.15, -0.3], '#5a4a2a');
+        I.poly(g, k, [-0.4, -0.3, 0.4, -0.3, 0.75, -1.4, -0.75, -1.4], '#d8a23a');
+        I.ell(g, k, 0, -1.5, 0.12, 0.12, '#8a6a1a');
+      }
       g.restore();
       if (b.state === 'bellWindup') this.light(bell.x, bell.y - 1.1, bell.z - 0.1, 3 + Math.abs(b.bellSwing) * 3, '125,255,74', 0.6 + Math.abs(b.bellSwing) * 0.4);
     }
