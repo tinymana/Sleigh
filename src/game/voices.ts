@@ -36,6 +36,9 @@ export const VOICE_BATCHES: VoiceBatch[] = [
   { id: 'holly', who: 'HOLLY WOOD', lines: QUEEN('Saved by a big red bear! Here, Daddy Christmas, take my shells!') },
   { id: 'mary', who: 'MARY CHRISTMESS', lines: QUEEN('You saved my lace front AND my life. Have a heart, honey!') },
   { id: 'anita', who: 'ANITA NOG', lines: QUEEN('Choir practice is CANCELLED. Go get him, Santa!') },
+  { id: 'barbie', who: 'BARBIE BELLS', lines: QUEEN('You spotted me, Santa! Take a heart, you earned it!') },
+  { id: 'ivana', who: 'IVANA GIFT', lines: QUEEN('I wanna thank you properly, sugar, but take these shells first!') },
+  { id: 'wrappunzel', who: 'WRAPPUNZEL', lines: QUEEN("Wrapped, tagged and saved! Here's a heart, gift-wrapped!") },
 ];
 
 // Recorded banter (heckles and Santa's comebacks), frozen in reading order.
