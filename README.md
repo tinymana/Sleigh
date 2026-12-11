@@ -99,7 +99,7 @@ Dev shortcuts: `?chapter=1` or `?chapter=4` opens a chapter card directly; add `
 
 The public site lives in `site/` (plain HTML/CSS, web-sized art in `site/assets/`).
 `npm run build:pages` builds the game into `dist-pages/play/` and copies the site to `dist-pages/`,
-which is what the GitHub Pages workflow deploys: the site at https://tinymana.github.io/Sleigh/ and the game at `/play/`.
+which is what the GitHub Pages workflow deploys: the site at https://www.sleigh.here/ and the game at `/play/`.
 
 ## Sprites
 
