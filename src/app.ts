@@ -6,8 +6,9 @@ import { Assets } from './core/assets';
 import { Sfx, Theme } from './core/audio';
 import { Input } from './core/input';
 import { loadSettings, saveSettings, Settings, recordBest, loadBest, fmtTime } from './core/settings';
-import { LOADERS, TITLE_FILE, BOSS_CARDS, spriteFiles, SpriteChar } from './config';
+import { LOADERS, TITLE_FILE, BOSS_CARDS, spriteFiles, SpriteChar, TUNING } from './config';
 import { Sprites } from './render/sprites';
+import { PhoneGun } from './core/phonegun';
 import { View3D } from './render/view';
 import { Hud, FP_FILES } from './render/hud';
 import { setPropArt, PROP_FILES } from './render/ink';
@@ -28,6 +29,17 @@ export class App {
   view = new View3D();
   /** Painted characters, loaded with each chapter card. */
   sprites = new Sprites((f) => this.assets.get(f));
+  /** House of the Dead mode: a phone is Santa's shotgun, the game is on the TV. */
+  phone = new PhoneGun({
+    fire: (x, y) => {
+      if (this.mode === 'play' && !this.paused && !this.bossCard && this.input.enabled) this.input.gunFire(x, y);
+      else this.phoneStart();
+    },
+    reload: () => { if (this.mode === 'play') this.input.press('reload'); },
+    button: (id) => { if (this.mode === 'play' && !this.paused) this.input.press(id); },
+    start: () => this.phoneStart(),
+    change: () => this.refreshGunPanel(),
+  });
   mode: Mode = 'title';
   sim: Sim | null = null;
   chapter: 1 | 4 = 1;
@@ -92,6 +104,7 @@ export class App {
     this.last = now;
     this.time += dt;
     const g = this.g;
+    this.syncPhone(dt);
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     g.imageSmoothingEnabled = true;
     if (this.mode === 'title') {
@@ -143,10 +156,10 @@ export class App {
   private drain(events: GameEvent[]) {
     for (const e of events) {
       switch (e.t) {
-        case 'sfx': this.sfx.play(e.name, e.vol ?? 1, e.pan ?? 0); break;
+        case 'sfx': this.sfx.play(e.name, e.vol ?? 1, e.pan ?? 0); if (e.name === 'hurt') this.phone.say('OUCH!', true); else if (e.name === 'empty') this.phone.say('RELOAD!', true); break;
         case 'shake': this.shake = Math.min(24, this.shake + e.amt * 2.2 * this.settings.shake); break;
         case 'stamp': this.hud.stamp(e.text, e.color, e.sub); break;
-        case 'panel': this.hud.panel(e.text, e.color, this.w, this.h); if (e.text.includes('HEAD') || e.text === 'POP!') this.sfx.stinger('hit'); break;
+        case 'panel': this.hud.panel(e.text, e.color, this.w, this.h); this.phone.say(e.text); if (e.text.includes('HEAD') || e.text === 'POP!') this.sfx.stinger('hit'); break;
         case 'bark': this.hud.bark(e.text, e.who); break;
         case 'toast': this.hud.toast(e.text); break;
         case 'flash': this.hud.flash = { color: e.color, a: e.a }; break;
@@ -198,15 +211,85 @@ export class App {
       <div class="menu title-menu">
         <button data-a="ch1" autofocus>START GAME</button>
         <button data-a="ch4">MIDNIGHT MASS <small>FINALE</small></button>
+        <button data-a="gun">PHONE LIGHT GUN ${this.phone.connected ? '<small>CONNECTED</small>' : ''}</button>
         <button data-a="options">OPTIONS</button>
         <button data-a="credits">CREDITS</button>
         ${best.fullClear ? `<p class="best">BEST FULL CLEAR ${fmtTime(best.fullClear)}</p>` : ''}
       </div>`, {
       ch1: () => { this.run = {}; this.startCard(1); },
       ch4: () => { this.run = {}; this.startCard(4); },
+      gun: () => this.showLightGun(),
       options: () => this.showOptions(() => this.showTitle()),
       credits: () => this.showCredits(),
     });
+  }
+
+  // ---------------------------------------------------------------- phone light gun
+  /** Pairing screen: a QR code the phone scans to become Santa's shotgun. */
+  private async showLightGun() {
+    this.menu(`
+      <div class="menu panel lightgun">
+        <h2>PHONE LIGHT GUN</h2>
+        <div class="lg-row">
+          <canvas id="lgqr" width="220" height="220" aria-label="QR code to join with your phone"></canvas>
+          <div class="lg-steps">
+            <p><b>1.</b> Scan the code with your phone's camera.<br><small id="lgurl"></small></p>
+            <p><b>2.</b> Tap <b>LOAD UP</b>, point the top of the phone at the middle of this screen, tap <b>CENTER</b>.</p>
+            <p><b>3.</b> Pull the candy-cane trigger. Flick the phone down to reload.</p>
+            <p class="lg-status" id="lgstatus">Starting up…</p>
+          </div>
+        </div>
+        <button data-a="go" autofocus>START GAME</button>
+        <button data-a="back">BACK</button>
+      </div>`, {
+      go: () => { this.run = {}; this.startCard(1); },
+      back: () => this.showTitle(),
+    });
+    try { await this.phone.start(); } catch { /* shown in the status line */ }
+    const c = this.ui.querySelector<HTMLCanvasElement>('#lgqr');
+    if (c) this.phone.drawQR(c);
+    this.refreshGunPanel();
+  }
+
+  private refreshGunPanel() {
+    const st = this.ui.querySelector<HTMLElement>('#lgstatus');
+    if (!st) {
+      // on the title menu, just update the button
+      const b = this.ui.querySelector<HTMLElement>('.title-menu [data-a="gun"]');
+      if (b) b.innerHTML = `PHONE LIGHT GUN ${this.phone.connected ? '<small>CONNECTED</small>' : ''}`;
+      return;
+    }
+    const url = this.ui.querySelector<HTMLElement>('#lgurl');
+    if (url && this.phone.room) url.innerHTML = `or open the link and type <b class="lg-code">${this.phone.room}</b>`;
+    st.classList.toggle('ok', this.phone.connected);
+    st.textContent = !this.phone.on ? 'Could not load the light gun kit. Check the connection.'
+      : this.phone.connected ? "Santa's shotgun is connected! Press START on the phone."
+      : this.phone.status === 'offline' ? 'Reconnecting… (needs internet)'
+      : this.phone.status === 'live' ? `Waiting for a phone… code ${this.phone.room}` : 'Connecting…';
+  }
+
+  /** START (or any trigger pull outside of play) on the phone: press whatever the screen is asking for. */
+  private phoneStart() {
+    this.sfx.unlock();
+    const btn = this.ui.querySelector<HTMLButtonElement>('.menu button[autofocus]') ?? this.ui.querySelector<HTMLButtonElement>('.menu button');
+    if (btn) { btn.click(); return; }
+    this.onAnyInput();
+  }
+
+  /** Each frame: drive the sight from the phone, and tell the phone what to show. */
+  private syncPhone(dt: number) {
+    if (!this.phone.on) return;
+    const aim = this.phone.tick(dt);
+    if (aim) this.input.aimAt(aim.x, aim.y);
+    const sim = this.sim;
+    if (this.mode === 'play' && sim && !this.paused) {
+      this.phone.phase('play');
+      this.phone.hud({ hp: sim.hp, max: TUNING.playerHp, loaded: sim.loaded, cap: TUNING.shellsLoadedMax, spare: sim.spare, gifts: sim.gifts, weapon: this.input.weapon }, dt);
+    } else if (this.mode === 'down') this.phone.phase('results', 'SANTA DOWN!');
+    else if (this.mode === 'results') this.phone.phase('results', 'CHAPTER CLEAR!');
+    else if (this.mode === 'card') this.phone.phase('title', `${LOADERS[this.chapter === 1 ? 'ch1' : 'ch4'].chapter}: ${CHAPTERS[this.chapter].title}`);
+    else if (this.paused) this.phone.phase('title', 'PAUSED');
+    else this.phone.phase('title', 'SLEIGH');
   }
 
   /** Keep the menu inside the title art's empty lower-left corner, even when letterboxed. */

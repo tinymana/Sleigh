@@ -71,3 +71,14 @@ button:focus-visible::before { content: '\25B6  '; }
   .results table { font-size: 16px; }
   .results .rank { font-size: 64px; margin-top: 20px; }
 }
+
+/* phone light gun pairing */
+.lightgun { max-width: min(720px, 94vw); }
+.lightgun .lg-row { display: flex; gap: 22px; align-items: center; text-align: left; }
+.lightgun canvas { width: clamp(150px, 26vh, 220px); height: auto; aspect-ratio: 1; border: 4px solid #0d0818; border-radius: 10px; background: #fff8ec; box-shadow: 6px 6px 0 #0d0818; flex: none; }
+.lightgun .lg-steps { display: flex; flex-direction: column; gap: 8px; }
+.lightgun .lg-steps b { color: #ffc83a; }
+.lightgun .lg-code { font-family: 'Bangers', sans-serif; font-size: 22px; letter-spacing: 3px; color: #ffc83a; }
+.lightgun .lg-status { padding: 6px 10px; border: 2px dashed rgba(255,255,255,.5); border-radius: 8px; }
+.lightgun .lg-status.ok { border: 2px solid #7dff4a; color: #7dff4a; }
+@media (max-height: 520px) { .lightgun .lg-row { gap: 12px; } .lightgun canvas { width: 120px; } }

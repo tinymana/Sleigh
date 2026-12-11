@@ -119,3 +119,11 @@ and spawn positions are read off the painting (ground pixel → world: x = 1.6·
 z = zRef + 1.6·0.95·plateHeight/(py − vpy)). When the camera moves up the street the plate zooms so the
 ground `match` units ahead stays lined up, and the transparent foreground frame rushes past and fades.
 Painted so far: the boulevard, pool and graveyard hill shots, and both boss arenas (parking lot, church). `roof-fg.webp` is waiting for its rooftops plate. Chimneys on a painting are marked with a gold ring instead of drawn; the church bell is still drawn in code, placed in the painted tower arch; the finale tree is `sprites/tree/{unlit,lit}.webp`.
+
+## Phone light gun
+
+House of the Dead style: run SLEIGH on a TV or laptop, pick **PHONE LIGHT GUN** on the title screen and scan the code.
+The phone becomes Santa's shotgun (point to aim, candy-cane trigger, flick down to reload, GIFT CANNON / RELOAD / DODGE buttons,
+START to begin and to get back up). It uses the Tiny Mana Light Gun Kit (`public/kit/`, copied from tinymana/ShootingGallery);
+`public/kit/gun.html` is SLEIGH's own Santa-themed copy of the phone page. Glue code: `src/core/phonegun.ts`.
+Add `?local` to the game URL to test with two tabs on one computer.

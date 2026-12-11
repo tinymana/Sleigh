@@ -82,6 +82,10 @@ export class Input {
 
   clear() { this.fireAt = null; this.pressed.clear(); }
 
+  /** Phone light gun: the sight follows the phone; a pull of its trigger fires where it pointed. */
+  aimAt(x: number, y: number) { this.x = x; this.y = y; this.hasPointer = true; this.touchMode = false; }
+  gunFire(x: number, y: number) { if (this.enabled) { this.x = x; this.y = y; this.fireAt = { x, y }; } }
+
   layoutButtons(w: number, h: number, boss: boolean, tag: string | null) {
     const r = Math.max(30, Math.min(48, h * 0.085));
     const pad = r * 0.5 + 10;

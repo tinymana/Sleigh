@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#4a0614">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>SLEIGH · Santa's shotgun</title>
+<meta name="claude:search" content="A phone light gun controller from the Tiny Mana Light Gun Kit. Join a game on the TV with a 4-letter code, point your phone at the screen to aim, press the big trigger to fire, hold cover, and flick down to reload.">
+<style>
+/* SLEIGH edition of the Tiny Mana light gun controller: Santa's grip.
+   Red velvet, white fur trim, falling snow, a candy-cane trigger, comic lettering. Same protocol as the kit. */
+@font-face{font-family:'Bangers';src:url(fonts/bangers-latin-400-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Comic Neue';font-weight:700;src:url(fonts/comic-neue-latin-700-normal.woff2) format('woff2');font-display:swap}
+:root{--bg1:#b3122a;--bg2:#4a0614;--ink:#0d0818;--paper:#fff8ec;--acc:#ffc83a;--pc:#ffc83a;--btn1:#1f7a45;--font:'Comic Neue',system-ui,sans-serif;--hfont:'Bangers',Impact,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;color:var(--paper);font:700 17px/1.35 var(--font);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{background:
+  radial-gradient(rgba(255,255,255,.05) 1.2px,transparent 1.4px) 0 0/7px 7px,
+  radial-gradient(circle at 50% 35%,var(--bg1),var(--bg2) 78%)}
+/* white fur trim, top and bottom, like Santa's coat */
+body::before,body::after{content:'';position:fixed;left:-10px;right:-10px;height:30px;z-index:4;pointer-events:none;
+  background:radial-gradient(circle at 8px 15px,#fff 9px,transparent 10px) 0 0/16px 30px,radial-gradient(circle at 0 8px,#f1ebe0 9px,transparent 10px) 8px 0/16px 30px,#fff8ec;
+  filter:drop-shadow(0 2px 0 rgba(0,0,0,.35))}
+body::before{top:calc(-12px + env(safe-area-inset-top) * 0)}
+body::after{bottom:-12px}
+/* falling snow */
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:
+  radial-gradient(2px 2px at 20px 30px,#fff,transparent),radial-gradient(2px 2px at 120px 80px,#fff,transparent),radial-gradient(3px 3px at 200px 140px,#fff,transparent),
+  radial-gradient(2px 2px at 300px 40px,#fff,transparent),radial-gradient(2px 2px at 60px 190px,#fff,transparent),radial-gradient(3px 3px at 260px 230px,#fff,transparent);
+  background-size:340px 260px;opacity:.55;animation:snow 9s linear infinite}
+@keyframes snow{to{background-position:30px 260px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.scr{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(34px + env(safe-area-inset-top)) 20px calc(30px + env(safe-area-inset-bottom));text-align:center}
+.scr.on{display:flex}
+h1{font-family:var(--hfont);font-weight:400;letter-spacing:.04em;font-size:38px;line-height:1;margin:0;color:var(--paper);text-transform:uppercase;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:3px 3px 0 var(--ink),5px 5px 0 #2a0610;text-wrap:balance}
+p{margin:0;max-width:30ch;font-size:17px;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.logo{max-width:min(82vw,380px);max-height:22vh;height:auto;filter:drop-shadow(4px 5px 0 var(--ink))}
+button{font:400 26px/1 var(--hfont);letter-spacing:.05em;text-transform:uppercase;min-height:60px;padding:12px 28px 10px;border:3px solid var(--ink);border-radius:16px;color:var(--ink);cursor:pointer;
+  background:repeating-linear-gradient(-45deg,#fff8ec 0 14px,#e8122e 14px 28px);box-shadow:0 6px 0 var(--ink);-webkit-text-stroke:0}
+button span.lbl{background:var(--paper);padding:2px 10px;border-radius:8px;border:2px solid var(--ink)}
+button.alt{background:var(--btn1);color:var(--paper);-webkit-text-stroke:1px var(--ink)}
+button.sm{font-size:17px;min-height:42px;padding:6px 14px;border-width:2px;box-shadow:0 3px 0 var(--ink);background:#2a0610;color:var(--paper)}
+button:active,button.down{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+input{font:400 44px/1 var(--hfont);width:6ch;text-align:center;letter-spacing:10px;text-transform:uppercase;padding:8px 6px 4px;border:3px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);box-shadow:0 5px 0 var(--ink)}
+.err{color:#ffd0c8;min-height:1.4em;font-size:15px}
+.badge{display:inline-flex;align-items:center;gap:8px;font:400 20px/1 var(--hfont);letter-spacing:.06em;padding:7px 14px 5px;border-radius:30px;background:var(--ink);color:var(--acc);border:3px solid var(--acc)}
+.badge i{width:14px;height:14px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.demo{width:min(60vw,230px);height:auto}
+.tag{font:400 15px/1 var(--hfont);letter-spacing:.1em;color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="snow" aria-hidden="true"></div>
+
+<section class="scr on" id="sJoin">
+  <img class="logo" id="logo0" alt="" hidden>
+  <h1>Grab Santa's shotgun</h1>
+  <p>Type the 4-letter code on the TV. The naughty list won't clear itself.</p>
+  <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="TV code">
+  <button id="joinBtn"><span class="lbl">Let's sleigh</span></button>
+  <div class="err" id="joinErr"></div>
+</section>
+
+<section class="scr" id="sWait">
+  <h1 id="waitTitle">Checking the list…</h1>
+  <p id="waitText">Make sure the game is open on the TV.</p>
+  <button class="sm alt" id="waitBack">Use a different code</button>
+</section>
+
+<section class="scr" id="sSetup">
+  <img class="logo" id="logo1" alt="" hidden>
+  <span class="badge"><i></i><span class="pname">Player 1</span></span>
+  <h1>Ho ho, you're in!</h1>
+  <p>Your phone is Santa's shotgun. Tap below so it can feel where you're pointing.</p>
+  <button id="enable"><span class="lbl">Load up</span></button>
+  <div class="err" id="setupErr"></div>
+</section>
+
+<section class="scr" id="sCenter">
+  <span class="badge"><i></i><span class="pname">Player 1</span></span>
+  <svg class="demo" viewBox="0 0 200 200" aria-hidden="true"><rect x="20" y="26" width="160" height="96" rx="8" fill="#0b080e" stroke="#ffc83a" stroke-width="4"/>
+    <circle cx="100" cy="74" r="14" fill="none" stroke="var(--pc)" stroke-width="4"/><path d="M100 54v40M80 74h40" stroke="var(--pc)" stroke-width="4"/>
+    <rect x="82" y="138" width="36" height="56" rx="7" fill="#e8122e" stroke="#0b080e" stroke-width="4" transform="rotate(-8 100 166)"/>
+    <path d="M100 136 L100 98" stroke="#fff" stroke-width="3" stroke-dasharray="5 5"/></svg>
+  <h1>Aim at the TV</h1>
+  <p>Hold your phone like a gun, top edge pointing at the <b>middle of the TV</b>, then tap Center. Flick it down to reload.</p>
+  <button id="centerBtn"><span class="lbl">Center</span></button>
+</section>
+
+<section class="scr" id="sGun" style="justify-content:space-between">
+  <style>
+    #sGun{padding-top:calc(40px + env(safe-area-inset-top))}
+    .top{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .stat{font-family:var(--hfont,var(--font));font-weight:800;font-size:26px;text-shadow:0 2px 0 var(--ink);min-width:3ch}
+    .stat small{display:block;font-size:11px;color:var(--acc);letter-spacing:1px}
+    #trigger{position:relative;width:min(70vw,40vh,320px);aspect-ratio:1;border-radius:50%;border:6px solid var(--ink);
+      background:radial-gradient(circle at 36% 30%,rgba(255,255,255,.55),transparent 38%),repeating-conic-gradient(from 10deg,#e8122e 0 22.5deg,#fff8ec 22.5deg 45deg);
+      box-shadow:0 12px 0 var(--ink),inset 0 -14px 30px rgba(0,0,0,.35),0 0 0 10px #d8a23a,0 0 0 14px var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
+    #trigger b{font:400 64px/1 var(--hfont);letter-spacing:.04em;color:var(--acc);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:4px 4px 0 var(--ink);transform:rotate(-8deg);pointer-events:none}
+    #trigger img{position:absolute;width:52%;left:24%;top:16%;filter:drop-shadow(3px 4px 0 var(--ink));display:none;pointer-events:none}
+    #trigger.gift img{display:block}#trigger.gift b{font-size:46px;transform:rotate(-8deg) translateY(36%)}
+    #trigger.down{transform:translateY(8px) scale(.97);box-shadow:0 4px 0 var(--ink),inset 0 -14px 30px rgba(0,0,0,.45),0 0 0 10px #d8a23a,0 0 0 14px var(--ink)}
+    .santa{display:flex;align-items:center;gap:10px;font:400 24px/1 var(--hfont);letter-spacing:.04em;text-shadow:2px 2px 0 var(--ink)}
+    .hearts{color:#ff2340;font-size:24px;letter-spacing:2px;-webkit-text-stroke:1px var(--ink)}
+    .hearts i{font-style:normal;color:#4a2a3a}
+    .shells{display:flex;gap:3px}.shells u{width:11px;height:22px;border-radius:3px 3px 1px 1px;border:2px solid var(--ink);background:linear-gradient(#e8122e 62%,#d8a23a 62%)}.shells u.empty{background:#3a1a24}
+    .gifts img{width:26px;vertical-align:middle;filter:drop-shadow(2px 2px 0 var(--ink))}
+    #extra{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
+    #extra{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    #extra button{min-height:66px;font-size:22px;display:flex;align-items:center;justify-content:center;gap:8px}
+    #extra .b-gift{background:#1f7a45;color:var(--paper);-webkit-text-stroke:1px var(--ink)}
+    #extra .b-gift img{width:40px;margin:-8px 0;filter:drop-shadow(2px 2px 0 var(--ink))}
+    #extra .b-reload{background:#d8a23a}
+    #extra .b-left,#extra .b-right{background:repeating-linear-gradient(-45deg,#fff8ec 0 10px,#e8122e 10px 20px)}
+    #extra .b-left span,#extra .b-right span{background:var(--paper);padding:2px 8px;border-radius:8px;border:2px solid var(--ink)}
+    .tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+    .sens{font-size:14px}
+    #fb{position:absolute;left:0;right:0;top:20%;z-index:2;font:400 54px/1 var(--hfont);letter-spacing:.04em;color:var(--acc);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:4px 4px 0 var(--ink);pointer-events:none;opacity:0;transform:rotate(-6deg) scale(.7);transition:opacity .15s,transform .15s}
+    #fb.show{opacity:1;transform:rotate(-6deg) scale(1)}
+    #pad{display:none;width:100%;flex:1;max-height:36vh;border:3px dashed rgba(255,255,255,.5);border-radius:16px;place-items:center;font-size:15px}
+    .touchpad #pad{display:grid}.touchpad #trigger{width:min(44vw,26vh,200px);font-size:22px}
+    #overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:color-mix(in srgb,var(--bg2) 94%,transparent);z-index:3}
+    #overlay.on{display:flex}
+    #startBtn.img{background:none;border:0;box-shadow:none;padding:0;width:min(80vw,360px)}
+    #startBtn.img img{width:100%;height:auto;display:block}
+  </style>
+  <div class="top">
+    <span class="hearts" id="hHearts" aria-label="Hearts">♥♥♥♥♥</span>
+    <span class="santa"><span class="shells" id="hShells"><u></u><u></u></span><span id="hSpare">×70</span></span>
+    <span class="santa gifts"><img src="../assets/sprites/props/gift-b.webp" alt="Presents"><span id="hGifts">×6</span></span>
+    <span hidden><span id="gScore"></span><span id="gTime"></span></span>
+  </div>
+  <div id="pad">Touchpad: slide here to aim</div>
+  <div id="fb"></div>
+  <div id="trigger" role="button" aria-label="Fire"><img src="../assets/sprites/props/gift-b.webp" alt=""><b id="trigLbl">BLAM!</b></div>
+  <div id="extra"></div>
+  <div class="tools">
+    <button class="sm alt" id="recenter">Re-center</button>
+    <button class="sm alt" id="sDown" aria-label="Less sensitive">−</button><span class="sens">Aim speed <b id="sVal">5</b></span><button class="sm alt" id="sUp" aria-label="More sensitive">+</button>
+  </div>
+  <div id="overlay">
+    <h1 id="oTitle">Ready, Santa?</h1>
+    <p id="oText">Press Start to begin on the TV.</p>
+    <button id="startBtn">Start</button>
+    <div id="askBox" style="display:none;flex-direction:column;align-items:center;gap:10px">
+      <p id="askLabel">Your initials for the high scores:</p>
+      <input id="askIn" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your answer">
+      <button id="askBtn">Send</button>
+    </div>
+  </div>
+</section>
+
+<script src="lightgun.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const LG = window.LightGun;
+const params = new URLSearchParams(location.search);
+let id = null; try { id = sessionStorage.getItem('lg_gun_id'); } catch (e) {}
+if (!id) { id = Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('lg_gun_id', id); } catch (e) {} }
+let room = LG.cleanCode(params.get('r')), link = null, slot = -1, live = false, helloT = null, cfg = null;
+let tv = {s: 'title', left: null, score: 0, ask: null, win: null, msg: null};
+let aimOn = false, touchpad = false, a0 = null, b0 = null, curA = 0, curB = 0, ax = 0, ay = 0, ry = 0, lastSend = 0, lastX = 9, lastY = 9;
+let lastB = null, lastBt = 0, reloadT = 0, below = false;
+let sens = 5; try { sens = +localStorage.getItem('lg_sens') || 5; } catch (e) {}
+$('sVal').textContent = sens;
+
+function show(sid) { for (const s of document.querySelectorAll('.scr')) s.classList.toggle('on', s.id === sid); }
+function send(m) { if (link) link.send({...m, id}); }
+
+/* ---- theme sent by the game ---- */
+function applyTheme(c) {
+  const t = c.theme || {}, r = document.documentElement.style;
+  const set = (k, v) => { if (typeof v === 'string' && /^[#a-z0-9(),.%\s-]+$/i.test(v)) r.setProperty(k, v); };
+  set('--bg1', t.bg1); set('--bg2', t.bg2); set('--acc', t.accent); set('--paper', t.text); set('--btn1', t.button);
+  set('--pc', c.color);
+  if (t.font && /^(https?:|\.|\/|[a-z0-9_-]+\/)/i.test(t.font)) {
+    try { const f = new FontFace('GameFont', `url(${new URL(t.font, location.href).href})`); f.load().then(ff => { document.fonts.add(ff); r.setProperty('--hfont', 'GameFont'); }).catch(() => {}); } catch (e) {}
+  }
+  for (const k of ['logo0', 'logo1']) { const im = $(k); if (t.logo) { im.src = new URL(t.logo, location.href).href; im.hidden = false; } }
+  if (c.title) document.title = 'Light Gun · ' + c.title;
+  document.querySelectorAll('.pname').forEach(el => el.textContent = (el.closest('.top') ? 'P' : 'Player ') + c.number);
+  const ex = $('extra'); ex.textContent = '';
+  for (const b of (c.buttons || []).slice(0, 4)) {
+    const el = document.createElement('button'); el.className = 'b-' + String(b.id).replace(/[^a-z0-9_-]/gi, '');
+    if (b.id === 'gift') { const im = new Image(); im.src = '../assets/sprites/props/gift-b.webp'; im.alt = ''; el.appendChild(im); }
+    const tx = document.createElement('span'); tx.textContent = String(b.label || b.id).slice(0, 14); el.appendChild(tx);
+    const down = e => { e.preventDefault(); el.classList.add('down'); send({t: 'btn', b: String(b.id), down: true}); buzz(15); };
+    const up = () => { if (!el.classList.contains('down')) return; el.classList.remove('down'); if (b.hold) send({t: 'btn', b: String(b.id), down: false}); };
+    el.addEventListener('pointerdown', down); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, up));
+    ex.appendChild(el);
+  }
+}
+
+/* ---- join ---- */
+async function join(code) {
+  room = LG.cleanCode(code);
+  if (room.length !== 4) { $('joinErr').textContent = 'The code is 4 letters, like DUCK.'; return; }
+  history.replaceState(null, '', '?r=' + room + (LG.isLocal() ? '&local' : ''));
+  show('sWait'); $('waitTitle').textContent = 'Connecting…'; $('waitText').textContent = 'Room ' + room + '. Make sure the game is open on the TV.';
+  if (link) link.close();
+  link = await LG._open(room, onMsg, st => { live = st === 'live'; if (live) hello(); });
+  clearInterval(helloT); helloT = setInterval(() => { if (slot < 0 && live) hello(); }, 1500);
+  setTimeout(() => { if (slot < 0) $('waitText').textContent = 'Still looking for room ' + room + '. Check the code on the TV, and that the game page is open there.'; }, 6000);
+}
+function hello() { send({t: 'hello', v: LG.version}); }
+$('joinBtn').onclick = () => join($('code').value);
+$('code').addEventListener('keydown', e => { if (e.key === 'Enter') join($('code').value); });
+$('code').addEventListener('input', e => { e.target.value = LG.cleanCode(e.target.value); $('joinErr').textContent = ''; });
+$('waitBack').onclick = () => { if (link) link.close(); link = null; slot = -1; show('sJoin'); $('code').value = ''; $('code').focus(); };
+
+function onMsg(m) {
+  if (!m || !m.t || (m.id && m.id !== id && m.t !== 'state')) return;
+  if (m.t === 'slot') {
+    if (m.p < 0) { show('sWait'); $('waitTitle').textContent = 'All the guns are taken'; $('waitText').textContent = 'Wait for a spot to open, then you’ll join automatically.'; return; }
+    const first = slot < 0; slot = m.p;
+    if (m.cfg) { cfg = m.cfg; applyTheme(cfg); }
+    if (first) show(aimOn || touchpad ? 'sGun' : 'sSetup');
+    syncOverlay();
+  } else if (m.t === 'state') {
+    const me = (m.pl || []).find(p => p.id === id);
+    const ask = (m.ask || []).find(a => a.id === id) || null;
+    tv = {s: m.s, left: m.left, score: me ? me.score : 0, ask, win: m.win, msg: m.msg};
+    if (slot >= 0 && !me) { slot = -1; hello(); }
+    $('gScore').textContent = tv.score; $('gTime').textContent = tv.left == null ? '–' : Math.ceil(tv.left);
+    syncOverlay();
+  } else if (m.t === 'fx') feedback(m.s, m.bad);
+}
+
+/* ---- motion aiming: top edge of the phone is the barrel ---- */
+function onTilt(e) {
+  if (e.alpha == null || e.beta == null) return;
+  aimOn = true; curA = e.alpha; curB = e.beta;
+  const now = performance.now();
+  if (lastB != null && cfg && cfg.reload && now - lastBt < 120) {           // quick downward flick = reload
+    const v = (curB - lastB) / ((now - lastBt) / 1000);
+    if (v < -320) reload();
+  }
+  lastB = curB; lastBt = now;
+  if (a0 == null) return;
+  const span = 26 - sens * 2.2; // degrees from the middle to the edge of the TV
+  let dA = a0 - curA; if (dA > 180) dA -= 360; if (dA < -180) dA += 360;
+  const nx = dA / span, ny = -(curB - b0) / (span * .5625);
+  ry = ny;
+  if (cfg && cfg.reload) { if (ny > 1.35 && !below) { below = true; reload(); } else if (ny < 1.0) below = false; } // point below the TV = reload
+  ax += (Math.max(-1, Math.min(1, nx)) - ax) * .55; ay += (Math.max(-1, Math.min(1, ny)) - ay) * .55;
+  pushAim();
+}
+function pushAim(force) {
+  const now = performance.now();
+  if (!force && now - lastSend < 40) return;
+  if (!force && Math.abs(ax - lastX) < .002 && Math.abs(ay - lastY) < .002 && now - lastSend < 1000) return;
+  lastSend = now; lastX = ax; lastY = ay;
+  send({t: 'aim', x: +ax.toFixed(4), y: +ay.toFixed(4)});
+}
+setInterval(() => { if (slot >= 0) pushAim(true); }, 1000);
+function reload() { const now = performance.now(); if (now - reloadT < 450) return; reloadT = now; send({t: 'reload'}); buzz([10, 40, 10]); tone(300, .05, 'square'); setTimeout(() => tone(500, .05, 'square'), 90); }
+
+$('enable').onclick = async () => {
+  audio(); wake();
+  try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') throw new Error('denied'); } } catch (e) {
+    $('setupErr').textContent = 'Motion access was turned off, so you’ll aim with a touchpad instead. To use pointing, close the browser and open the link again.'; }
+  window.addEventListener('deviceorientation', onTilt);
+  setTimeout(() => {
+    if (!aimOn) { touchpad = true; document.body.classList.add('touchpad'); show('sGun'); syncOverlay(); }
+    else show('sCenter');
+  }, 900);
+};
+$('centerBtn').onclick = () => { a0 = curA; b0 = curB; ax = 0; ay = 0; pushAim(true); show('sGun'); syncOverlay(); tone(880, .08); };
+$('recenter').onclick = () => { if (touchpad) { ax = 0; ay = 0; pushAim(true); } else show('sCenter'); };
+function setSens(v) { sens = Math.max(1, Math.min(9, v)); $('sVal').textContent = sens; try { localStorage.setItem('lg_sens', sens); } catch (e) {} }
+$('sDown').onclick = () => setSens(sens - 1); $('sUp').onclick = () => setSens(sens + 1);
+
+let padLast = null;
+$('pad').addEventListener('pointerdown', e => { padLast = {x: e.clientX, y: e.clientY}; $('pad').setPointerCapture(e.pointerId); });
+$('pad').addEventListener('pointermove', e => { if (!padLast) return; const k = .0016 * (sens + 2);
+  ax = Math.max(-1, Math.min(1, ax + (e.clientX - padLast.x) * k)); ay = Math.max(-1, Math.min(1, ay + (e.clientY - padLast.y) * k * 1.6)); padLast = {x: e.clientX, y: e.clientY}; pushAim(); });
+$('pad').addEventListener('pointerup', () => padLast = null);
+
+/* ---- trigger ---- */
+const trig = $('trigger');
+trig.addEventListener('pointerdown', e => { e.preventDefault(); trig.classList.add('down'); fire(); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => trig.addEventListener(ev, () => trig.classList.remove('down')));
+function fire() { audio(); send({t: 'fire', x: +ax.toFixed(4), y: +ay.toFixed(4)}); buzz(25); tone(160, .06, 'triangle'); noise(.05); }
+let fbT = null;
+function santaHud(h) {
+  if (h.hp != null) $('hHearts').innerHTML = '♥'.repeat(Math.max(0, h.hp)) + '<i>' + '♥'.repeat(Math.max(0, (h.max || 5) - h.hp)) + '</i>';
+  if (h.loaded != null) $('hShells').innerHTML = Array.from({length: h.cap || 2}, (_, i) => '<u class="' + (i < h.loaded ? '' : 'empty') + '"></u>').join('');
+  if (h.spare != null) $('hSpare').textContent = '×' + h.spare;
+  if (h.gifts != null) $('hGifts').textContent = '×' + h.gifts;
+  if (h.weapon) { const g = h.weapon === 'gift'; $('trigger').classList.toggle('gift', g); $('trigLbl').textContent = g ? 'GIFT!' : 'BLAM!'; }
+}
+function feedback(s, bad) {
+  if (s.startsWith('#hud:')) { try { santaHud(JSON.parse(s.slice(5))); } catch (e) {} return; }
+  const el = $('fb'); el.textContent = s; el.style.color = bad ? '#ff8a7a' : 'var(--acc)'; el.classList.add('show');
+  clearTimeout(fbT); fbT = setTimeout(() => el.classList.remove('show'), 700); buzz(bad ? [60, 40, 60] : [15, 30, 40]); }
+function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+
+/* ---- start / again / prompts ---- */
+function syncOverlay() {
+  if (slot < 0 || !$('sGun').classList.contains('on')) return;
+  const o = $('overlay'), playing = tv.s === 'play';
+  o.classList.toggle('on', !playing); if (playing) return;
+  const over = tv.s === 'results';
+  $('oTitle').textContent = tv.msg || (over ? (tv.win === id ? 'You win! ' : 'Round over! ') + tv.score + ' points' : 'Ready?');
+  $('oText').textContent = over ? 'Press Again to get back up.' : 'Press Start to begin on the TV.';
+  const t = (cfg && cfg.theme) || {}, img = over ? t.againImage : t.startImage, b = $('startBtn');
+  if (img) { b.className = 'img'; b.innerHTML = ''; const im = new Image(); im.src = new URL(img, location.href).href; im.alt = ''; b.appendChild(im); b.setAttribute('aria-label', over ? 'Again' : 'Start'); }
+  else { b.className = ''; b.innerHTML = '<span class="lbl">' + (over ? 'Again' : 'Start') + '</span>'; }
+  const a = tv.ask, box = $('askBox');
+  box.style.display = a ? 'flex' : 'none';
+  if (a) { const max = Math.max(1, Math.min(20, +a.max || 3)); $('askIn').maxLength = max; $('askIn').style.width = Math.max(6, max + 2) + 'ch';
+    $('askLabel').textContent = a.label || (a.kind === 'initials' ? 'Your initials for the high scores:' : 'Type your answer:'); }
+}
+$('startBtn').onclick = () => { audio(); send({t: 'start'}); tone(660, .1); setTimeout(() => tone(880, .12), 110); };
+$('askIn').addEventListener('input', e => { if (tv.ask && tv.ask.kind === 'initials') e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3); });
+$('askBtn').onclick = () => { const v = $('askIn').value; if (tv.ask && tv.ask.kind === 'initials') { try { localStorage.setItem('lg_ini', v); } catch (e) {} }
+  send({t: 'text', kind: tv.ask ? tv.ask.kind : 'text', v}); $('askBox').style.display = 'none'; };
+try { $('askIn').value = localStorage.getItem('lg_ini') || ''; } catch (e) {}
+
+/* ---- small sounds + keep the screen awake ---- */
+let AC = null;
+function audio() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} }
+function tone(f, d, type = 'sine') { if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .5, t + d); g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d); }
+function noise(d) { if (!AC) return; const n = Math.floor(AC.sampleRate * d), b = AC.createBuffer(1, n, AC.sampleRate), c = b.getChannelData(0); for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = AC.createBufferSource(), g = AC.createGain(); g.gain.value = .25; s.buffer = b; s.connect(g).connect(AC.destination); s.start(); }
+let lock = null;
+async function wake() { try { if ('wakeLock' in navigator) lock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && aimOn) wake(); if (!document.hidden && room && link) hello(); });
+window.addEventListener('pagehide', () => { if (slot >= 0) send({t: 'bye'}); });
+
+if (room.length === 4) join(room); else setTimeout(() => $('code').focus(), 100);
+}
+</script>
+</body>
+</html>
