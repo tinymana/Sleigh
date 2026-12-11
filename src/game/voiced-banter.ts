@@ -444,5 +444,34 @@ export const VOICED_BANTER: VoiceBatch[] = [
   "Was that Randy? Asked for a bass boat every year. Last year he asked for her tour tickets. I was SO proud of him.",
   "Was that Doug from payroll? All he ever asked for was 'first place, just once.' ...Sorry, Doug."
  ]
+},
+{
+ "id": "chad-a",
+ "who": "CHAD",
+ "lines": [
+  "Merry CHEST-mas, bro!",
+  "Bro, your cardio is TRASH!",
+  "LIGHT WEIGHT, BABY!",
+  "This is MY gym, bro!"
+ ]
+},
+{
+ "id": "santa-gym",
+ "who": "SANTA",
+ "lines": [
+  "Swole Night Fitness. Open twenty-four seven. Even for the dead.",
+  "Nobody re-racks their weights. Not even after the apocalypse.",
+  "A rooftop lap pool. In December. Only in Hollyweird.",
+  "Pool rules: no running, no diving, no {beep} eating the lifeguard.",
+  "Chad?! Bro, it's Christmas Eve. Who works out on Christmas Eve?",
+  "Should have skipped leg day. Oh wait. You did.",
+  "Missed me, meathead!",
+  "Spot me, bro? ...Nah.",
+  "Bro. You dropped something.",
+  "Nice pecs. Shame about the face.",
+  "I do the whole planet in one night, bro.",
+  "Heavy shells, baby.",
+  "Your membership just expired."
+ ]
 }
 ];
