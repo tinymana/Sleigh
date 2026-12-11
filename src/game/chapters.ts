@@ -11,7 +11,8 @@ export interface CamKey { t: number; x: number; z: number; yaw?: number; y?: num
  *  16 rapper, 17 Hollywood producer, 18 alt kid, 19 furry in a fox suit,
  *  20 valet, 21 mall gift wrapper, 22 rooftop lifeguard, 23 bouncer, 24 basketball player, 25/26 swimmers,
  *  27 partygoer, 28 butch biker, 29 day laborer, 30 store owner,
- *  31 red bomber, 32 cobalt vest, 33 lowrider (8 and 9 are boss corpses) */
+ *  31 red bomber, 32 cobalt vest, 33 lowrider,
+ *  34 choir singer, 35 gym regular, 36 gym staffer (8 and 9 are boss corpses) */
 export interface SpawnDef { at: number; x: number; z: number; emerge: Emerge; group?: string; ex?: number; look?: number; /** walk speed multiplier (zombies from far doorways) */ spd?: number }
 export interface HoldDef { at: number; until: 'clear' | 'chimneys'; group?: string; max?: number }
 export interface ChimneyDef { id: string; x: number; y: number; z: number }
@@ -72,11 +73,14 @@ export interface ChapterDef {
 
 // ---------------------------------------------------------------- casts
 // Looks are listed at SpawnDef. Drag queens (1) are weighted up everywhere: they're the heart of the town.
-export const CAST_BLVD = [1, 1, 1, 1, 3, 3, 0, 2, 5, 7, 10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 23, 24, 27, 28, 29, 30, 31, 32, 33];
-export const CAST_POOL = [1, 1, 1, 0, 3, 5, 7, 10, 14, 14, 15, 19, 22, 22, 25, 25, 26, 26, 27];
-export const CAST_HILL = [4, 4, 4, 6, 6, 6, 11, 11, 1, 1, 3, 10, 12, 13];
+// Bosses never join the regular rotation, and neither does any zombie that reads as one:
+/** Looks that would pass for a boss (5, the gym bro, is Chad Thundercalves' double). Kept out of every cast. */
+export const BOSS_LOOKALIKES = [5];
+export const CAST_BLVD = [1, 1, 1, 1, 3, 3, 0, 2, 7, 10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 23, 24, 27, 28, 29, 30, 31, 32, 33, 35, 36];
+export const CAST_POOL = [1, 1, 1, 0, 3, 7, 10, 14, 14, 15, 19, 22, 22, 25, 25, 26, 26, 27];
+export const CAST_HILL = [4, 4, 4, 6, 6, 6, 34, 34, 34, 11, 11, 1, 1, 3, 10, 12, 13];
 /** Extra zombies in the Rudolph fight: the parking lot draws from the whole town (no swimmers). */
-export const CAST_LOT = [1, 1, 1, 0, 2, 3, 3, 7, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 20, 21, 23, 24, 27, 28, 28, 29, 30, 31, 32, 33];
+export const CAST_LOT = [1, 1, 1, 0, 2, 3, 3, 7, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 20, 21, 23, 24, 27, 28, 28, 29, 30, 31, 32, 33, 35, 36];
 
 const crash: ShotDef = {
   id: 'c1-crash', kind: 'blvd', enter: 'cut', cast: CAST_BLVD,

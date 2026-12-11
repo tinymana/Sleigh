@@ -54,6 +54,9 @@ CHARS = {
     'redjacket': ('red_streetwear', 800, False),
     'bluevest': ('blue_streetwear', 800, False),
     'lowrider': ('lowrider_streetwear', 800, False),
+    'choir': ('adult_choir_singer', 800, False),
+    'gymreg': ('gym_regular', 800, False),
+    'gymstaff': ('gym_staff', 800, False),
     'jesus': ('jesus', 1280, False),
     'rudolph': ('rudolph', 1280, False),
 }

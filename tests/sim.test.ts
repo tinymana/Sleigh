@@ -3,7 +3,7 @@ import { Sim, MAX_PARTICLES, MAX_DECALS, MAX_DEBRIS } from '../src/game/sim';
 import { NO_INPUT, FrameInput } from '../src/game/types';
 import { billboardRect } from '../src/game/proj';
 import { TUNING } from '../src/config';
-import { CHAPTER1, BARKS } from '../src/game/chapters';
+import { CHAPTER1, BARKS, CHAPTERS, chapterLooks, BOSS_LOOKALIKES } from '../src/game/chapters';
 
 const tick = (s: Sim, secs: number, input: Partial<FrameInput> = {}) => {
   const n = Math.round(secs * 60);
@@ -31,7 +31,9 @@ function bot(s: Sim, until: () => boolean, max = 400) {
     } else {
       let aim: { x: number; y: number } | null = null;
       const live = s.zombies.filter((z) => z.state === 'walk' || z.state === 'attack' || z.state === 'emerge')
-        .map((z) => ({ z, r: s.zombieRects(z) })).filter((q) => q.r).sort((a, c) => a.r!.rz - c.r!.rz);
+        .map((z) => ({ z, r: s.zombieRects(z) })).filter((q) => q.r)
+        // a good player deals with whoever is grabbing a survivor first, then the nearest
+        .sort((a, c) => (a.z.prey ? 0 : 1) - (c.z.prey ? 0 : 1) || a.r!.rz - c.r!.rz);
       // like a careful player, never take a shot that would go through a survivor
       const people = s.survivors.map((v) => s.survivorRect(v)).filter((r): r is NonNullable<typeof r> => !!r);
       const clear = (x: number, y: number) => !people.some((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
@@ -58,6 +60,16 @@ function bot(s: Sim, until: () => boolean, max = 400) {
   }
   return until();
 }
+
+describe('Cast rules', () => {
+  it('bosses and their look-alikes never show up as regular zombies', () => {
+    for (const ch of Object.values(CHAPTERS)) {
+      const looks = chapterLooks(ch);
+      for (const l of BOSS_LOOKALIKES) expect(looks, `chapter ${ch.id}`).not.toContain(l);
+      for (const l of [8, 9]) expect(looks, `chapter ${ch.id}`).not.toContain(l); // boss corpses
+    }
+  });
+});
 
 describe('Chapter 1: The Boulevard', () => {
   it('holds the clock on the chapter card until begin()', () => {

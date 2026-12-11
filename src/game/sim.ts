@@ -743,7 +743,7 @@ export class Sim {
       if (c.rz < 0.35 && z.state !== 'attack') { z.state = 'dead'; z.corpse = null; continue; }
       const prey = z.prey ? this.survivors.find((s) => s.id === z.prey && s.state === 'danger') : undefined;
       if (prey) {
-        const dx = prey.x + (z.x > prey.x ? 0.7 : -0.7) - z.x, dz = prey.z + 0.2 - z.z, dd = Math.hypot(dx, dz);
+        const dx = prey.x + (z.x > prey.x ? 1.05 : -1.05) - z.x, dz = prey.z + 0.2 - z.z, dd = Math.hypot(dx, dz);
         if (dd > 0.1 && z.stagger <= 0) { z.x += (dx / dd) * z.speed * 0.9 * dt; z.z += (dz / dd) * z.speed * 0.9 * dt; z.walkT += dt; }
         continue;
       }
