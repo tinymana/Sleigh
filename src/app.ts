@@ -73,6 +73,7 @@ export class App {
     root.appendChild(this.canvas);
     this.ui = document.createElement('div');
     this.ui.id = 'ui';
+    this.ui.classList.toggle('skin-red', this.settings.skin === 'red');
     root.appendChild(this.ui);
     this.g = this.canvas.getContext('2d')!;
     this.input = new Input(this.canvas);
@@ -382,13 +383,15 @@ export class App {
         <label>MUSIC <input type="range" min="0" max="100" value="${Math.round(s.music * 100)}" data-k="music"></label>
         <label>SCREEN SHAKE <input type="range" min="0" max="100" value="${Math.round(s.shake * 100)}" data-k="shake"></label>
         <label class="check"><input type="checkbox" data-k="reducedGore" ${s.reducedGore ? 'checked' : ''}> REDUCED GORE <small>(visuals only: confetti instead of blood)</small></label>
+        <label>MENU STYLE <select data-k="skin"><option value="purple"${s.skin !== 'red' ? ' selected' : ''}>MIDNIGHT PURPLE</option><option value="red"${s.skin === 'red' ? ' selected' : ''}>CANDY CANE RED</option></select></label>
         <p class="hint">CONTROLS: aim with the mouse, click to shoot. Right-click, Q or the wheel swaps between shotgun and gift cannon. R or Space reloads. A/D side-steps in boss fights. E delivers. Esc pauses.<br>TOUCH: tap to shoot, GIFT toggles the cannon, RELOAD button, arrows to dodge.</p>
         <button data-a="back" autofocus>BACK</button>
       </div>`, { back });
-    this.ui.querySelectorAll<HTMLInputElement>('input').forEach((el) => {
-      el.addEventListener('input', () => {
+    this.ui.querySelectorAll<HTMLInputElement>('input, select').forEach((el) => {
+      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
         const k = el.dataset.k as keyof Settings;
         if (k === 'reducedGore') s.reducedGore = el.checked;
+        else if (k === 'skin') { s.skin = el.value === 'red' ? 'red' : 'purple'; this.applySkin(); }
         else (s as any)[k] = Number(el.value) / 100;
         this.sfx.setVolume(s.volume); this.sfx.setMusicVolume(s.music);
         if (this.sim) this.sim.reducedGore = s.reducedGore;
@@ -396,6 +399,9 @@ export class App {
       });
     });
   }
+
+  /** Purple or red menu art (a class on the UI layer swaps the 9-slice images). */
+  applySkin() { this.ui.classList.toggle('skin-red', this.settings.skin === 'red'); }
 
   showCredits() {
     if (this.sfx.ready) this.music('songSantaDown');

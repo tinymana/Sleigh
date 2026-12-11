@@ -138,3 +138,17 @@ button:focus-visible::before { content: ''; }
   button { font-size: 17px; padding: 0 0.3em; box-shadow: none; }
   .panel { border-width: 26px 30px; border-image-width: 26px 30px; }
 }
+
+/* Candy Cane Red skin (Options > Menu Style). Its hover art has no glow, so a gold one is added here. */
+#ui.skin-red button { border-image-source: url('./art/btn-red.webp'); }
+#ui.skin-red button:hover, #ui.skin-red button:focus-visible {
+  border-image-source: url('./art/btn-red-hover.webp');
+  filter: drop-shadow(0 0 6px rgba(255, 200, 58, 0.95)) drop-shadow(0 0 16px rgba(255, 120, 40, 0.65));
+}
+#ui.skin-red button:active { border-image-source: url('./art/btn-red-pressed.webp'); filter: none; }
+#ui.skin-red .panel { border-image-source: url('./art/panel-red.webp'); }
+#ui.skin-red .panel h2 { color: #ffe9a8; }
+.panel select {
+  font: inherit; font-size: 0.8em; letter-spacing: 1px; color: #0d0818; background: #fff2a8;
+  border: 3px solid #0d0818; border-radius: 6px; padding: 2px 6px; cursor: pointer;
+}

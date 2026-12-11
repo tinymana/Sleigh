@@ -3,6 +3,8 @@ export interface Settings {
   music: number; // 0..1
   shake: number; // 0..1
   reducedGore: boolean;
+  /** Menu art: the purple candy-cane kit or the candy-apple red one. */
+  skin?: 'purple' | 'red';
 }
 
 const KEY = 'sleigh.settings.v1';
@@ -20,7 +22,7 @@ function storage(): Storage | null {
 }
 
 export function loadSettings(): Settings {
-  const d: Settings = { volume: 0.8, music: 0.6, shake: 0.8, reducedGore: false };
+  const d: Settings = { volume: 0.8, music: 0.6, shake: 0.8, reducedGore: false, skin: 'purple' };
   const s = storage();
   if (!s) return d;
   try { return { ...d, ...JSON.parse(s.getItem(KEY) || '{}') }; } catch { return d; }
