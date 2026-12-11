@@ -18,21 +18,21 @@ export interface LoaderArt {
  * noir title card / loader, so new art can be dropped in later without code changes.
  */
 export const LOADERS: Record<LoaderKey, LoaderArt> = {
-  ch1: { key: 'ch1', file: 'load-ch1.png', chapter: 'CHAPTER 1', caption: 'THE BOULEVARD', track: { x: 0.0239, y: 0.9362, w: 0.3296, h: 0.0287 } },
+  ch1: { key: 'ch1', file: 'load-ch1.webp', chapter: 'CHAPTER 1', caption: 'THE BOULEVARD', track: { x: 0.0239, y: 0.9362, w: 0.3296, h: 0.0287 } },
   // Measured from the supplied art (inner area of the baked gold track).
-  ch2: { key: 'ch2', file: 'load-ch2.png', chapter: 'CHAPTER 2', caption: 'CLUB TINSEL', track: { x: 0.0251, y: 0.9277, w: 0.3236, h: 0.0351 } },
-  ch3: { key: 'ch3', file: 'load-ch3.png', chapter: 'CHAPTER 3', caption: 'THE MALL', track: { x: 0.0197, y: 0.9447, w: 0.3678, h: 0.0255 } },
-  ch4: { key: 'ch4', file: 'load-midnight-massacre.png', chapter: 'CHAPTER 4', caption: 'MIDNIGHT MASSACRE', track: { x: 0.0305, y: 0.9097, w: 0.4139, h: 0.0457 } },
+  ch2: { key: 'ch2', file: 'load-ch2.webp', chapter: 'CHAPTER 2', caption: 'CLUB TINSEL', track: { x: 0.0251, y: 0.9277, w: 0.3236, h: 0.0351 } },
+  ch3: { key: 'ch3', file: 'load-ch3.webp', chapter: 'CHAPTER 3', caption: 'THE MALL', track: { x: 0.0197, y: 0.9447, w: 0.3678, h: 0.0255 } },
+  ch4: { key: 'ch4', file: 'load-midnight-massacre.webp', chapter: 'CHAPTER 4', caption: 'MIDNIGHT MASSACRE', track: { x: 0.0305, y: 0.9097, w: 0.4139, h: 0.0457 } },
 };
 
-export const TITLE_FILE = 'sleigh-title.png';
+export const TITLE_FILE = 'sleigh-title.webp';
 
 /** Boss intro cards: the empty purple band (normalized) is where the name goes. */
 export const BOSS_CARDS: Record<'rudolph' | 'jesus' | 'gangrene' | 'chad', { file: string; band: NRect }> = {
-  rudolph: { file: 'boss-rudolph.png', band: { x: 0.03, y: 0.378, w: 0.47, h: 0.229 } },
-  jesus: { file: 'boss-jesus.png', band: { x: 0.03, y: 0.42, w: 0.43, h: 0.175 } },
-  gangrene: { file: 'boss-gangrene.png', band: { x: 0.03, y: 0.369, w: 0.47, h: 0.243 } },
-  chad: { file: 'boss-chad.png', band: { x: 0.03, y: 0.366, w: 0.4, h: 0.229 } },
+  rudolph: { file: 'boss-rudolph.webp', band: { x: 0.03, y: 0.378, w: 0.47, h: 0.229 } },
+  jesus: { file: 'boss-jesus.webp', band: { x: 0.03, y: 0.42, w: 0.43, h: 0.175 } },
+  gangrene: { file: 'boss-gangrene.webp', band: { x: 0.03, y: 0.369, w: 0.47, h: 0.243 } },
+  chad: { file: 'boss-chad.webp', band: { x: 0.03, y: 0.366, w: 0.4, h: 0.229 } },
 };
 
 export function assetUrl(file: string): string {

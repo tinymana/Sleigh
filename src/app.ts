@@ -77,7 +77,8 @@ export class App {
     this.fontsReady = Promise.all([
       document.fonts?.load('40px "Bangers"'), document.fonts?.load('bold 20px "Comic Neue"'),
     ].filter(Boolean)).catch(() => {});
-    this.assets.load(TITLE_FILE);
+    // title art first, then the chapter loaders and boss cards, so they're already in when a chapter starts
+    this.assets.load(TITLE_FILE).then(() => [LOADERS.ch1.file, LOADERS.ch4.file, BOSS_CARDS.rudolph.file, BOSS_CARDS.jesus.file].forEach((f) => this.assets.load(f)));
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('blur', () => { if (this.mode === 'play' && !this.paused) this.togglePause(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.mode === 'play' && !this.paused) this.togglePause(); });
@@ -369,11 +370,14 @@ export class App {
     const cast: SpriteChar[] = chapter === 4
       ? ['church', 'santa', 'queen', 'jesus', 'anita']
       : ['queen', 'gym', 'leather', 'santa', 'clubkid', 'rudolph', 'holly', 'mary'];
-    const tasks = [this.fontsReady, this.sfx.preloadTheme(theme), this.sfx.preloadTheme(boss), this.assets.load(art.file), this.assets.load(BOSS_CARDS[CHAPTERS[chapter].boss].file),
-      ...cast.flatMap((c) => spriteFiles(c).map((f) => this.assets.load(f))),
-      ...[...CHAPTERS[chapter].shots.map((s) => s.plate), CHAPTERS[chapter].arenaPlate].flatMap((p) => (p ? [p.bg, p.fg].filter((f): f is string => !!f) : [])).map((f) => this.assets.load(f)),
-      ...(chapter === 4 ? ['sprites/tree/unlit.webp', 'sprites/tree/lit.webp', 'sprites/bell.webp'].map((f) => this.assets.load(f)) : []),
-      ...[...FP_FILES, ...PROP_FILES].map((f) => this.assets.load(f))];
+    // the painted loader comes first so it's on screen right away; everything else queues behind it
+    const artP = this.assets.load(art.file);
+    const after = (f: string) => artP.then(() => this.assets.load(f));
+    const tasks = [this.fontsReady, artP.then(() => this.sfx.preloadTheme(theme)), artP.then(() => this.sfx.preloadTheme(boss)), artP, after(BOSS_CARDS[CHAPTERS[chapter].boss].file),
+      ...cast.flatMap((c) => spriteFiles(c).map((f) => after(f))),
+      ...[...CHAPTERS[chapter].shots.map((s) => s.plate), CHAPTERS[chapter].arenaPlate].flatMap((p) => (p ? [p.bg, p.fg].filter((f): f is string => !!f) : [])).map((f) => after(f)),
+      ...(chapter === 4 ? ['sprites/tree/unlit.webp', 'sprites/tree/lit.webp', 'sprites/bell.webp'].map((f) => after(f)) : []),
+      ...[...FP_FILES, ...PROP_FILES].map((f) => after(f))];
     this.card.tasks = tasks;
     for (const t of tasks) Promise.resolve(t).finally(() => { this.card.done++; });
     Promise.allSettled(tasks).then(() => { if (this.mode === 'card') { this.card.ready = true; this.music(theme); } });

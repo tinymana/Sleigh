@@ -2,7 +2,6 @@
 import { PALETTE as C } from '../config';
 import type { Img } from '../core/assets';
 import type { NRect } from '../config';
-import * as I from './ink';
 import { comicBox, halftone } from './hud';
 
 type G = CanvasRenderingContext2D;
@@ -15,31 +14,6 @@ export function contain(w: number, h: number, iw: number, ih: number) {
   return { x: (w - dw) / 2, y: (h - dh) / 2, w: dw, h: dh };
 }
 
-function nightBackdrop(g: G, w: number, h: number, t: number) {
-  const gr = g.createLinearGradient(0, 0, 0, h);
-  gr.addColorStop(0, '#0c0624'); gr.addColorStop(0.55, '#3a1460'); gr.addColorStop(1, '#14081e');
-  g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#cfc4ff';
-  for (let i = 0; i < 90; i++) g.fillRect((i * 137.5) % w, ((i * 71) % 100) / 100 * h * 0.5, 2, 2);
-  const mx = w * 0.74, my = h * 0.26, mr = h * 0.2;
-  g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.fillStyle = '#f4ecff'; g.fill(); g.lineWidth = 6; g.strokeStyle = C.ink; g.stroke();
-  g.beginPath(); g.arc(mx + mr * 0.3, my + mr * 0.1, mr * 0.9, -1.2, 1.6); g.fillStyle = '#d8c8f8'; g.fill();
-  // hills + sign
-  const hy = h * 0.66;
-  g.beginPath(); g.moveTo(0, h);
-  for (let x = 0; x <= w; x += 20) g.lineTo(x, hy - h * (0.05 + 0.04 * Math.sin(x * 0.006) + 0.025 * Math.sin(x * 0.019)));
-  g.lineTo(w, h); g.closePath(); g.fillStyle = '#1e0e3a'; g.fill(); g.lineWidth = 4; g.strokeStyle = C.ink; g.stroke();
-  g.font = `${Math.round(h * 0.045)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'bottom';
-  const sx = w / h > 1.8 ? w * 0.3 : w * 0.62;
-  g.lineWidth = 5; g.strokeStyle = C.ink; g.strokeText('HOLLYWEIRD', sx, hy - h * 0.085); g.fillStyle = '#f4ecff'; g.fillText('HOLLYWEIRD', sx, hy - h * 0.085);
-  // skyline
-  g.fillStyle = '#100828';
-  for (let i = 0; i < 24; i++) { const bw = w / 24, bh = h * (0.08 + ((i * 37) % 10) / 70); g.fillRect(i * bw, h * 0.8 - bh, bw - 2, bh + h * 0.2); }
-  for (let i = 0; i < 60; i++) { g.fillStyle = [C.pink, C.cyan, C.gold, '#ffd27a'][i % 4]; g.fillRect((i * 97) % w, h * 0.72 + ((i * 53) % 60) / 60 * h * 0.08, 4, 4); }
-  // palms
-  for (const [x, sc] of [[w * 0.06, 1], [w * 0.94, 0.9], [w * 0.2, 0.7]] as const) { g.save(); g.translate(x, h); I.palm(g, h * 0.11 * sc, 3 + x, t); g.restore(); }
-  halftone(g, 0, h * 0.82, w, h * 0.18, 'rgba(255,46,154,0.15)', 10);
-}
 
 export function drawTitle(g: G, w: number, h: number, t: number, img?: Img) {
   if (img) {
@@ -48,33 +22,9 @@ export function drawTitle(g: G, w: number, h: number, t: number, img?: Img) {
     g.drawImage(img as CanvasImageSource, r.x, r.y, r.w, r.h);
     return;
   }
-  nightBackdrop(g, w, h, t);
-  // zombie horde silhouettes + Santa
-  for (let i = 0; i < 7; i++) {
-    g.save(); g.translate(w * (0.08 + i * 0.13), h * 0.98); g.globalAlpha = 0.9;
-    I.person(g, h * 0.12, { look: i % 5, id: i, walk: t + i, attack: i % 3 === 0 });
-    g.restore();
-  }
-  if (w / h <= 1.8) { g.save(); g.translate(w * 0.8, h * 1.06); I.person(g, h * 0.3, { look: 3, id: 2, walk: 0, alive: true }); g.restore(); }
-  // logo (shifted right on wide phones so the menu never covers it)
-  const fs = Math.min(h * 0.3, w * 0.2);
-  const lx = w / h > 1.8 ? w * 0.6 : w * 0.36;
-  g.save(); g.translate(lx, h * 0.33); g.rotate(-0.06);
-  g.font = `${Math.round(fs)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineWidth = fs * 0.14; g.strokeStyle = C.ink; g.lineJoin = 'round'; g.strokeText('SLEIGH', 0, 0);
-  const lg = g.createLinearGradient(0, -fs * 0.45, 0, fs * 0.45);
-  lg.addColorStop(0, '#ffffff'); lg.addColorStop(0.2, '#e8e4ff'); lg.addColorStop(0.21, C.red); lg.addColorStop(1, '#8a0018');
-  g.fillStyle = lg; g.fillText('SLEIGH', 0, 0);
-  // lights across the logo
-  const lw = g.measureText('SLEIGH').width;
-  g.strokeStyle = '#1f6a3a'; g.lineWidth = 4; g.beginPath();
-  for (let i = 0; i <= 20; i++) { const x = -lw / 2 + (i / 20) * lw, y = fs * 0.05 + Math.sin(i * 0.9) * fs * 0.05; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
-  for (let i = 0; i <= 20; i += 2) { const x = -lw / 2 + (i / 20) * lw, y = fs * 0.05 + Math.sin(i * 0.9) * fs * 0.05; const on = Math.floor(t * 3 + i) % 4 !== 0; g.fillStyle = on ? [C.red, C.gold, C.green, C.cyan, C.pink][(i / 2) % 5] : '#333'; g.beginPath(); g.ellipse(x, y + 10, 7, 10, 0, 0, Math.PI * 2); g.fill(); g.lineWidth = 2; g.strokeStyle = C.ink; g.stroke(); }
-  g.restore();
-  g.font = `${Math.round(fs * 0.24)}px ${FONT}`; g.textAlign = 'center';
-  g.lineWidth = 6; g.strokeStyle = C.ink; g.strokeText('WEST HOLLYWEIRD', lx, h * 0.52); g.fillStyle = C.pink; g.fillText('WEST HOLLYWEIRD', lx, h * 0.52);
-  g.font = `${Math.round(fs * 0.12)}px ${FONT}`;
-  g.strokeText('ONE NIGHT. EVERY CHIMNEY. EVEN THE ONES WITH ZOMBIES.', lx, h * 0.59); g.fillStyle = C.gold; g.fillText('ONE NIGHT. EVERY CHIMNEY. EVEN THE ONES WITH ZOMBIES.', lx, h * 0.59);
+  // the painted title is still downloading: plain ink (the menu sits on top), no stand-in drawing
+  void t;
+  g.fillStyle = C.ink; g.fillRect(0, 0, w, h);
 }
 
 /** Chapter splash + loader. The fill follows real readiness (art, music, fonts). */
@@ -87,16 +37,9 @@ export function drawCard(g: G, w: number, h: number, t: number, o: { chapter: st
     track = o.track ? { x: r.x + o.track.x * r.w, y: r.y + o.track.y * r.h, w: o.track.w * r.w, h: o.track.h * r.h } : { x: r.x + r.w * 0.06, y: r.y + r.h * 0.9, w: r.w * 0.3, h: r.h * 0.025 };
     if (!o.track) comicBox(g, track.x - 4, track.y - 4, track.w + 8, track.h + 8, C.ink, 3);
   } else {
-    nightBackdrop(g, w, h, t);
-    g.fillStyle = 'rgba(13,8,24,0.55)'; g.fillRect(0, 0, w, h);
-    // boss silhouette looming
-    g.save(); g.translate(w * 0.72, h * 1.02); g.globalAlpha = 0.85;
-    if (o.boss === 'rudolph') I.rudolph(g, h * 0.26, { walk: t, state: 'stalk', flash: false, t, phase: 1 });
-    else I.jesus(g, h * 0.22, { walk: t, state: 'bellWindup', flash: false });
-    g.restore();
+    // the painted loader is still downloading: plain ink and type only (no stand-in drawings)
+    g.fillStyle = C.ink; g.fillRect(0, 0, w, h);
     const px = w * 0.06, py = h * 0.16, pw = w * 0.56, ph = h * 0.5;
-    comicBox(g, px, py, pw, ph, '#1a0f33', 6);
-    halftone(g, px, py, pw, ph, 'rgba(255,46,154,0.14)', 9);
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     g.font = `${Math.round(h * 0.05)}px ${FONT}`; g.fillStyle = C.gold; g.fillText(o.chapter, px + 24, py + h * 0.09);
     const fs = Math.min(h * 0.15, (pw - 48) / (o.title.length * 0.5));
