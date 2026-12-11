@@ -65,6 +65,7 @@ CHARS = {
     'jesus': ('jesus', 1280, False),
     'rudolph': ('rudolph', 1280, False),
     'mallsanta': ('mall_santa', 1280, False),
+    'gangrene': ('lady_gangrene', 1280, False),
 }
 POSES = {'walk': 'walk', 'walk_left_arm_gone': 'walk_l', 'walk_right_arm_gone': 'walk_r', 'lunge': 'lunge', 'death': 'death',
          # Rudolph's pack names forelegs instead of arms
@@ -72,7 +73,7 @@ POSES = {'walk': 'walk', 'walk_left_arm_gone': 'walk_l', 'walk_right_arm_gone': 
          # the churchgoer's low pose for clawing out of a grave
          'grave_emergence_crawl': 'crawl',
          # boss-only poses
-         'throw': 'throw', 'bell': 'bell', 'hurt': 'hurt'}
+         'throw': 'throw', 'bell': 'bell', 'hurt': 'hurt', 'split': 'split', 'pose': 'pose'}
 PARTS = {'left_arm': 'arm_l', 'right_arm': 'arm_r', 'left_foreleg': 'arm_l', 'right_foreleg': 'arm_r', 'head': 'head'}
 
 
