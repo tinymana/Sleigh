@@ -326,7 +326,7 @@ const clubFloor: ShotDef = {
   ],
   spawns: [
     { at: 0.8, x: 0, z: 13, emerge: 'walk', group: 'a' },
-    { at: 1.3, x: -2.6, z: 10, emerge: 'rise', group: 'a' },
+    { at: 1.3, x: -0.4, z: 11, emerge: 'rise', group: 'a' }, // kept clear of Ivana Gift on the left
     { at: 1.9, x: 2.8, z: 11, emerge: 'walk', group: 'a', spd: 1.2 },
     { at: 2.5, x: -6.0, z: 8, emerge: 'walk', group: 'a' },
     { at: 3.1, x: 5.6, z: 9, emerge: 'walk', group: 'a' },
@@ -346,7 +346,13 @@ const clubFloor: ShotDef = {
     { at: 12.2, x: -2.4, z: 9, emerge: 'rise', group: 'b', spd: 1.4 },
   ],
   chimneys: [],
-  survivors: [],
+  survivors: [
+    {
+      id: 'ivana', at: 2.2, x: -2.4, z: 9, name: 'IVANA GIFT', look: 1,
+      thanks: 'I wanna thank you properly, sugar, but take these shells first!', reward: 'shells',
+      attacker: { x: -6.2, z: 11, look: 0, emerge: 'walk' }, // lurches out of the booths
+    },
+  ],
   barks: [
     { at: 0.4, text: 'Club Tinsel. Last time I was here I lost a sleigh bell and my dignity.' },
     { at: 4.4, text: "The dance floor's still lit. Somebody's still serving." },
