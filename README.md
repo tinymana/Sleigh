@@ -110,3 +110,12 @@ They are made from the art packs with `python3 scripts/prep_sprites.py <unzipped
 outer ink line, the queen's neon grade, and resizes to WebP. Hit boxes for each character are in
 `SPRITES` in `src/config.ts`; if new art is added, measure its head and arms on the walk pose and add a row.
 If a sprite is missing the game falls back to the old ink drawings.
+
+## Painted plates
+
+A shot can swap its drawn set for a painting (`plate` in `src/game/chapters.ts`). The painting is lined up with the
+3D camera: its vanishing point sits on the horizon (the shot's camera keys set `hz` to the painting's horizon height),
+and spawn positions are read off the painting (ground pixel → world: x = 1.6·(px − vpx)/(py − vpy),
+z = zRef + 1.6·0.95·plateHeight/(py − vpy)). When the camera moves up the street the plate zooms so the
+ground `match` units ahead stays lined up, and the transparent foreground frame rushes past and fades.
+The opening of Chapter 1 (`c1-crash`) uses `blvd-plate.webp` and `blvd-fg.webp`.

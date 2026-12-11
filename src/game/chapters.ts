@@ -4,9 +4,9 @@ import type { LoaderKey } from '../config';
 
 export type SceneKind = 'blvd' | 'roof' | 'pool' | 'lot' | 'hill' | 'church';
 
-export interface CamKey { t: number; x: number; z: number; yaw?: number; y?: number; roll?: number }
+export interface CamKey { t: number; x: number; z: number; yaw?: number; y?: number; roll?: number; /** horizon height (fraction of screen), to match a painted plate */ hz?: number }
 /** look: 0 clubber, 1 drag queen, 2 leather daddy, 3 SantaCon reveller, 4 churchgoer */
-export interface SpawnDef { at: number; x: number; z: number; emerge: Emerge; group?: string; ex?: number; look?: number }
+export interface SpawnDef { at: number; x: number; z: number; emerge: Emerge; group?: string; ex?: number; look?: number; /** walk speed multiplier (zombies from far doorways) */ spd?: number }
 export interface HoldDef { at: number; until: 'clear' | 'chimneys'; group?: string; max?: number }
 export interface ChimneyDef { id: string; x: number; y: number; z: number }
 export interface SurvivorDef {
@@ -26,6 +26,13 @@ export interface ShotDef {
   chimneys: ChimneyDef[];
   survivors: SurvivorDef[];
   barks: BarkDef[];
+  /**
+   * Painted backdrop: replaces the drawn set. The painting is matched to the camera standing at z = zRef
+   * (eye height 1.6, the plate's vanishing point at vp, in plate pixels, on the horizon). When the camera
+   * moves up the street the plate zooms so the ground `match` units ahead stays lined up.
+   * fg is a transparent foreground frame for the first stop that slides past as the camera advances.
+   */
+  plate?: { bg: string; fg?: string; vp: [number, number]; size: [number, number]; zRef: number; match: number };
 }
 
 export type BossKind = 'rudolph' | 'jesus';
@@ -49,29 +56,32 @@ export interface ChapterDef {
 
 const crash: ShotDef = {
   id: 'c1-crash', kind: 'blvd', enter: 'cut',
+  // Painted boulevard. Positions below are read off the painting (see plate): the manhole is at (-2, 13.3),
+  // the Glitter Box and Santa's Lap Lounge doors at x = -13.6 / +13.2, z = 19.5.
+  plate: { bg: 'blvd-plate.webp', fg: 'blvd-fg.webp', vp: [836, 562], size: [1672, 941], zRef: 1.2, match: 12 },
   keys: [
-    { t: 0, x: 0.4, z: 0, y: 0.5, roll: 0.25, yaw: 0.2 }, { t: 1.4, x: 0.2, z: 0.6, y: 1.6, roll: 0, yaw: 0.05 },
-    { t: 2.2, x: 0, z: 1.2 }, { t: 5.0, x: 0, z: 12 }, { t: 8.2, x: 0, z: 24 },
+    { t: 0, x: 0.4, z: 0, y: 0.5, roll: 0.25, yaw: 0.2, hz: 0.597 }, { t: 1.4, x: 0.2, z: 0.6, y: 1.6, roll: 0, yaw: 0.05, hz: 0.597 },
+    { t: 2.2, x: 0, z: 1.2, hz: 0.597 }, { t: 4.0, x: 0, z: 4.5, hz: 0.597 }, { t: 6.6, x: 0, z: 24, hz: 0.597 },
   ],
   holds: [
-    { at: 2.2, until: 'clear', group: 'a', max: 12 },
-    { at: 5.0, until: 'clear', group: 'b', max: 12 },
+    { at: 2.2, until: 'clear', group: 'a', max: 14 },
+    { at: 4.0, until: 'clear', group: 'b', max: 14 },
   ],
   spawns: [
-    { at: 1.6, x: -4.2, z: 9, emerge: 'door', ex: -1.6, group: 'a', look: 0 },
-    { at: 2.4, x: 3.0, z: 11, emerge: 'bush', ex: 1.5, group: 'a', look: 1 },
-    { at: 3.4, x: -1.5, z: 14, emerge: 'walk', group: 'a', look: 3 },
-    { at: 4.4, x: 4.2, z: 8, emerge: 'door', ex: 1.6, group: 'a', look: 2 },
-    { at: 6.2, x: -3.6, z: 20, emerge: 'door', ex: -1.6, group: 'b', look: 1 },
-    { at: 6.8, x: 2.5, z: 22, emerge: 'walk', group: 'b', look: 0 },
-    { at: 7.6, x: 0, z: 25, emerge: 'rise', group: 'b', look: 3 },
+    { at: 1.6, x: -2.0, z: 13.3, emerge: 'rise', group: 'a', look: 1 },
+    { at: 2.4, x: -12.4, z: 19.5, emerge: 'door', ex: -1.2, group: 'a', look: 0, spd: 1.9 },
+    { at: 3.4, x: 1.2, z: 21, emerge: 'walk', group: 'a', look: 3 },
+    { at: 4.4, x: 12.0, z: 19.5, emerge: 'door', ex: 1.2, group: 'a', look: 2, spd: 1.9 },
+    { at: 6.2, x: -5.6, z: 19, emerge: 'walk', group: 'b', look: 1, spd: 1.2 },
+    { at: 6.8, x: 3.0, z: 24, emerge: 'walk', group: 'b', look: 0 },
+    { at: 7.6, x: 0.6, z: 16, emerge: 'rise', group: 'b', look: 3 },
   ],
   chimneys: [],
   survivors: [
     {
-      id: 'holly', at: 5.6, x: 5.4, z: 18, name: 'HOLLY WOOD', look: 1,
+      id: 'holly', at: 5.6, x: 4.4, z: 17, name: 'HOLLY WOOD', look: 1,
       thanks: 'Saved by a big red bear! Here, Daddy Christmas, take my shells!', reward: 'shells',
-      attacker: { x: 6.6, z: 21, look: 2, emerge: 'door', ex: 1.2 },
+      attacker: { x: 10.5, z: 16, look: 2, emerge: 'walk' }, // lurches in from the right sidewalk
     },
   ],
   barks: [

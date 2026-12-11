@@ -57,7 +57,7 @@ export function evalPath(keys: CamKey[], t: number, out: Cam): Cam {
   else for (let i = 0; i < keys.length - 1; i++) if (t >= keys[i].t && t <= keys[i + 1].t) { a = keys[i]; b = keys[i + 1]; break; }
   const k = a === b ? 0 : smooth((t - a.t) / (b.t - a.t));
   const l = (p: number | undefined, q: number | undefined, d: number) => (p ?? d) + ((q ?? d) - (p ?? d)) * k;
-  out.x = l(a.x, b.x, 0); out.z = l(a.z, b.z, 0); out.yaw = l(a.yaw, b.yaw, 0); out.y = l(a.y, b.y, 1.6); out.roll = l(a.roll, b.roll, 0);
+  out.x = l(a.x, b.x, 0); out.z = l(a.z, b.z, 0); out.yaw = l(a.yaw, b.yaw, 0); out.y = l(a.y, b.y, 1.6); out.roll = l(a.roll, b.roll, 0); out.hz = l(a.hz, b.hz, 0.42);
   return out;
 }
 
@@ -145,7 +145,9 @@ export class Sim {
     }
   }
 
-  setView(w: number, h: number) { this.view = makeView(w, h); }
+  setView(w: number, h: number) { this.view = makeView(w, h); this.syncHorizon(); }
+  /** The horizon follows the camera (shots matched to a painted plate move it). */
+  private syncHorizon() { this.view.hy = Math.round(this.view.h * (this.cam.hz ?? 0.42)); }
 
   // ---------------------------------------------------------------- utils
   emit(e: GameEvent) { this.events.push(e); }
@@ -238,7 +240,7 @@ export class Sim {
     this.scene = this.chapter.arena;
     this.chimneys = [];
     this.lane = 1;
-    this.cam.x = TUNING.laneX[1]; this.cam.z = 0; this.cam.y = 1.6; this.cam.yaw = 0; this.cam.roll = 0;
+    this.cam.x = TUNING.laneX[1]; this.cam.z = 0; this.cam.y = 1.6; this.cam.yaw = 0; this.cam.roll = 0; this.cam.hz = 0.42; this.syncHorizon();
     const kind = this.chapter.boss;
     const base: Boss = {
       kind, x: 0, z: 0, hp: 0, maxHp: 0, state: 'enter', t: 0, phase: 1, next: '',
@@ -261,6 +263,7 @@ export class Sim {
   // ---------------------------------------------------------------- update
   update(dt: number, input: FrameInput) {
     dt = Math.min(dt, 1 / 20);
+    this.syncHorizon();
     if (this.running && !this.transition) { this.time += dt; this.stats.time = this.time; }
     if (this.reloadT > 0) this.tickReload(dt);
     this.cooldown = Math.max(0, this.cooldown - dt);
@@ -313,6 +316,7 @@ export class Sim {
       if (this.spawned.has(key) || sp.at > this.elapsed) return;
       this.spawned.add(key);
       const z = this.spawn(sp.x, sp.z, sp.emerge, sp.ex ?? 0, sp.look ?? 0, sp.group);
+      if (sp.spd) z.speed *= sp.spd;
       if (sp.group) { const a = this.groupIds.get(sp.group) ?? []; a.push(z.id); this.groupIds.set(sp.group, a); }
     });
     s.survivors.forEach((sv) => {
@@ -358,6 +362,7 @@ export class Sim {
       }
     }
     evalPath(s.keys, this.railT, this.cam);
+    this.syncHorizon();
     if (!this.holding && this.railT < s.keys[s.keys.length - 1].t) this.cam.y += Math.abs(Math.sin(this.railT * 9)) * 0.05;
   }
 

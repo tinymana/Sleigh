@@ -5,6 +5,8 @@ import { View, Cam, NEAR, toCam } from '../game/proj';
 import { CHURCH, LOT } from '../game/chapters';
 import { PALETTE as C, TUNING, zcharFor } from '../config';
 import { Sprites, drawSprite, drawPart, drawCollapse, walkPose } from './sprites';
+import type { Img } from '../core/assets';
+import type { ShotDef } from '../game/chapters';
 import * as I from './ink';
 
 type V3 = [number, number, number];
@@ -40,6 +42,8 @@ export class View3D {
   reduced = false;
   /** Painted sprites (set by the app once its asset loader exists). Ink drawings are the fallback. */
   sprites: Sprites | null = null;
+  /** Loaded art by file name (painted plates). */
+  art: (file: string) => Img | undefined = () => undefined;
 
   constructor() {
     let s = 7;
@@ -216,7 +220,7 @@ export class View3D {
     g.save();
     if (this.cam.roll) { g.translate(this.v.w / 2, this.v.h / 2); g.rotate(this.cam.roll); g.translate(-this.v.w / 2, -this.v.h / 2); }
     switch (sim.scene) {
-      case 'blvd': this.blvd(); break;
+      case 'blvd': if (!this.plateBg(sim)) this.blvd(); break;
       case 'roof': this.roof(); break;
       case 'pool': this.pool(); break;
       case 'lot': this.lot(sim); break;
@@ -227,11 +231,55 @@ export class View3D {
     this.entities(sim);
     this.items.sort((a, b) => b.rz - a.rz);
     for (const it of this.items) it.fn();
+    this.plateFg(sim);
     this.flushLights();
     this.snowfall();
     g.restore();
     this.post();
     this.lens(sim);
+  }
+
+  // ---------------------------------------------------------------- painted plates
+  /**
+   * Place a plate so its vanishing point sits on the horizon straight down the camera's view, at a scale
+   * that covers the screen. zoom stands in for walking forward (see ShotDef.plate).
+   */
+  private drawPlate(p: NonNullable<ShotDef['plate']>, img: Img, zoom: number, cover: boolean, alpha = 1) {
+    const g = this.g, v = this.v, cam = this.cam;
+    const [pw, ph] = p.size, [vx0, vy0] = p.vp;
+    const s = Math.max(v.h / ph, v.w / pw);
+    const vx = v.w / 2 - v.F * Math.tan(cam.yaw) - cam.x * v.F / p.match, vy = v.hy;
+    let z = zoom;
+    if (cover) {
+      z = Math.max(z, vx / (vx0 * s), (v.w - vx) / ((pw - vx0) * s), vy / (vy0 * s), (v.h - vy) / ((ph - vy0) * s));
+      if (cam.roll) z *= 1 + Math.abs(cam.roll) * 0.9;
+    }
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(vx, vy); g.scale(s * z, s * z);
+    g.drawImage(img as CanvasImageSource, -vx0, -vy0);
+    g.restore();
+  }
+
+  private plateBg(sim: Sim): boolean {
+    const p = sim.shot?.plate;
+    const img = p && this.art(p.bg);
+    if (!p || !img) return false;
+    const dz = Math.max(0, this.cam.z - p.zRef);
+    this.g.fillStyle = C.ink; this.g.fillRect(-this.v.w, -this.v.h, this.v.w * 3, this.v.h * 3);
+    this.drawPlate(p, img, (p.match + dz) / p.match, true);
+    return true;
+  }
+
+  /** The foreground frame is a few steps away: it rushes past and fades as Santa moves up the street. */
+  private plateFg(sim: Sim) {
+    const p = sim.shot?.plate;
+    const img = p?.fg && this.art(p.fg);
+    if (!p || !img) return;
+    const near = 4, dz = Math.max(0, this.cam.z - p.zRef);
+    const zoom = near / Math.max(0.4, near - dz);
+    const alpha = Math.max(0, Math.min(1, 1 - (zoom - 1) / 1.2));
+    if (alpha > 0) this.drawPlate(p, img, zoom, false, alpha);
   }
 
   // ---------------------------------------------------------------- sets

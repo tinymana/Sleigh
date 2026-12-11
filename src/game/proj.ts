@@ -1,7 +1,7 @@
 // Shared perspective projection (used by the sim for hit tests and by the renderer).
 
 export interface View { w: number; h: number; F: number; hy: number }
-export interface Cam { x: number; y: number; z: number; yaw: number; roll: number }
+export interface Cam { x: number; y: number; z: number; yaw: number; roll: number; /** horizon as a fraction of screen height (default 0.42) */ hz?: number }
 
 export const NEAR = 0.3;
 
