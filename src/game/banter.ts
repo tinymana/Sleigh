@@ -8,18 +8,22 @@ export const BANTER: Record<number, ZombieVoice> = {
   0: { name: 'CLUB KID', lines: [
     { line: 'Santa! Are you the DJ?', reply: 'Yeah. And this is the drop.' },
     { line: 'Is the after-party at your place, Daddy?', reply: 'After-party is in the ground, sweetie.' },
+    { line: 'Santa! Show us your North Pole!', reply: "It's cold out, pal. Shrinkage." },
   ] },
   1: { name: 'DRAG QUEEN', lines: [
     { line: 'Is that a candy cane, or are you just happy to see me?', reply: "It's a shotgun, Miss Thing. But thank you." },
     { line: 'Honey, that suit is NOT giving.', reply: "It's giving buckshot." },
     { line: 'Sashay over here, big boy!', reply: 'Shantay, you DECAY.' },
+    { line: "Hey Santa, why's your sack so big?", reply: 'Because I only come once a year... Mindy!' },
   ] },
   2: { name: 'LEATHER DADDY', lines: [
     { line: 'Nice boots, Santa. Real leather?', reply: "Real reindeer. Don't tell Rudolph." },
+    { line: "I've been VERY naughty, Santa.", reply: "Get in line, sweetheart. It's a long list." },
   ] },
   3: { name: 'SANTACON SANTA', lines: [
     { line: 'Bro! Santa bro! Shots! SHOTS!', reply: 'Coming right up, bro.' },
     { line: "Dude, you're dressed as me!", reply: "I AM you. That's the {beep} problem." },
+    { line: 'Who ate all the cookies, fatso?', reply: 'Your mom. And she brought the milk.' },
   ] },
   4: { name: 'CHURCH LADY', lines: [
     { line: 'Have you accepted brains into your heart?', reply: "I've accepted buckshot into yours." },
@@ -33,6 +37,7 @@ export const BANTER: Record<number, ZombieVoice> = {
   10: { name: 'PUMPKIN SPICE MOM', lines: [
     { line: 'I need to speak to your manager!', reply: "He's dead, Karen. Everybody's dead." },
     { line: 'This is NOT the venti I ordered!', reply: 'Neither was this.' },
+    { line: 'Is it true you do it all in one night?', reply: "Every house on Earth, honey. I've got stamina." },
   ] },
   11: { name: 'SWEATER GUY', lines: [
     { line: 'Do you like my sweater? Nana knitted it!', reply: "It's hideous. Hold still, I'll add some red." },
@@ -46,6 +51,7 @@ export const BANTER: Record<number, ZombieVoice> = {
   14: { name: 'INFLUENCER', lines: [
     { line: "Hi besties! I'm here with SANTA!", reply: 'Santa does NOT do collabs.' },
     { line: 'Smash that like button!', reply: 'Smashing it now.' },
+    { line: "What's in the sack, Santa? Asking for my followers.", reply: 'Nuts. Roasted ones. Mind your business.' },
   ] },
   15: { name: 'HAIR BAND SINGER', lines: [
     { line: 'Are you ready to ROCK, West Hollywood?!', reply: 'Encore cancelled, Aqua Net.' },
@@ -62,6 +68,7 @@ export const BANTER: Record<number, ZombieVoice> = {
   ] },
   19: { name: 'FURRY', lines: [
     { line: "OwO, Santa... what's in the sack?", reply: 'Not you. Never you, Fluffy.' },
+    { line: 'Wanna jingle my bells, Santa?', reply: "Not with these hands. They've been in chimneys." },
   ] },
   20: { name: 'VALET', lines: [
     { line: 'Ticket, sir?', reply: 'You parked my sleigh in a fire, pal. No tip.' },
@@ -74,6 +81,7 @@ export const BANTER: Record<number, ZombieVoice> = {
   ] },
   23: { name: 'BOUNCER', lines: [
     { line: "You're not on the list.", reply: 'I MAKE the list, pal.' },
+    { line: 'Nice package, Santa.', reply: 'Signature required.' },
   ] },
   24: { name: 'BALLER', lines: [
     { line: "Ball's in your court, old man!", reply: 'Nothing but net.' },
@@ -86,6 +94,7 @@ export const BANTER: Record<number, ZombieVoice> = {
   ] },
   27: { name: 'PARTYGOER', lines: [
     { line: 'Yasss, Santa! SERVE!', reply: 'Serving buckshot. Extra hot.' },
+    { line: 'Santa! Can I sit on your lap?', reply: "Lap's closed, sweetie. Liability." },
   ] },
   28: { name: 'BIKER', lines: [
     { line: "Nice sled, grandpa. What's under the hood?", reply: 'Eight reindeer and a grudge.' },
@@ -112,6 +121,7 @@ export const BANTER: Record<number, ZombieVoice> = {
   35: { name: 'GYM REGULAR', lines: [
     { line: 'Santa! Do you even lift?', reply: "I'll lift this giant red sack right up your pumpernickel." },
     { line: 'Spot me, Santa!', reply: 'Spotted. Right between the eyes.' },
+    { line: 'How do you even fit down a chimney?', reply: 'Same way I fit in these pants. Prayer.' },
   ] },
   36: { name: 'GYM STAFF', lines: [
     { line: 'Your membership expired, Santa!', reply: 'So did you, pal.' },
@@ -133,6 +143,10 @@ export const BANTER: Record<number, ZombieVoice> = {
   42: { name: 'THE KING', lines: [
     { line: 'Thank you... thank you very much.', reply: "You're welcome. Very much." },
     { line: "Ain't nothin' but a reindeer, baby!", reply: 'And this is a shotgun, baby.' },
+  ] },
+  43: { name: 'BOMBSHELL', lines: [
+    { line: 'Hey Santa... wanna unwrap something?', reply: "Billion presents tonight, sweetheart. Take a number." },
+    { line: 'Big sleigh, big man... compensating?', reply: 'Eight reindeer, honey. Do the math.' },
   ] },
   41: { name: 'MALL COP', lines: [
     { line: "Halt! Mall's closed, sir!", reply: 'So is your casket.' },
@@ -170,5 +184,6 @@ export const RECOGNISE: Record<number, string[]> = {
   30: ['Mrs. Park sold me batteries every Christmas Eve for thirty years. Oh, {beep}.'],
   35: ['Brenda asked for a ThighMaster in 1992. I gave her a gym membership. Look what I started.'],
   40: ["Oh no. I gave that one her first headshot. The 8 by 10 kind."],
+  43: ["Was that Crystal? She asked for a pony in '79. I got her the boots instead. Explains a lot."],
   42: ['Was that Darrell? I got him the jumpsuit in 1987. ...The King has left the building.'],
 };

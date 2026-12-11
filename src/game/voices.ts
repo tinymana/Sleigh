@@ -2,7 +2,7 @@
 // lines; scripts/split_voices.py cuts it into public/assets/voices/<batch>-NN.mp3 in this order and
 // bakes a bleep into every {beep} gap. Lines are matched by speaker + exact caption text.
 import { BARKS } from './chapters';
-import { BANTER } from './banter';
+import { VOICED_BANTER } from './voiced-banter';
 
 export interface VoiceBatch { id: string; who: string; lines: string[]; /** per-line speaker, when a batch mixes characters */ whos?: string[] }
 
@@ -38,25 +38,8 @@ export const VOICE_BATCHES: VoiceBatch[] = [
   { id: 'anita', who: 'ANITA NOG', lines: QUEEN('Choir practice is CANCELLED. Go get him, Santa!') },
 ];
 
-// Zombie heckles, grouped by the voice that reads them (order follows BANTER's look order).
-const ZOMBIE_CAST: Record<string, number[]> = {
-  'zv-dry': [11, 12, 13, 17, 20, 29, 34, 36],
-  'zv-rasp': [6, 16, 23, 31, 32, 33],
-  'zv-bro': [0, 3, 15, 18, 22, 24, 25, 35],
-  'zv-fab': [2, 19, 27],
-  'zv-queen': [1],
-  'zv-karen': [10, 21],
-  'zv-teen': [7, 14, 26],
-  'zv-auntie': [4, 30],
-  'zv-biker': [28],
-};
-for (const [id, looks] of Object.entries(ZOMBIE_CAST)) {
-  const pairs = looks.flatMap((l) => BANTER[l].lines.map((b) => [BANTER[l].name, b.line] as const));
-  VOICE_BATCHES.push({ id, who: '', lines: pairs.map((p) => p[1]), whos: pairs.map((p) => p[0]) });
-}
-// Santa's comebacks, in BANTER order, in two takes.
-const REPLIES = Object.values(BANTER).flatMap((v) => v.lines.map((b) => b.reply));
-VOICE_BATCHES.push({ id: 'santa-replies-a', who: 'SANTA', lines: REPLIES.slice(0, 22) }, { id: 'santa-replies-b', who: 'SANTA', lines: REPLIES.slice(22, 43) });
+// Recorded banter (heckles and Santa's comebacks), frozen in reading order.
+VOICE_BATCHES.push(...VOICED_BANTER);
 
 const key = (who: string | undefined, text: string) => `${who ?? 'SANTA'}|${text}`;
 const MAP = new Map<string, string>();
