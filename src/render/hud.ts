@@ -16,7 +16,9 @@ const FP = {
   cannon: { file: 'fp-cannon.webp', muzzle: [130, 72], grip: [601, 400] },
   flash: { file: 'fp-flash.webp', core: [601, 277] },
 } as const;
-export const FP_FILES = [FP.shotgun.file, FP.cannon.file, FP.flash.file];
+/** Painted HUD icons (ink drawings stand in until they load). */
+export const UI = { heart: 'ui/heart.webp', heartEmpty: 'ui/heart-empty.webp', shell: 'ui/shell.webp', shellSpent: 'ui/shell-spent.webp', gift: 'ui/gift.webp', pause: 'ui/pause.webp', reticle: 'ui/reticle.webp' };
+export const FP_FILES = [FP.shotgun.file, FP.cannon.file, FP.flash.file, ...Object.values(UI)];
 
 type G = CanvasRenderingContext2D;
 const FONT = '"Bangers", Impact, "Arial Black", sans-serif';
@@ -232,14 +234,21 @@ export class Hud {
 
   private stats(g: G, sim: Sim, w: number, _h: number, s: number, t: number) {
     const x0 = 16 * s, y0 = 14 * s;
+    const icon = (file: string, cx: number, cy: number, hgt: number) => {
+      const im = this.art(file); if (!im) return false;
+      const w = hgt * (im.width / im.height); g.drawImage(im as CanvasImageSource, cx - w / 2, cy - hgt / 2, w, hgt); return true;
+    };
     // hearts
-    for (let i = 0; i < Math.max(TUNING.playerHp, sim.hp); i++) heart(g, x0 + i * 30 * s + 12 * s, y0 + 12 * s, 12 * s, i < sim.hp ? C.red : '#3a2a4a');
+    for (let i = 0; i < Math.max(TUNING.playerHp, sim.hp); i++) {
+      const cx = x0 + i * 30 * s + 12 * s, cy = y0 + 12 * s;
+      if (!icon(i < sim.hp ? UI.heart : UI.heartEmpty, cx, cy, 24 * s)) heart(g, cx, cy, 12 * s, i < sim.hp ? C.red : '#3a2a4a');
+    }
     // shells
-    for (let i = 0; i < TUNING.shellsLoadedMax; i++) shell(g, x0 + i * 22 * s, y0 + 34 * s, s, i < sim.loaded);
+    for (let i = 0; i < TUNING.shellsLoadedMax; i++) if (!icon(i < sim.loaded ? UI.shell : UI.shellSpent, x0 + i * 22 * s + 7 * s, y0 + 50 * s, 30 * s)) shell(g, x0 + i * 22 * s, y0 + 34 * s, s, i < sim.loaded);
     label(g, `x${sim.spare}`, x0 + 50 * s, y0 + 52 * s, 20 * s, C.white);
     if (sim.loaded === 0 && sim.running) { const on = Math.floor(t * 6) % 2 === 0; label(g, sim.spare > 0 ? 'RELOAD!' : 'NO SHELLS!', x0 + 100 * s, y0 + 52 * s, 22 * s, on ? C.red : C.gold); }
     // gifts
-    g.save(); g.translate(x0 + 12 * s, y0 + 84 * s); I.gift(g, 40 * s, 0, 0); g.restore();
+    if (!icon(UI.gift, x0 + 12 * s, y0 + 84 * s, 28 * s)) { g.save(); g.translate(x0 + 12 * s, y0 + 84 * s); I.gift(g, 40 * s, 0, 0); g.restore(); }
     label(g, `x${sim.gifts}${sim.present ? ' +1' : ''}`, x0 + 30 * s, y0 + 92 * s, 20 * s, C.gold);
     // chimneys + timer (right)
     const st = sim.stats;
@@ -372,6 +381,15 @@ export class Hud {
       return;
     }
     const r = TUNING.spread * sim.view.h;
+    const ret = this.art(UI.reticle);
+    if (ret) {
+      // the painted reticle's inner ring matches the pellet spread
+      const d = r * 2.9;
+      g.save(); g.translate(x, y); g.rotate(t * 0.4);
+      g.drawImage(ret as CanvasImageSource, -d / 2, -d / 2, d, d);
+      g.restore();
+      return;
+    }
     g.lineWidth = 5 * s; g.strokeStyle = C.ink;
     g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke();
     g.lineWidth = 2.5 * s; g.strokeStyle = C.red; g.stroke();
@@ -388,6 +406,8 @@ export class Hud {
   private buttons(g: G, input: Input, s: number) {
     for (const b of input.buttons) {
       if (!b.visible) continue;
+      const pi = b.id === 'pause' ? this.art(UI.pause) : undefined;
+      if (pi) { g.drawImage(pi as CanvasImageSource, b.x - b.r * 1.1, b.y - b.r * 1.1, b.r * 2.2, b.r * 2.2); continue; }
       const active = b.id === 'gift' && input.weapon === 'gift';
       g.globalAlpha = 0.85;
       g.fillStyle = active ? C.gold : b.id === 'interact' ? C.gold : 'rgba(26,15,51,0.75)';

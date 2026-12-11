@@ -101,6 +101,40 @@ button:focus-visible::before { content: '\25B6  '; }
   .panel.results { position: relative; margin: auto 2.5vw 3vh auto; max-width: min(500px, 37vw); max-height: 66vh; padding: 12px 18px 14px; gap: 6px; background-color: rgba(26, 15, 51, 0.92); }
   .panel.results h2 { font-size: clamp(22px, 4vh, 36px); padding-right: 64px; }
   .results table { font-size: clamp(15px, 2.6vh, 20px); }
-  .results .rank { position: absolute; top: -9vh; right: 10px; margin: 0; font-size: clamp(48px, 11vh, 86px); }
-  .results button { padding-top: 4px; padding-bottom: 4px; }
+  .results .rank { position: absolute; top: -6px; right: 0; margin: 0; font-size: clamp(44px, 9vh, 72px); }
+}
+
+/* ---------------------------------------------------------------- painted UI kit
+   Buttons and panels are 9-slice skins: the slanted ends and the candy-cane corners stay crisp at any size. */
+button {
+  background: none; box-shadow: none; transform: none;
+  border-style: solid; border-width: 0.52em 0.78em; border-color: transparent;
+  border-image: url('./art/btn.webp') 30% 15% fill / 0.52em 0.78em stretch;
+  padding: 0.02em 0.4em 0.08em; min-height: 0; line-height: 1.05;
+  color: #fff8ec; -webkit-text-stroke: 1.2px #0d0818; text-shadow: 2px 2px 0 #0d0818;
+  transition: transform 0.08s, filter 0.08s;
+}
+button:hover, button:focus-visible {
+  background: none; color: #fff8ec; -webkit-text-stroke: 1.2px #0d0818; transform: scale(1.04); outline: none;
+  border-image-source: url('./art/btn-hover.webp');
+}
+button:active { border-image-source: url('./art/btn-pressed.webp'); transform: translateY(2px); }
+button:focus-visible::before { content: ''; }
+.title-menu button { width: min(460px, 46vw); text-align: center; }
+.panel button { width: 100%; }
+.panel .initials button { width: auto; }
+.panel {
+  background: none; box-shadow: none;
+  border-style: solid; border-color: transparent; border-width: clamp(34px, 7vh, 64px) clamp(36px, 6vw, 70px);
+  border-image: url('./art/panel.webp') 24% 15% fill / clamp(34px, 7vh, 64px) clamp(36px, 6vw, 70px) stretch;
+  padding: 2px 6px 4px;
+}
+@media (min-aspect-ratio: 4/3) {
+  .panel.results { background: none; padding: 0 4px 2px; max-height: 84vh; }
+  .panel.results button { font-size: clamp(18px, 3.4vh, 28px); }
+  .panel.results table { margin-right: clamp(40px, 7vh, 60px); }
+}
+@media (max-height: 520px) {
+  button { font-size: 17px; padding: 0 0.3em; box-shadow: none; }
+  .panel { border-width: 26px 30px; border-image-width: 26px 30px; }
 }
