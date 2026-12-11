@@ -9,7 +9,7 @@ import { loadSettings, saveSettings, Settings, recordBest, loadBest, fmtTime } f
 import { LOADERS, TITLE_FILE } from './config';
 import { View3D } from './render/view';
 import { Hud } from './render/hud';
-import { drawTitle, drawCard, drawDown } from './render/screens';
+import { drawTitle, drawCard, drawDown, contain } from './render/screens';
 
 type Mode = 'title' | 'card' | 'play' | 'down' | 'results';
 
@@ -86,6 +86,7 @@ export class App {
     g.imageSmoothingEnabled = true;
     if (this.mode === 'title') {
       drawTitle(g, this.w, this.h, this.time, this.assets.get(TITLE_FILE));
+      this.placeTitleMenu();
     } else if (this.mode === 'card') {
       this.card.t += dt;
       const art = LOADERS[this.chapter === 1 ? 'ch1' : 'ch4'];
@@ -180,6 +181,24 @@ export class App {
       options: () => this.showOptions(() => this.showTitle()),
       credits: () => this.showCredits(),
     });
+  }
+
+  /** Keep the menu inside the title art's empty lower-left corner, even when letterboxed. */
+  private placeTitleMenu() {
+    const m = this.ui.querySelector<HTMLElement>('.title-menu');
+    const img = this.assets.get(TITLE_FILE);
+    if (!m) return;
+    let left = this.w * 0.05, bottom = this.h * 0.08;
+    if (img) {
+      const r = contain(this.w, this.h, img.width, img.height);
+      left = r.x + r.w * 0.035;
+      bottom = this.h - (r.y + r.h) + r.h * 0.05;
+      const fit = r.h * 0.52; // the free corner is about half the art's height
+      m.style.maxHeight = `${fit}px`;
+    }
+    const l = `${Math.round(left)}px`, b = `${Math.round(bottom)}px`;
+    if (m.style.left !== l) m.style.left = l;
+    if (m.style.bottom !== b) m.style.bottom = b;
   }
 
   private menu(html: string, actions: Record<string, () => void>) {
