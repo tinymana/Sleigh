@@ -473,5 +473,61 @@ export const VOICED_BANTER: VoiceBatch[] = [
   "Heavy shells, baby.",
   "Your membership just expired."
  ]
+},
+{
+ "id": "gangrene-a",
+ "who": "LADY GANGRENE",
+ "lines": [
+  "Red is NOT your color, Santa!",
+  "This runway is MINE, honey!",
+  "Death drop, DEATH drop, DEATH DROP!",
+  "Is that a gun, or are you just happy to see me?"
+ ]
+},
+{
+ "id": "mallsanta-a",
+ "who": "MALL SANTA",
+ "lines": [
+  "Sit on my lap, little boy!",
+  "Ho ho HOLD STILL!",
+  "Forty-nine ninety-nine, CASH ONLY!",
+  "I'm the REAL Santa now!"
+ ]
+},
+{
+ "id": "santa-club",
+ "who": "SANTA",
+ "lines": [
+  "Club Tinsel. Last time I was here I lost a sleigh bell and my dignity.",
+  "The dance floor's still lit. Somebody's still serving.",
+  "VIP lounge. Open bar. Dead bartender. Classic Tinsel.",
+  "That's a LOT of wigs. Somebody's getting snatched tonight.",
+  "Lady Gangrene?! Honey, your show ended an hour ago.",
+  "Sashay away, sweetheart. Permanently.",
+  "Missed me, Miss Thing!",
+  "Girl. You dropped your arm.",
+  "Neither is gangrene, sweetheart.",
+  "Then walk it. Straight into my shells.",
+  "Stick the landing, Your Majesty.",
+  "Both. Mostly the gun."
+ ]
+},
+{
+ "id": "santa-mall",
+ "who": "SANTA",
+ "lines": [
+  "The mall. Santa's sack is empty, so... shopping trip.",
+  "Swole Night has a mall location? Of course it does.",
+  "Food court. Smells like pretzels and regret.",
+  "Nobody touch the Pizza Planet. It's been there since '98.",
+  "A mall Santa?! Buddy, you are giving us ALL a bad name.",
+  "Nobody pays fifty bucks for a photo with a fake.",
+  "Missed me, knockoff!",
+  "Shoulda unionized, pal.",
+  "Hard pass, buddy.",
+  "Ho ho NO.",
+  "I pay in buckshot.",
+  "Real Santa doesn't wear a name tag."
+ ]
 }
 ];
