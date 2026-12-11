@@ -135,6 +135,7 @@ export class App {
         sim.events = [];
         this.hud.update(dt);
         this.sfx.setIntensity(sim.phase === 'boss' ? 1 : sim.inCombat ? 1 : 0.12);
+        if (this.chapter === 1 && sim.phase === 'shot' && !sim.dead) this.music(sim.shot?.id === 'c1-pool' ? 'pool' : 'ch1');
       }
       if (this.mode === 'down') this.downT += dt;
       this.shake = Math.max(0, this.shake - dt * 30);

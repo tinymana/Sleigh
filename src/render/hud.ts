@@ -82,7 +82,7 @@ export class Hud {
     if (sim.boss && sim.phase === 'boss') this.bossBar(g, sim, w, s);
     this.drawPanels(g, s);
     this.drawStamps(g, w, h, s);
-    this.drawCaptions(g, w, h, s, input.touchMode);
+    this.drawCaptions(g, sim, w, h, s);
     this.drawToasts(g, w, h, s);
     if (this.bossBanner) this.drawBanner(g, w, h, s);
     if (sim.phase === 'boss' && sim.running) this.lanes(g, sim, w, h, s);
@@ -305,29 +305,34 @@ export class Hud {
     g.globalAlpha = 1;
   }
 
-  private drawCaptions(g: G, w: number, h: number, s: number, touch: boolean) {
-    // Comic narration boxes stacked in the lower-left, clear of the reticle and boss weak points.
-    let y = h - (touch ? 150 : 24) * s;
-    for (const c of [...this.captions].reverse()) {
-      const alive = !!c.who;
-      const fs = Math.round(16 * s);
-      g.font = `bold ${fs}px ${BODY}`;
-      const maxW = Math.min(w * 0.42, 470 * s);
-      const lines = wrap(g, c.text, maxW - 26 * s);
-      const bh = lines.length * fs * 1.25 + 28 * s, bw = maxW;
-      const x = 16 * s;
-      const k = Math.min(1, c.t / 0.15);
-      g.save(); g.globalAlpha = c.t > c.dur - 0.3 ? Math.max(0, (c.dur - c.t) / 0.3) : 1;
-      g.translate((1 - k) * -30 * s, 0);
-      comicBox(g, x, y - bh, bw, bh, alive ? '#bff6ff' : '#fff2a8', 4);
-      g.fillStyle = alive ? C.pink : C.red; g.font = `${Math.round(15 * s)}px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'top';
-      g.fillText(c.who ? c.who : 'SANTA', x + 11 * s, y - bh + 5 * s);
-      g.font = `bold ${fs}px ${BODY}`;
-      lines.forEach((ln, i) => drawBleeped(g, ln, x + 11 * s, y - bh + 22 * s + i * fs * 1.25, fs));
-      g.restore();
-      y -= bh + 8 * s;
-      if (y < h * 0.35) break;
-    }
+  private drawCaptions(g: G, sim: Sim, w: number, _h: number, s: number) {
+    // One slim subtitle strip at the top centre, between the hearts and the chapter info
+    // (pushed below the boss bar in boss fights). Only the newest line shows.
+    const c = this.captions[this.captions.length - 1];
+    if (!c) return;
+    const alive = !!c.who;
+    const fs = Math.round(14 * s);
+    const maxW = Math.min(w - 2 * 190 * s, 520 * s, w * 0.56);
+    g.font = `bold ${fs}px ${BODY}`;
+    const who = c.who ? c.who : 'SANTA';
+    g.font = `${Math.round(13 * s)}px ${FONT}`;
+    const tagW = g.measureText(who).width + 12 * s;
+    g.font = `bold ${fs}px ${BODY}`;
+    const lines = wrap(g, c.text, maxW - tagW - 22 * s).slice(0, 2);
+    const bh = lines.length * fs * 1.2 + 14 * s;
+    const bw = Math.min(maxW, tagW + 22 * s + Math.max(...lines.map((l) => g.measureText(l.replace(/\{beep\}/g, '#@$%!')).width + (l.split('{beep}').length - 1) * 8)));
+    const x = (w - bw) / 2;
+    const y = sim.boss && sim.phase === 'boss' ? 72 * s : 12 * s;
+    const k = Math.min(1, c.t / 0.15);
+    g.save(); g.globalAlpha = (c.t > c.dur - 0.3 ? Math.max(0, (c.dur - c.t) / 0.3) : 1) * 0.94;
+    g.translate(0, (1 - k) * -14 * s);
+    comicBox(g, x, y, bw, bh, alive ? '#bff6ff' : '#fff2a8', 3);
+    g.textAlign = 'left'; g.textBaseline = 'top';
+    g.fillStyle = alive ? C.pink : C.red; g.font = `${Math.round(13 * s)}px ${FONT}`;
+    g.fillText(who, x + 9 * s, y + 8 * s);
+    g.font = `bold ${fs}px ${BODY}`;
+    lines.forEach((ln, i) => drawBleeped(g, ln, x + 9 * s + tagW, y + 7 * s + i * fs * 1.2, fs));
+    g.restore();
   }
 
   private drawToasts(g: G, w: number, h: number, s: number) {
