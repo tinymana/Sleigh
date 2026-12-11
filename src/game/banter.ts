@@ -130,6 +130,10 @@ export const BANTER: Record<number, ZombieVoice> = {
     { line: 'Do you know who I USED to be?', reply: 'Nope. And neither will anyone else.' },
     { line: 'I was on a SITCOM!', reply: "Now you're in a horror movie, sweetheart." },
   ] },
+  42: { name: 'THE KING', lines: [
+    { line: 'Thank you... thank you very much.', reply: "You're welcome. Very much." },
+    { line: "Ain't nothin' but a reindeer, baby!", reply: 'And this is a shotgun, baby.' },
+  ] },
   41: { name: 'MALL COP', lines: [
     { line: "Halt! Mall's closed, sir!", reply: 'So is your casket.' },
     { line: "I'm gonna need to see a receipt.", reply: "Receipt's in the chamber." },
@@ -166,4 +170,5 @@ export const RECOGNISE: Record<number, string[]> = {
   30: ['Mrs. Park sold me batteries every Christmas Eve for thirty years. Oh, {beep}.'],
   35: ['Brenda asked for a ThighMaster in 1992. I gave her a gym membership. Look what I started.'],
   40: ["Oh no. I gave that one her first headshot. The 8 by 10 kind."],
+  42: ['Was that Darrell? I got him the jumpsuit in 1987. ...The King has left the building.'],
 };

@@ -62,6 +62,7 @@ CHARS = {
     'cart': ('shopping_cart_survivor', 800, False),
     'star': ('former_star', 800, False),
     'mallcop': ('mall_cop', 800, False),
+    'king': ('king_of_the_boulevard', 800, False),
     'jesus': ('jesus', 1280, False),
     'rudolph': ('rudolph', 1280, False),
     'mallsanta': ('mall_santa', 1280, False),
