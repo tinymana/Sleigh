@@ -216,5 +216,180 @@ export const VOICED_BANTER: VoiceBatch[] = [
    "Spotted. Right between the eyes.",
    "So did you, pal."
   ]
- }
+ },
+{
+ "id": "santa-recog-a",
+ "who": "SANTA",
+ "lines": [
+  "Wait... little Tyler? I still owe him a scooter from '09. Sorry, Tyler.",
+  "Oh no. Miss Tinsel Tits? I LOVED her brunch show. Sorry, Mama.",
+  "Was that Kevin from accounting? He's been on the naughty list since the office party.",
+  "Mrs. Higgins. Fruitcake every year. I am so sorry about all the fruitcake.",
+  "Oh, poor Becky... sorry about the Little Miss Pris make-up set. Misdelivered. Maybe this never would've happened to you...",
+  "Linda? I gave your kids coal ONE year. One!",
+  "Gary... your nana mailed ME that sweater, to deliver. I did. This is on me, Gary.",
+  "Elder Johnson. Nice list, eleven years running. That one hurt.",
+  "Kayla asked for a ring light every Christmas since 2015. I gave her one. I created this.",
+  "Marty asked for an Oscar every single year. Finally got a statue. Headstone.",
+  "Dylan asked for a 'fursuit' in 2012. I thought it was a typo. Sent a fur coat. Sorry, Dylan."
+ ]
+},
+{
+ "id": "santa-recog-b",
+ "who": "SANTA",
+ "lines": [
+  "Hector? He parked the sleigh in '98 and didn't scratch it. {beep} it, Hector.",
+  "Jasmine! I owe that girl a hoop. Left it on a roof in Encino.",
+  "Little Kevin asked for floaties. I brought socks. And look at him now.",
+  "Miguel! He fixed my chimney in '04. Best roof in L.A. I'm so sorry, Miguel.",
+  "Mrs. Park sold me batteries every Christmas Eve for thirty years. Oh, {beep}.",
+  "Brenda asked for a ThighMaster in 1992. I gave her a gym membership. Look what I started.",
+  "Oh no. I gave that one her first headshot. The 8 by 10 kind.",
+  "Was that Darrell? I got him the jumpsuit in 1987. ...The King has left the building.",
+  "Was that Crystal? She asked for a pony in '79. I got her the boots instead. Explains a lot.",
+  "Sharon. Every year she wrote 'Dear Santa, just some peace and quiet.' ...You got it, Sharon."
+ ]
+},
+{
+ "id": "z2-bro",
+ "who": "",
+ "lines": [
+  "Santa! Show us your North Pole!",
+  "Who ate all the cookies, fatso?",
+  "How do you even fit down a chimney?"
+ ],
+ "whos": [
+  "CLUB KID",
+  "SANTACON SANTA",
+  "GYM REGULAR"
+ ]
+},
+{
+ "id": "z2-queen",
+ "who": "",
+ "lines": [
+  "Hey Santa, why's your sack so big?"
+ ],
+ "whos": [
+  "DRAG QUEEN"
+ ]
+},
+{
+ "id": "z2-fab",
+ "who": "",
+ "lines": [
+  "I've been VERY naughty, Santa.",
+  "Wanna jingle my bells, Santa?",
+  "Santa! Can I sit on your lap?"
+ ],
+ "whos": [
+  "LEATHER DADDY",
+  "FURRY",
+  "PARTYGOER"
+ ]
+},
+{
+ "id": "z2-karen",
+ "who": "",
+ "lines": [
+  "Is it true you do it all in one night?",
+  "Free sample? Cheese on a stick!",
+  "Santa! Rudolph says hi!",
+  "Do you like my sweater? It LIGHTS UP!"
+ ],
+ "whos": [
+  "PUMPKIN SPICE MOM",
+  "SAMPLES LADY",
+  "REINDEER MOM",
+  "REINDEER MOM"
+ ]
+},
+{
+ "id": "z2-teen",
+ "who": "",
+ "lines": [
+  "What's in the sack, Santa? Asking for my followers."
+ ],
+ "whos": [
+  "INFLUENCER"
+ ]
+},
+{
+ "id": "z2-rasp",
+ "who": "",
+ "lines": [
+  "Nice package, Santa.",
+  "Hey Santa! Wanna trade rides?",
+  "Thank you... thank you very much.",
+  "Ain't nothin' but a reindeer, baby!"
+ ],
+ "whos": [
+  "BOUNCER",
+  "CART GUY",
+  "THE KING",
+  "THE KING"
+ ]
+},
+{
+ "id": "z2-dry",
+ "who": "",
+ "lines": [
+  "Repent! The end is nigh!",
+  "Santa is just Satan, misspelled!",
+  "Halt! Mall's closed, sir!",
+  "I'm gonna need to see a receipt."
+ ],
+ "whos": [
+  "BIBLE THUMPER",
+  "BIBLE THUMPER",
+  "MALL COP",
+  "MALL COP"
+ ]
+},
+{
+ "id": "z2-diva",
+ "who": "",
+ "lines": [
+  "Do you know who I USED to be?",
+  "I was on a SITCOM!",
+  "Hey Santa... wanna unwrap something?",
+  "Big sleigh, big man... compensating?"
+ ],
+ "whos": [
+  "FORMER STAR",
+  "FORMER STAR",
+  "BOMBSHELL",
+  "BOMBSHELL"
+ ]
+},
+{
+ "id": "santa-replies-c",
+ "who": "SANTA",
+ "lines": [
+  "It's cold out, pal. Shrinkage.",
+  "Your mom. And she brought the milk.",
+  "Same way I fit in these pants. Prayer.",
+  "Because I only come once a year... Mindy!",
+  "Get in line, sweetheart. It's a long list.",
+  "Not with these hands. They've been in chimneys.",
+  "Lap's closed, sweetie. Liability.",
+  "Every house on Earth, honey. I've got stamina.",
+  "Sample THIS.",
+  "Rudolph and I are NOT speaking.",
+  "So will you.",
+  "Nuts. Roasted ones. Mind your business.",
+  "Signature required.",
+  "Mine's on fire. Yours has a wobbly wheel. Pass.",
+  "You're welcome. Very much.",
+  "And this is a shotgun, baby.",
+  "Nigh? It's HERE, pal.",
+  "And you're just dead, spelled right.",
+  "So is your casket.",
+  "Receipt's in the chamber.",
+  "Nope. And neither will anyone else.",
+  "Now you're in a horror movie, sweetheart.",
+  "Billion presents tonight, sweetheart. Take a number.",
+  "Eight reindeer, honey. Do the math."
+ ]
+}
 ];
