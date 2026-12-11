@@ -87,6 +87,8 @@ export class Sim {
 
   hp = TUNING.playerHp;
   loaded = TUNING.shellsLoadedMax;
+  /** Player 2: Santa's Little Helper. Shares Santa's hearts and gifts; joins when a second phone does. */
+  elf = { on: false, loaded: TUNING.elfCylinder, reloadT: 0, cd: 0, recoil: 0, muzzle: 0, shots: 0 };
   spare: number;
   gifts: number;
   present: boolean; // the final present (chapter 4)
@@ -314,6 +316,9 @@ export class Sim {
     this.syncHorizon();
     if (this.running && !this.transition) { this.time += dt; this.stats.time = this.time; }
     if (this.reloadT > 0) this.tickReload(dt);
+    const e = this.elf;
+    e.cd = Math.max(0, e.cd - dt); e.recoil = Math.max(0, e.recoil - dt * 6); e.muzzle = Math.max(0, e.muzzle - dt);
+    if (e.reloadT > 0 && (e.reloadT -= dt) <= 0) { e.loaded = TUNING.elfCylinder; this.sfx('reload', undefined, undefined, 0.7); }
     this.cooldown = Math.max(0, this.cooldown - dt);
     this.invuln = Math.max(0, this.invuln - dt);
     this.emptyCd = Math.max(0, this.emptyCd - dt);
@@ -353,6 +358,12 @@ export class Sim {
   }
 
   private handleInput(input: FrameInput) {
+    if (this.elf.on) {
+      const ex = input.ax2 ?? input.ax, ey = input.ay2 ?? input.ay;
+      if (input.reload2) this.elfReload();
+      if (input.gift2) this.fireGift(ex, ey);
+      else if (input.fire2) this.elfTrigger(ex, ey);
+    }
     if (input.reload) this.startReload();
     if (input.gift) this.fireGift(input.ax, input.ay);
     else if (input.fire) this.trigger(input.ax, input.ay);
@@ -450,12 +461,37 @@ export class Sim {
     this.fire(ax, ay);
   }
 
+  // ---- Santa's Little Helper (player 2)
+  elfReload() {
+    const e = this.elf;
+    if (e.reloadT > 0 || e.loaded >= TUNING.elfCylinder || this.dead) return;
+    e.reloadT = TUNING.elfReload;
+    this.sfx('reload', undefined, undefined, 0.3);
+  }
+
+  elfTrigger(ax: number, ay: number) {
+    const e = this.elf;
+    for (const tag of this.tags) if (tag.enabled && tag.rect && inRect(tag.rect, ax, ay)) { this.useTag(tag); return; }
+    if (e.cd > 0 || e.reloadT > 0) return;
+    if (e.loaded <= 0) { this.elfReload(); return; }
+    e.loaded--; e.cd = TUNING.elfCooldown; e.recoil = 1; e.muzzle = 0.06; e.shots++;
+    this.stats.shots++;
+    this.sfx('pistol');
+    // one heavy, accurate bullet
+    this.blast(ax, ay, 1, TUNING.spread * this.view.h, TUNING.elfDamage);
+    if (e.loaded === 0) this.elfReload();
+  }
+
   fire(ax: number, ay: number) {
     this.loaded--; this.cooldown = TUNING.shotCooldown; this.recoil = 1; this.muzzle = 0.06;
     this.stats.shots++;
     this.sfx('shot');
     this.emit({ t: 'shake', amt: 3 });
-    const R = TUNING.spread * this.view.h;
+    this.blast(ax, ay, TUNING.pellets, TUNING.spread * this.view.h, 1);
+  }
+
+  /** Pellets (or one bullet) at a screen point. `power` scales damage per hit; a power-3 bullet takes a head off. */
+  private blast(ax: number, ay: number, pellets: number, R: number, power: number) {
     const bodies: HitBody[] = [];
     for (const z of this.zombies) {
       if (z.state === 'dead' || z.state === 'pending') continue;
@@ -474,7 +510,7 @@ export class Sim {
     const pHit = new Set<Projectile>();
     let bossDmg = 0, any = false;
     const bossR = this.boss && this.boss.state !== 'dead' && this.boss.state !== 'enter' ? this.bossRects() : null;
-    for (let i = 0; i < TUNING.pellets; i++) {
+    for (let i = 0; i < pellets; i++) {
       const a = this.rnd() * Math.PI * 2, d = Math.sqrt(this.rnd()) * R * (i === 0 ? 0.15 : 1);
       const px = ax + Math.cos(a) * d, py = ay + Math.sin(a) * d;
       let nearest = Infinity, done = false;
@@ -484,10 +520,10 @@ export class Sim {
           if (!inRect(rr.body, px, py)) continue;
           const z = b.z;
           const h = zHits.get(z) ?? { dmg: 0, head: 0, armL: 0, armR: 0 };
-          if (!z.headless && inRect(rr.head, px, py)) { h.dmg += 2; h.head++; }
-          else if (!(z.armsLost & 1) && inRect(rr.armL, px, py)) { h.dmg += 1; h.armL++; }
-          else if (!(z.armsLost & 2) && inRect(rr.armR, px, py)) { h.dmg += 1; h.armR++; }
-          else h.dmg += 1;
+          if (!z.headless && inRect(rr.head, px, py)) { h.dmg += 2 * power; h.head++; }
+          else if (!(z.armsLost & 1) && inRect(rr.armL, px, py)) { h.dmg += power; h.armL += Math.min(2, power); }
+          else if (!(z.armsLost & 2) && inRect(rr.armR, px, py)) { h.dmg += power; h.armR += Math.min(2, power); }
+          else h.dmg += power;
           zHits.set(z, h);
           this.bleedAt(z.x, z.z, px, py);
         } else if (b.kind === 's') {
@@ -503,7 +539,7 @@ export class Sim {
       if (!done && bossR && inRect(bossR.body, px, py) && bossR.rz < nearest) {
         const wi = bossR.weaks.findIndex((w) => inRect(w, px, py));
         const weak = wi >= 0;
-        bossDmg += weak ? 2 : 1; any = true;
+        bossDmg += (weak ? 2 : 1) * power; any = true;
         const b = this.boss!;
         if (weak && isBrawler(b.kind)) this.brawlerWeakHit(b, bossR.weaks[wi]);
         else if (weak) this.sparkle(b.kind === 'rudolph' ? this.rudolphNose(b).x : b.x, bossR.weakY, b.z - 0.1, b.kind === 'jesus' ? '#b6ff6a' : '#ff2340');

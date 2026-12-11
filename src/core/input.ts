@@ -77,10 +77,23 @@ export class Input {
     }
     this.fireAt = null;
     for (const k of ['reload', 'interact', 'left', 'right']) this.pressed.delete(k);
+    if (this.elf.on) {
+      f.ax2 = this.elfFireAt?.x ?? this.elf.x; f.ay2 = this.elfFireAt?.y ?? this.elf.y;
+      f.fire2 = !!this.elfFireAt; f.reload2 = this.elfPressed.has('reload'); f.gift2 = this.elfPressed.has('gift');
+    }
+    this.elfFireAt = null; this.elfPressed.clear();
     return f;
   }
 
-  clear() { this.fireAt = null; this.pressed.clear(); }
+  clear() { this.fireAt = null; this.pressed.clear(); this.elfFireAt = null; this.elfPressed.clear(); }
+
+  /** Player 2 (Santa's Little Helper, the second phone): its own sight, trigger, reload and gift button. */
+  elf = { on: false, x: 0, y: 0 };
+  private elfFireAt: { x: number; y: number } | null = null;
+  private elfPressed = new Set<'reload' | 'gift'>();
+  elfAim(x: number, y: number) { this.elf.on = true; this.elf.x = x; this.elf.y = y; }
+  elfFire(x: number, y: number) { if (this.enabled) { this.elf.x = x; this.elf.y = y; this.elfFireAt = { x, y }; } }
+  elfPress(id: 'reload' | 'gift') { if (this.enabled) this.elfPressed.add(id); }
 
   /** Phone light gun: the sight follows the phone; a pull of its trigger fires where it pointed. */
   aimAt(x: number, y: number) { this.x = x; this.y = y; this.hasPointer = true; this.touchMode = false; }

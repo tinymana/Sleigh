@@ -18,8 +18,10 @@ interface ThemeDef {
 }
 
 /** Recorded SFX (public/assets/sfx/). A random take plays, slightly re-pitched; the synth version is the fallback. */
-const SAMPLES: Partial<Record<Name, { files: string[]; vol: number; pitch?: number }>> = {
+const SAMPLES: Partial<Record<Name, { files: string[]; vol: number; pitch?: number; rate?: number }>> = {
   shot: { files: ['shot-1', 'shot-2', 'shot-3'], vol: 0.95 },
+  // the elf's revolver: the shotgun takes, sped up into a sharper crack
+  pistol: { files: ['shot-1', 'shot-2', 'shot-3'], vol: 0.65, rate: 1.55 },
   reload: { files: ['reload-1', 'reload-2'], vol: 0.8 },
   empty: { files: ['empty'], vol: 0.7 },
   hit: { files: ['hit-1', 'hit-2'], vol: 0.7 },
@@ -192,7 +194,7 @@ export class Sfx {
       const buf = this.bufCache.get(`sfx:${pick}`);
       if (buf) {
         const src = this.ctx.createBufferSource(); src.buffer = buf;
-        const pr = smp.pitch ?? 0.06; src.playbackRate.value = 1 + (Math.random() * 2 - 1) * pr;
+        const pr = smp.pitch ?? 0.06; src.playbackRate.value = (smp.rate ?? 1) * (1 + (Math.random() * 2 - 1) * pr);
         const g = this.ctx.createGain(); g.gain.value = smp.vol;
         src.connect(g).connect(o); src.start(t);
         return;
@@ -200,6 +202,7 @@ export class Sfx {
     }
     switch (name) {
       case 'shot': this.burst(o, t, 0.4, 1.2, 'lowpass', 4200, 260, 0.7); this.tone(o, 'sine', 140, 38, t, 0.28, 1.0); this.burst(o, t, 0.06, 0.8, 'highpass', 3000); break;
+      case 'pistol': this.burst(o, t, 0.18, 1.0, 'lowpass', 6000, 500, 0.7); this.tone(o, 'sine', 220, 60, t, 0.14, 0.7); this.burst(o, t, 0.04, 0.8, 'highpass', 4000); break;
       case 'reload': this.burst(o, t, 0.04, 0.5, 'bandpass', 2400, 2400, 4); this.burst(o, t + 0.12, 0.05, 0.6, 'bandpass', 1500, 1500, 4); this.burst(o, t + 0.22, 0.09, 0.6, 'bandpass', 900, 600, 2); break;
       case 'empty': this.burst(o, t, 0.03, 0.5, 'highpass', 3500); break;
       case 'hit': this.burst(o, t, 0.1, 0.7, 'bandpass', 900, 400, 2); this.tone(o, 'triangle', 320, 90, t, 0.1, 0.4); break;

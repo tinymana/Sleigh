@@ -15,10 +15,12 @@ const FP = {
   shotgun: { file: 'fp-shotgun.webp', muzzle: [152, 18], grip: [599, 380] },
   cannon: { file: 'fp-cannon.webp', muzzle: [130, 72], grip: [601, 400] },
   flash: { file: 'fp-flash.webp', core: [601, 277] },
+  // the elf's Naughty revolver (player 2), mirrored so it comes up from the lower-left corner
+  revolver: { file: 'fp-revolver.webp', muzzle: [803, 62], grip: [420, 420] },
 } as const;
 /** Painted HUD icons (ink drawings stand in until they load). */
-export const UI = { heart: 'ui/heart.webp', heartEmpty: 'ui/heart-empty.webp', shell: 'ui/shell.webp', shellSpent: 'ui/shell-spent.webp', gift: 'ui/gift.webp', pause: 'ui/pause.webp', reticle: 'ui/reticle.webp' };
-export const FP_FILES = [FP.shotgun.file, FP.cannon.file, FP.flash.file, ...Object.values(UI)];
+export const UI = { bullet: 'ui/bullet.webp', casing: 'ui/casing.webp', heart: 'ui/heart.webp', heartEmpty: 'ui/heart-empty.webp', shell: 'ui/shell.webp', shellSpent: 'ui/shell-spent.webp', gift: 'ui/gift.webp', pause: 'ui/pause.webp', reticle: 'ui/reticle.webp' };
+export const FP_FILES = [FP.shotgun.file, FP.cannon.file, FP.flash.file, FP.revolver.file, ...Object.values(UI)];
 
 type G = CanvasRenderingContext2D;
 const FONT = '"Bangers", Impact, "Arial Black", sans-serif';
@@ -129,6 +131,31 @@ export class Hud {
     }
   }
 
+  /** Player 2's revolver in the lower-left corner: tracks the elf's sight a little, kicks, and dips to reload. */
+  private elfWeapon(g: G, sim: Sim, input: Input, w: number, h: number) {
+    const img = this.art(FP.revolver.file), flash = this.art(FP.flash.file);
+    if (!img) return;
+    const def = FP.revolver, e = sim.elf;
+    const sc = Math.min(h * 0.4 / img.height, w * 0.4 / img.width);
+    const over = 30 * sc;
+    const tx = Math.max(-over * 0.5, Math.min(over * 0.8, (input.elf.x - w * 0.38) * 0.05));
+    const ty = Math.max(0, Math.min(over * 0.6, (input.elf.y - h * 0.45) * 0.05));
+    const gx = -over + def.grip[0] * sc + tx, gy = h + over - (img.height - def.grip[1]) * sc + ty;
+    let back = e.recoil * 40 * sc, drop = 0, rot = -e.recoil * 0.12;
+    if (e.reloadT > 0) { const k = 1 - e.reloadT / TUNING.elfReload; drop += Math.sin(k * Math.PI) * 140 * sc; rot += Math.sin(k * Math.PI) * 0.35; }
+    g.save();
+    g.translate(gx - back * 0.6, gy + drop + back * 0.4);
+    g.rotate(rot);
+    g.translate(-def.grip[0] * sc, -def.grip[1] * sc);
+    g.drawImage(img as CanvasImageSource, 0, 0, img.width * sc, img.height * sc);
+    if (flash && e.muzzle > 0) {
+      const f = 0.35 + Math.random() * 0.1;
+      g.translate(def.muzzle[0] * sc, def.muzzle[1] * sc);
+      g.drawImage(flash as CanvasImageSource, -FP.flash.core[0] * sc * f, -FP.flash.core[1] * sc * f, flash.width * sc * f, flash.height * sc * f);
+    }
+    g.restore();
+  }
+
   /** Santa's painted hands: the held weapon tracks the aim a little, kicks, dips to reload, and swaps. */
   private paintedWeapons(g: G, sim: Sim, input: Input, w: number, h: number, t: number): boolean {
     const gun = this.art(FP.shotgun.file), can = this.art(FP.cannon.file), flash = this.art(FP.flash.file);
@@ -171,6 +198,7 @@ export class Hud {
   }
 
   private weapons(g: G, sim: Sim, input: Input, w: number, h: number, s: number, t: number) {
+    if (sim.elf.on) this.elfWeapon(g, sim, input, w, h);
     if (this.paintedWeapons(g, sim, input, w, h, t)) return;
     const gift = input.weapon === 'gift';
     const aimX = input.x, aimY = input.y;
@@ -250,6 +278,15 @@ export class Hud {
     // gifts
     if (!icon(UI.gift, x0 + 12 * s, y0 + 84 * s, 28 * s)) { g.save(); g.translate(x0 + 12 * s, y0 + 84 * s); I.gift(g, 40 * s, 0, 0); g.restore(); }
     label(g, `x${sim.gifts}${sim.present ? ' +1' : ''}`, x0 + 30 * s, y0 + 92 * s, 20 * s, C.gold);
+    // Santa's Little Helper: six rounds, in the elf's colour
+    if (sim.elf.on) {
+      const ey = y0 + 118 * s;
+      label(g, 'ELF', x0, ey + 6 * s, 16 * s, '#2fd4d0');
+      for (let i = 0; i < TUNING.elfCylinder; i++) if (!icon(i < sim.elf.loaded ? UI.bullet : UI.casing, x0 + 42 * s + i * 13 * s, ey, 22 * s)) {
+        g.fillStyle = i < sim.elf.loaded ? C.gold : '#555'; g.fillRect(x0 + 36 * s + i * 13 * s, ey - 9 * s, 8 * s, 18 * s);
+      }
+      if (sim.elf.reloadT > 0) label(g, 'RELOADING', x0 + 124 * s, ey + 6 * s, 14 * s, '#2fd4d0');
+    }
     // chimneys + timer (right)
     const st = sim.stats;
     labelR(g, `${sim.chapter.title}`, w - 72, y0 + 16 * s, 16 * s, C.cyan);
@@ -370,6 +407,17 @@ export class Hud {
 
   private reticle(g: G, sim: Sim, input: Input, s: number, t: number) {
     if (!sim.running) return;
+    if (sim.elf.on && input.elf.on) {
+      const ex = input.elf.x, ey = input.elf.y, er = TUNING.spread * sim.view.h * 0.45;
+      g.lineWidth = 5 * s; g.strokeStyle = C.ink; g.beginPath(); g.arc(ex, ey, er, 0, Math.PI * 2); g.stroke();
+      g.lineWidth = 2.5 * s; g.strokeStyle = '#2fd4d0'; g.stroke();
+      for (const a of [0, 1, 2, 3]) {
+        const ang = a * Math.PI / 2 - t * 0.8;
+        g.lineWidth = 3 * s; g.strokeStyle = '#2fd4d0';
+        g.beginPath(); g.moveTo(ex + Math.cos(ang) * (er + 3 * s), ey + Math.sin(ang) * (er + 3 * s)); g.lineTo(ex + Math.cos(ang) * (er + 11 * s), ey + Math.sin(ang) * (er + 11 * s)); g.stroke();
+      }
+      tag(g, 'ELF', ex, ey + er + 16 * s, 11 * s, '#2fd4d0', C.ink);
+    }
     const show = input.hasPointer && !input.touchMode;
     const flashT = sim.view ? 0 : 0;
     void flashT;

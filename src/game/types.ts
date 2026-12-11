@@ -9,12 +9,14 @@ export interface FrameInput {
   interact: boolean;
   left: boolean; // boss-arena side-steps (pressed this frame)
   right: boolean;
+  /** Player 2, Santa's Little Helper (an elf with a revolver): fire/reload/gift this frame, at ax2/ay2. */
+  fire2?: boolean; reload2?: boolean; gift2?: boolean; ax2?: number; ay2?: number;
 }
 
 export const NO_INPUT: FrameInput = { ax: 0, ay: 0, fire: false, gift: false, reload: false, interact: false, left: false, right: false };
 
 export type SfxName =
-  | 'shot' | 'reload' | 'empty' | 'hit' | 'splat' | 'groan' | 'alert' | 'chime' | 'door' | 'glass'
+  | 'shot' | 'pistol' | 'reload' | 'empty' | 'hit' | 'splat' | 'groan' | 'alert' | 'chime' | 'door' | 'glass'
   | 'switch' | 'bell' | 'bellCreak' | 'hands' | 'roar' | 'halo' | 'hurt' | 'death' | 'jingle'
   | 'deny' | 'climb' | 'pickup' | 'treeLit' | 'bossHit' | 'whoosh' | 'step' | 'bleep' | 'cannon'
   | 'giftBoom' | 'splash' | 'yass' | 'bite' | 'snort' | 'charge' | 'crash' | 'ornament' | 'scream';

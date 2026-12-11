@@ -94,6 +94,8 @@ export const TUNING = {
   finaleSpare: 60,
   bossHp: 130,
   rudolphHp: 90,
+  /** Santa's Little Helper (player 2): a six-shot revolver, one heavy bullet per pull, spare ammo never runs out. */
+  elfCylinder: 6, elfReload: 1.1, elfCooldown: 0.2, elfDamage: 3,
   chadHp: 110,
   gangreneHp: 120,
   mallsantaHp: 130,

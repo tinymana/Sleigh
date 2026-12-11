@@ -212,6 +212,34 @@ describe('Chapter 1: The Boulevard', () => {
   });
 });
 
+describe("Two players: Santa's Little Helper", () => {
+  it('the elf only shoots once a second phone has joined', () => {
+    const s = new Sim(1, { seed: 3 }); s.begin(); tick(s, 3.5);
+    const z = s.zombies.find((q) => q.state === 'walk' || q.state === 'emerge')!;
+    const r = s.zombieRects(z)!;
+    s.update(1 / 60, { ...NO_INPUT, fire2: true, ax2: r.head.x + r.head.w / 2, ay2: r.head.y + r.head.h / 2 });
+    expect(s.elf.loaded).toBe(TUNING.elfCylinder);
+  });
+
+  it('one revolver headshot drops a zombie; six shots empty the cylinder and it reloads itself', () => {
+    const s = new Sim(1, { seed: 3 }); s.begin(); tick(s, 3.5);
+    s.elf.on = true;
+    const kills = s.stats.kills;
+    const z = s.zombies.find((q) => (q.state === 'walk' || q.state === 'emerge') && s.zombieRects(q))!;
+    z.speed = 0;
+    const r = s.zombieRects(z)!;
+    s.update(1 / 60, { ...NO_INPUT, fire2: true, ax2: r.head.x + r.head.w / 2, ay2: r.head.y + r.head.h / 2 });
+    expect(z.state).toBe('dead');
+    expect(s.stats.kills).toBe(kills + 1);
+    for (let i = 0; i < 8; i++) { s.elf.cd = 0; s.update(1 / 60, { ...NO_INPUT, fire2: true, ax2: 5, ay2: 5 }); }
+    expect(s.elf.loaded).toBe(0);
+    expect(s.elf.reloadT).toBeGreaterThan(0);
+    tick(s, TUNING.elfReload + 0.1);
+    expect(s.elf.loaded).toBe(TUNING.elfCylinder);
+    expect(s.loaded).toBe(TUNING.shellsLoadedMax); // Santa's shells untouched
+  });
+});
+
 describe('Chapter 2: Swole Night', () => {
   it('a bot clears the gym, the rooftop pool and beats Chad on many seeds', () => {
     for (let seed = 1; seed <= 10; seed++) {

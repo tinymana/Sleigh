@@ -32,12 +32,17 @@ export class App {
   sprites = new Sprites((f) => this.assets.get(f));
   /** House of the Dead mode: a phone is Santa's shotgun, the game is on the TV. */
   phone = new PhoneGun({
-    fire: (x, y) => {
-      if (this.mode === 'play' && !this.paused && !this.bossCard && this.input.enabled) this.input.gunFire(x, y);
+    fire: (x, y, slot) => {
+      if (this.mode === 'play' && !this.paused && !this.bossCard && this.input.enabled) { if (slot) this.input.elfFire(x, y); else this.input.gunFire(x, y); }
       else this.phoneStart();
     },
-    reload: () => { if (this.mode === 'play') this.input.press('reload'); },
-    button: (id) => { if (this.mode === 'play' && !this.paused) this.input.press(id); },
+    reload: (slot) => { if (this.mode === 'play') { if (slot) this.input.elfPress('reload'); else this.input.press('reload'); } },
+    // the elf's phone: GIFT lobs a present at its sight (shared presents); the dodge buttons are Santa's
+    button: (id, slot) => {
+      if (this.mode !== 'play' || this.paused) return;
+      if (!slot) this.input.press(id);
+      else if (id === 'gift' || id === 'reload') this.input.elfPress(id);
+    },
     start: () => this.phoneStart(),
     change: () => this.refreshGunPanel(),
   });
@@ -278,6 +283,7 @@ export class App {
             <p><b>1.</b> Scan the code with your phone's camera.<br><small id="lgurl"></small></p>
             <p><b>2.</b> Tap <b>LOAD UP</b>, point the top of the phone at the middle of this screen, tap <b>CENTER</b>.</p>
             <p><b>3.</b> Pull the candy-cane trigger. Flick the phone down to reload.</p>
+            <p><b>2 PLAYERS:</b> a second phone scans the same code and joins as <b>Santa's Little Helper</b>, an elf with a six-shot revolver. You share Santa's hearts and presents.</p>
             <p class="lg-status" id="lgstatus">Starting up…</p>
           </div>
         </div>
@@ -305,7 +311,7 @@ export class App {
     if (url && this.phone.room) url.innerHTML = `or open the link and type <b class="lg-code">${this.phone.room}</b>`;
     st.classList.toggle('ok', this.phone.connected);
     st.textContent = !this.phone.on ? 'Could not load the light gun kit. Check the connection.'
-      : this.phone.connected ? "Santa's shotgun is connected! Press START on the phone."
+      : this.phone.connected ? (this.phone.elfConnected ? "Santa and his Little Helper are connected! Press START." : "Santa's shotgun is connected! A second phone can join as the elf. Press START.")
       : this.phone.status === 'offline' ? 'Reconnecting… (needs internet)'
       : this.phone.status === 'live' ? `Waiting for a phone… code ${this.phone.room}` : 'Connecting…';
   }
@@ -322,11 +328,15 @@ export class App {
   private syncPhone(dt: number) {
     if (!this.phone.on) return;
     const aim = this.phone.tick(dt);
-    if (aim) this.input.aimAt(aim.x, aim.y);
+    if (aim.santa) this.input.aimAt(aim.santa.x, aim.santa.y);
+    if (aim.elf) this.input.elfAim(aim.elf.x, aim.elf.y);
+    this.input.elf.on = this.phone.elfConnected;
     const sim = this.sim;
+    if (sim) sim.elf.on = this.phone.elfConnected;
     if (this.mode === 'play' && sim && !this.paused) {
       this.phone.phase('play');
       this.phone.hud({ hp: sim.hp, max: TUNING.playerHp, loaded: sim.loaded, cap: TUNING.shellsLoadedMax, spare: sim.spare, gifts: sim.gifts, weapon: this.input.weapon }, dt);
+      this.phone.hud({ hp: sim.hp, max: TUNING.playerHp, loaded: sim.elf.loaded, cap: TUNING.elfCylinder, spare: 99, gifts: sim.gifts, weapon: 'revolver' }, dt, 1);
     } else if (this.mode === 'down') this.phone.phase('results', 'SANTA DOWN!');
     else if (this.mode === 'results') this.phone.phase('results', 'CHAPTER CLEAR!');
     else if (this.mode === 'card') this.phone.phase('title', `CHAPTER ${CHAPTERS[this.chapter].num}: ${CHAPTERS[this.chapter].title}`);
