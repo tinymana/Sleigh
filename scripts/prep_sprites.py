@@ -64,6 +64,7 @@ CHARS = {
     'mallcop': ('mall_cop', 800, False),
     'king': ('king_of_the_boulevard', 800, False),
     'bombshell': ('boulevard_bombshell', 800, False),
+    'reindeermom': ('lightup_reindeer_mom', 800, False),
     'jesus': ('jesus', 1280, False),
     'rudolph': ('rudolph', 1280, False),
     'mallsanta': ('mall_santa', 1280, False),
