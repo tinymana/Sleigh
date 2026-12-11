@@ -1,12 +1,12 @@
 // App shell: canvas, game loop, screens, DOM menus, events -> audio/HUD.
 import { Sim } from './game/sim';
 import type { ChapterStats, GameEvent } from './game/types';
-import { CHAPTERS } from './game/chapters';
+import { CHAPTERS, chapterLooks } from './game/chapters';
 import { Assets } from './core/assets';
 import { Sfx, Theme } from './core/audio';
 import { Input } from './core/input';
 import { loadSettings, saveSettings, Settings, recordBest, loadBest, fmtTime } from './core/settings';
-import { LOADERS, TITLE_FILE, BOSS_CARDS, spriteFiles, SpriteChar, TUNING } from './config';
+import { LOADERS, TITLE_FILE, BOSS_CARDS, spriteFiles, SpriteChar, SurvivorChar, SURVIVOR_ART, zcharFor, TUNING } from './config';
 import { Sprites } from './render/sprites';
 import { PhoneGun } from './core/phonegun';
 import { View3D } from './render/view';
@@ -369,9 +369,10 @@ export class App {
     const art = LOADERS[chapter === 1 ? 'ch1' : 'ch4'];
     const theme: Theme = chapter === 1 ? 'ch1' : 'ch4';
     const boss: Theme = chapter === 1 ? 'boss1' : 'boss4';
-    const cast: SpriteChar[] = chapter === 4
-      ? ['church', 'churchman', 'sweater', 'santa', 'queen', 'jesus', 'anita']
-      : ['queen', 'gym', 'leather', 'santa', 'clubkid', 'teen', 'pumpkin', 'sweater', 'scio', 'mormon', 'influencer', 'rocker', 'rapper', 'producer', 'alt', 'furry', 'valet', 'wrapper', 'lifeguard', 'bouncer', 'baller', 'swimmer', 'swimmer2', 'partygoer', 'biker', 'laborer', 'shopkeeper', 'redjacket', 'bluevest', 'lowrider', 'rudolph', 'holly', 'mary'];
+    // every zombie the chapter can roll, plus its boss and survivors
+    const ch = CHAPTERS[chapter];
+    const survivors = ch.shots.flatMap((s) => s.survivors.map((sv) => SURVIVOR_ART[sv.id])).filter((c): c is SurvivorChar => !!c);
+    const cast: SpriteChar[] = [...new Set<SpriteChar>([...chapterLooks(ch).map(zcharFor), ch.boss, ...survivors])];
     // the painted loader comes first so it's on screen right away; everything else queues behind it
     const artP = this.assets.load(art.file);
     const after = (f: string) => artP.then(() => this.assets.load(f));

@@ -44,6 +44,9 @@ export interface ShotDef {
   survivors: SurvivorDef[];
   barks: BarkDef[];
   plate?: PlateDef;
+  /** Weighted zombie cast (repeat a look to make it commoner). When set, each scripted spawn
+   *  picks its look from here at random, so no two runs look alike; survivor attackers keep theirs. */
+  cast?: number[];
 }
 
 export type BossKind = 'rudolph' | 'jesus';
@@ -67,8 +70,16 @@ export interface ChapterDef {
 
 // ---------------------------------------------------------------- chapter 1
 
+// ---------------------------------------------------------------- casts
+// Looks are listed at SpawnDef. Drag queens (1) are weighted up everywhere: they're the heart of the town.
+export const CAST_BLVD = [1, 1, 1, 1, 3, 3, 0, 2, 5, 7, 10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 23, 24, 27, 28, 29, 30, 31, 32, 33];
+export const CAST_POOL = [1, 1, 1, 0, 3, 5, 7, 10, 14, 14, 15, 19, 22, 22, 25, 25, 26, 26, 27];
+export const CAST_HILL = [4, 4, 4, 6, 6, 6, 11, 11, 1, 1, 3, 10, 12, 13];
+/** Extra zombies in the Rudolph fight: the parking lot draws from the whole town (no swimmers). */
+export const CAST_LOT = [1, 1, 1, 0, 2, 3, 3, 7, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 20, 21, 23, 24, 27, 28, 28, 29, 30, 31, 32, 33];
+
 const crash: ShotDef = {
-  id: 'c1-crash', kind: 'blvd', enter: 'cut',
+  id: 'c1-crash', kind: 'blvd', enter: 'cut', cast: CAST_BLVD,
   // Painted boulevard. Positions below are read off the painting (see plate): the manhole is at (-2, 13.3),
   // the Glitter Box and Santa's Lap Lounge doors at x = -13.6 / +13.2, z = 19.5.
   plate: { bg: 'blvd-plate.webp', fg: 'blvd-fg.webp', vp: [836, 562], size: PLATE, zRef: 1.2, match: 12 },
@@ -146,7 +157,7 @@ export const ROOFTOPS: ShotDef = {
 };
 
 const pool: ShotDef = {
-  id: 'c1-pool', kind: 'pool', enter: 'splash',
+  id: 'c1-pool', kind: 'pool', enter: 'splash', cast: CAST_POOL,
   // Painted pool: water spans x -4.6..4.0 from z 6.6 out; the cabana chimney top is at (17.1, 10, 28.5).
   plate: { bg: 'pool-plate.webp', fg: 'pool-fg.webp', vp: [836, 505], size: PLATE, zRef: 2.5, match: 10 },
   keys: [{ t: 0, x: 0, z: 0 }, { t: 1.6, x: 0, z: 2.5 }, { t: 4.6, x: 0.6, z: 9, yaw: 0.08 }],
@@ -194,7 +205,7 @@ export const CHAPTER1: ChapterDef = {
 // ---------------------------------------------------------------- chapter 4
 
 const hill: ShotDef = {
-  id: 'c4-hill', kind: 'hill', enter: 'cut',
+  id: 'c4-hill', kind: 'hill', enter: 'cut', cast: CAST_HILL,
   // Painted graveyard hill. The ground climbs toward the church, so the rectory chimney is placed by its
   // screen position at `match` distance: (14.2, 7.5, 26).
   plate: { bg: 'hill-plate.webp', fg: 'hill-fg.webp', vp: [802, 438], size: PLATE, zRef: 4, match: 22 },
@@ -283,3 +294,14 @@ export const BARKS = {
   bitten: ['Nooo! My lace front!', "Ugh. I'm turning. And not in a fun way."],
   empty: ["I'm out. Like everybody else in this town."],
 };
+
+
+/** Every zombie look a chapter can put on screen (scripted spawns, casts, attackers, boss-fight extras). */
+export function chapterLooks(ch: ChapterDef): number[] {
+  const looks = new Set<number>(ch.boss === 'rudolph' ? CAST_LOT : CAST_HILL);
+  for (const s of ch.shots) {
+    for (const l of s.cast ?? s.spawns.map((sp) => sp.look ?? 0)) looks.add(l);
+    for (const sv of s.survivors) looks.add(sv.attacker.look);
+  }
+  return [...looks];
+}

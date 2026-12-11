@@ -2,9 +2,7 @@
 // renderer/audio read state and drain `events`. A retry is a fresh Sim.
 import { TUNING, SPRITES, zcharFor, NBox, SURVIVOR_ART } from '../config';
 
-/** Zombie looks that can join the Rudolph fight in the parking lot. */
-const RUDOLPH_ADDS = [0, 1, 1, 2, 3, 7, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 27, 28, 29, 30, 31, 32, 33];
-import { CHAPTERS, ChapterDef, ShotDef, CamKey, CHURCH, LOT, BARKS, BossKind } from './chapters';
+import { CHAPTERS, ChapterDef, ShotDef, CamKey, CHURCH, LOT, BARKS, BossKind, CAST_LOT, CAST_HILL } from './chapters';
 import { makeView, View, Cam, billboardRect, project, inRect, toCam, SRect } from './proj';
 import type {
   FrameInput, GameEvent, SfxName, Zombie, Particle, Debris, Decal, LensSplat, Tag, Emerge,
@@ -170,6 +168,14 @@ export class Sim {
     if (text.includes('{beep}')) this.sfx('bleep');
   }
   private pick<T>(a: T[]): T { return a[Math.floor(this.rnd() * a.length)]; }
+  private lastLooks: number[] = [];
+  /** A random look from a weighted cast, avoiding the last few picks so a wave reads as a crowd. */
+  private castLook(cast: number[]): number {
+    let l = this.pick(cast);
+    for (let tries = 0; tries < 6 && this.lastLooks.includes(l); tries++) l = this.pick(cast);
+    this.lastLooks = [...this.lastLooks.slice(-2), l];
+    return l;
+  }
   private panel(text: string, color: string) { if (this.panelCd > 0) return; this.panelCd = 0.9; this.emit({ t: 'panel', text, color }); }
   get running() { return this.phase !== 'intro' && this.phase !== 'done' && !this.dead; }
   get inCombat() { return this.phase === 'boss' || (this.holding && this.activeHorde() > 0); }
@@ -254,7 +260,7 @@ export class Sim {
     if (kind === 'jesus') {
       this.boss = { ...base, z: CHURCH.doorZ, hp: TUNING.bossHp, maxHp: TUNING.bossHp, next: 'bell' };
       CHURCH.spawns.forEach((s, i) => {
-        const z = this.makeZombie(s.x, s.z, 'rise', 0, [4, 6, 11, 3][i % 4]);
+        const z = this.makeZombie(s.x, s.z, 'rise', 0, this.castLook(CAST_HILL));
         z.enc = s.enc; z.state = 'pending'; z.t = -(2.6 + i * 0.7);
         this.zombies.push(z);
       });
@@ -320,7 +326,7 @@ export class Sim {
       const key = `z${i}`;
       if (this.spawned.has(key) || sp.at > this.elapsed) return;
       this.spawned.add(key);
-      const z = this.spawn(sp.x, sp.z, sp.emerge, sp.ex ?? 0, sp.look ?? 0, sp.group);
+      const z = this.spawn(sp.x, sp.z, sp.emerge, sp.ex ?? 0, s.cast ? this.castLook(s.cast) : sp.look ?? 0, sp.group);
       if (sp.spd) z.speed *= sp.spd;
       if (sp.group) { const a = this.groupIds.get(sp.group) ?? []; a.push(z.id); this.groupIds.set(sp.group, a); }
     });
@@ -932,7 +938,7 @@ export class Sim {
           b.next = pat === 'charge' ? 'throw' : 'charge';
           if (pat === 'charge') { b.state = 'chargeWarn'; b.lane = this.lane; this.sfx('snort', b.x, b.z); }
           else b.state = 'throw';
-          if (b.cycles % (fast ? 2 : 3) === 0) for (const s of fast ? [-1, 1, 0] : [-1, 1]) this.spawn(s * 6, 10 + this.rnd() * 3, 'walk', 0, RUDOLPH_ADDS[Math.floor(this.rnd() * RUDOLPH_ADDS.length)]);
+          if (b.cycles % (fast ? 2 : 3) === 0) for (const s of fast ? [-1, 1, 0] : [-1, 1]) this.spawn(s * 6, 10 + this.rnd() * 3, 'walk', 0, this.castLook(CAST_LOT));
         }
         break;
       }

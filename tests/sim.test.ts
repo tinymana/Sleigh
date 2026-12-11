@@ -32,7 +32,13 @@ function bot(s: Sim, until: () => boolean, max = 400) {
       let aim: { x: number; y: number } | null = null;
       const live = s.zombies.filter((z) => z.state === 'walk' || z.state === 'attack' || z.state === 'emerge')
         .map((z) => ({ z, r: s.zombieRects(z) })).filter((q) => q.r).sort((a, c) => a.r!.rz - c.r!.rz);
-      if (live.length) { const r = live[0].r!; aim = { x: r.head.x + r.head.w / 2, y: r.head.y + r.head.h / 2 }; }
+      // like a careful player, never take a shot that would go through a survivor
+      const people = s.survivors.map((v) => s.survivorRect(v)).filter((r): r is NonNullable<typeof r> => !!r);
+      const clear = (x: number, y: number) => !people.some((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+      const pt = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+      const grid = (r: { x: number; y: number; w: number; h: number }) => [0.5, 0.2, 0.8].flatMap((fx) => [0.5, 0.2, 0.8].map((fy) => ({ x: r.x + r.w * fx, y: r.y + r.h * fy })));
+      const target = live.map((q) => [pt(q.r!.head), ...grid(q.r!.head), ...grid(q.r!.armL), ...grid(q.r!.armR), ...grid(q.r!.body)]).flat().find((p) => clear(p.x, p.y));
+      if (target) aim = target;
       else if (s.projectiles.length) {
         const p = s.projectiles[0];
         const r = billboardRect(s.view, s.cam, p.x, p.z, 0.9, 0.9, p.y - 0.45);
@@ -74,6 +80,15 @@ describe('Chapter 1: The Boulevard', () => {
     expect(s.stats.chimneys).toBe(s.stats.chimneysTotal);
     expect(s.stats.saved).toBe(s.stats.survivorsTotal);
     expect(s.events.some((e) => e.t === 'bossIntro' && e.name === 'RUDOLPH')).toBe(true);
+  });
+
+  it('random casts: the bot finishes Chapter 1 on many different seeds', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = new Sim(1, { seed });
+      s.begin();
+      expect(bot(s, () => s.phase === 'done', 500), `seed ${seed}`).toBe(true);
+      expect(s.stats.saved, `seed ${seed} saves`).toBe(s.stats.survivorsTotal);
+    }
   });
 
   it('a gift that kills a zombie earns the Timmy line, once', () => {
@@ -189,6 +204,15 @@ describe('Chapter 4: Midnight Massacre', () => {
     expect(ok).toBe(true);
     expect(s.treeLit).toBe(true);
     expect(s.events.some((e) => e.t === 'finaleDone')).toBe(true);
+  });
+
+  it('random casts: the bot finishes Chapter 4 on many different seeds', () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      const s = new Sim(4, { seed });
+      s.begin();
+      expect(bot(s, () => s.phase === 'done', 500), `seed ${seed}`).toBe(true);
+      expect(s.stats.saved, `seed ${seed} saves`).toBe(s.stats.survivorsTotal);
+    }
   });
 
   it('the church tree refuses the present while the boss lives', () => {
