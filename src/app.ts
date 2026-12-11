@@ -73,7 +73,7 @@ export class App {
     root.appendChild(this.canvas);
     this.ui = document.createElement('div');
     this.ui.id = 'ui';
-    this.ui.classList.toggle('skin-red', this.settings.skin !== 'purple');
+    this.applySkin();
     root.appendChild(this.ui);
     this.g = this.canvas.getContext('2d')!;
     this.input = new Input(this.canvas);
@@ -375,15 +375,19 @@ export class App {
   private clearMenu() { this.ui.innerHTML = ''; }
 
   showOptions(back: () => void) {
+    /** Painted slider: track, candy-cane fill clipped to the value, ornament knob (the real range input sits on top). */
+    const slider = (k: string, v: number) =>
+      `<span class="slider" style="--p:${v / 100}"><span class="trk"></span><span class="fill"></span><input type="range" min="0" max="100" value="${v}" data-k="${k}"></span>`;
     const s = this.settings;
     this.menu(`
       <div class="menu panel">
         <h2>OPTIONS</h2>
-        <label>VOLUME <input type="range" min="0" max="100" value="${Math.round(s.volume * 100)}" data-k="volume"></label>
-        <label>MUSIC <input type="range" min="0" max="100" value="${Math.round(s.music * 100)}" data-k="music"></label>
-        <label>SCREEN SHAKE <input type="range" min="0" max="100" value="${Math.round(s.shake * 100)}" data-k="shake"></label>
+        <label>VOLUME ${slider('volume', Math.round(s.volume * 100))}</label>
+        <label>MUSIC ${slider('music', Math.round(s.music * 100))}</label>
+        <label>SCREEN SHAKE ${slider('shake', Math.round(s.shake * 100))}</label>
         <label class="check"><input type="checkbox" data-k="reducedGore" ${s.reducedGore ? 'checked' : ''}> REDUCED GORE <small>(visuals only: confetti instead of blood)</small></label>
-        <label>MENU STYLE <select data-k="skin"><option value="red"${s.skin !== 'purple' ? ' selected' : ''}>CANDY CANE RED</option><option value="purple"${s.skin === 'purple' ? ' selected' : ''}>MIDNIGHT PURPLE</option></select></label>
+        <label>MENU STYLE <select data-k="skin"><option value="red"${s.skin !== 'purple' && s.skin !== 'green' ? ' selected' : ''}>CANDY CANE RED</option><option value="green"${s.skin === 'green' ? ' selected' : ''}>MISTLETOE GREEN</option><option value="purple"${s.skin === 'purple' ? ' selected' : ''}>MIDNIGHT PURPLE</option></select></label>
+        <hr>
         <p class="hint">CONTROLS: aim with the mouse, click to shoot. Right-click, Q or the wheel swaps between shotgun and gift cannon. R or Space reloads. A/D side-steps in boss fights. E delivers. Esc pauses.<br>TOUCH: tap to shoot, GIFT toggles the cannon, RELOAD button, arrows to dodge.</p>
         <button data-a="back" autofocus>BACK</button>
       </div>`, { back });
@@ -391,8 +395,8 @@ export class App {
       el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
         const k = el.dataset.k as keyof Settings;
         if (k === 'reducedGore') s.reducedGore = el.checked;
-        else if (k === 'skin') { s.skin = el.value === 'purple' ? 'purple' : 'red'; this.applySkin(); }
-        else (s as any)[k] = Number(el.value) / 100;
+        else if (k === 'skin') { s.skin = el.value === 'purple' || el.value === 'green' ? el.value : 'red'; this.applySkin(); }
+        else { (s as any)[k] = Number(el.value) / 100; el.parentElement?.style.setProperty('--p', String(Number(el.value) / 100)); }
         this.sfx.setVolume(s.volume); this.sfx.setMusicVolume(s.music);
         if (this.sim) this.sim.reducedGore = s.reducedGore;
         saveSettings(s);
@@ -401,7 +405,11 @@ export class App {
   }
 
   /** Purple or red menu art (a class on the UI layer swaps the 9-slice images). */
-  applySkin() { this.ui.classList.toggle('skin-red', this.settings.skin !== 'purple'); }
+  applySkin() {
+    const k = this.settings.skin ?? 'red';
+    this.ui.classList.toggle('skin-red', k === 'red');
+    this.ui.classList.toggle('skin-green', k === 'green');
+  }
 
   showCredits() {
     if (this.sfx.ready) this.music('songSantaDown');
@@ -409,7 +417,9 @@ export class App {
       <div class="menu panel">
         <h2>CREDITS</h2>
         <p><b>SLEIGH: WEST HOLLYWEIRD</b><br>A Tiny Mana Studios production.</p>
+        <hr>
         <p>Design, code, art and generated score built with Claude.<br>Fonts: Bangers and Comic Neue (SIL Open Font License).</p>
+        <hr>
         <p>All characters, venues and signage are fictional. No real drag performers, clubs or Santas were harmed.</p>
         <button data-a="back" autofocus>BACK</button>
       </div>`, { back: () => this.showTitle() });

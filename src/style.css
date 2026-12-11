@@ -148,7 +148,95 @@ button:focus-visible::before { content: ''; }
 #ui.skin-red button:active { border-image-source: url('./art/btn-red-pressed.webp'); filter: none; }
 #ui.skin-red .panel { border-image-source: url('./art/panel-red.webp'); }
 #ui.skin-red .panel h2 { color: #ffe9a8; }
+/* Mistletoe Green skin. Its hover art already glows lime, so only a soft gold halo is added. */
+#ui.skin-green button { border-image-source: url('./art/btn-green.webp'); }
+#ui.skin-green button:hover, #ui.skin-green button:focus-visible {
+  border-image-source: url('./art/btn-green-hover.webp');
+  filter: drop-shadow(0 0 6px rgba(255, 220, 90, 0.8)) drop-shadow(0 0 14px rgba(150, 255, 90, 0.45));
+}
+#ui.skin-green button:active { border-image-source: url('./art/btn-green-pressed.webp'); filter: none; }
+#ui.skin-green .panel { border-image-source: url('./art/panel-green.webp'); }
+#ui.skin-green .panel h2 { color: #ffe9a8; }
 .panel select {
   font: inherit; font-size: 0.8em; letter-spacing: 1px; color: #0d0818; background: #fff2a8;
   border: 3px solid #0d0818; border-radius: 6px; padding: 2px 6px; cursor: pointer;
+}
+/* ---------------------------------------------------------------- painted controls add-on (all menu styles) */
+/* heading ribbon: slanted ends and holly corners stay crisp, the middle stretches to the title */
+#ui .panel:not(.results) h2 {
+  align-self: center; text-align: center; color: #fff8ec; -webkit-text-stroke: 1.4px #0d0818; text-shadow: 2px 3px 0 #0d0818;
+  border-style: solid; border-color: transparent; border-width: 0.3em 1.35em 0.42em;
+  border-image: url('./art/ctl-ribbon.webp') 18% 23% 24% 23% fill / 0.3em 1.35em 0.42em stretch;
+  padding: 0 0.2em; line-height: 1.05;
+}
+.panel hr {
+  border: 0; margin: 0 auto; width: min(80%, 320px); aspect-ratio: 800 / 87; height: auto;
+  background: url('./art/ctl-divider.webp') center / contain no-repeat;
+}
+/* slider: dark track, candy-cane fill clipped to --p, gold ornament knob = the real range thumb */
+.panel .slider { position: relative; display: inline-block; flex: 0 0 auto; width: min(260px, 46%); height: 34px; }
+.slider .trk, .slider .fill {
+  position: absolute; left: 0; right: 0; top: 5px; height: 24px; box-sizing: border-box; pointer-events: none;
+  border-style: solid; border-color: transparent; border-width: 0 18px;
+  border-image: url('./art/ctl-track.webp') 0 12% fill / 0 18px stretch;
+}
+.slider .fill {
+  border-image-source: url('./art/ctl-fill.webp');
+  clip-path: inset(0 calc(100% - 14px - var(--p) * (100% - 28px)) 0 0);
+}
+.panel .slider input[type=range] {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer;
+  -webkit-appearance: none; appearance: none; background: transparent;
+}
+.slider input[type=range]::-webkit-slider-runnable-track { background: transparent; height: 34px; }
+.slider input[type=range]::-moz-range-track { background: transparent; height: 34px; }
+.slider input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 28px; height: 34px; border: 0; background: url('./art/ctl-knob.webp') center / contain no-repeat;
+  filter: drop-shadow(1px 2px 0 #0d0818);
+}
+.slider input[type=range]::-moz-range-thumb {
+  width: 28px; height: 34px; border: 0; border-radius: 0; background: url('./art/ctl-knob.webp') center / contain no-repeat;
+}
+.slider input[type=range]:focus-visible::-webkit-slider-thumb { filter: drop-shadow(0 0 6px #ffc83a); }
+/* checkbox: painted box, candy-cane tick when on */
+.panel input[type=checkbox] {
+  -webkit-appearance: none; appearance: none; flex: 0 0 auto; width: 30px; height: 30px; margin: 0; cursor: pointer; border: 0;
+  background: url('./art/ctl-check-off.webp') center / contain no-repeat;
+}
+.panel input[type=checkbox]:checked { background-image: url('./art/ctl-check-on.webp'); }
+.panel input[type=checkbox]:focus-visible { outline: none; filter: drop-shadow(0 0 6px #ffc83a); }
+/* dropdown: slanted red box with the gold arrow kept crisp on the right */
+#ui .panel select {
+  -webkit-appearance: none; appearance: none; cursor: pointer; background: none; border-radius: 0;
+  color: #fff8ec; -webkit-text-stroke: 0.8px #0d0818; text-shadow: 1px 2px 0 #0d0818;
+  border-style: solid; border-color: transparent; border-width: 0.45em 2.3em 0.5em 0.7em;
+  border-image: url('./art/ctl-dropdown.webp') 20% 25% 20% 8% fill / 0.45em 2.3em 0.5em 0.7em stretch;
+  padding: 0 0.2em; min-width: 9.5em;
+}
+#ui .panel select option { color: #0d0818; background: #fff2a8; -webkit-text-stroke: 0; text-shadow: none; }
+
+@media (max-height: 520px) {
+  .panel .slider { height: 28px; }
+  .slider .trk, .slider .fill { top: 4px; height: 20px; border-width: 0 15px; border-image-width: 0 15px; }
+  .slider .fill { clip-path: inset(0 calc(100% - 12px - var(--p) * (100% - 24px)) 0 0); }
+  .slider input[type=range]::-webkit-slider-runnable-track { height: 28px; }
+  .slider input[type=range]::-webkit-slider-thumb { width: 24px; height: 28px; }
+  .slider input[type=range]::-moz-range-thumb { width: 24px; height: 28px; }
+  .panel input[type=checkbox] { width: 24px; height: 24px; }
+  .panel hr { width: min(60%, 220px); }
+}
+/* Mistletoe Green swaps in the green controls set (same layout as the red one) */
+#ui.skin-green .panel:not(.results) h2 { border-image-source: url('./art/ctl-g-ribbon.webp'); }
+#ui.skin-green .panel hr { background-image: url('./art/ctl-g-divider.webp'); }
+#ui.skin-green .slider .trk { border-image-source: url('./art/ctl-g-track.webp'); }
+#ui.skin-green .slider .fill { border-image-source: url('./art/ctl-g-fill.webp'); }
+#ui.skin-green .slider input[type=range]::-webkit-slider-thumb { background-image: url('./art/ctl-g-knob.webp'); }
+#ui.skin-green .slider input[type=range]::-moz-range-thumb { background-image: url('./art/ctl-g-knob.webp'); }
+#ui.skin-green .panel input[type=checkbox] { background-image: url('./art/ctl-g-check-off.webp'); }
+#ui.skin-green .panel input[type=checkbox]:checked { background-image: url('./art/ctl-g-check-on.webp'); }
+#ui.skin-green .panel select { border-image-source: url('./art/ctl-g-dropdown.webp'); }
+#ui.skin-green .panel select option { background: #d8f5c0; }
+@media (max-height: 520px) {
+  #ui .panel:not(.results) h2 { font-size: 22px; border-width: 0.25em 1.2em 0.36em; border-image-width: 0.25em 1.2em 0.36em; }
+  .panel .hint { font-size: 11px; }
 }

@@ -4,7 +4,7 @@ export interface Settings {
   shake: number; // 0..1
   reducedGore: boolean;
   /** Menu art: the candy-apple red kit (default) or the midnight purple one. */
-  skin?: 'purple' | 'red';
+  skin?: 'purple' | 'red' | 'green';
 }
 
 const KEY = 'sleigh.settings.v1';
