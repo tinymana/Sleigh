@@ -9,7 +9,8 @@ export interface CamKey { t: number; x: number; z: number; yaw?: number; y?: num
  *  6 male churchgoer, 7 mall teen, 10 pumpkin spice mom, 11 Christmas sweater,
  *  12 Scientology guy, 13 Mormon on a bike, 14 influencer, 15 hair band singer,
  *  16 rapper, 17 Hollywood producer, 18 alt kid, 19 furry in a fox suit,
- *  20 valet, 21 mall gift wrapper, 22 rooftop lifeguard, 23 bouncer, 24 basketball player, 25/26 swimmers (8 and 9 are boss corpses) */
+ *  20 valet, 21 mall gift wrapper, 22 rooftop lifeguard, 23 bouncer, 24 basketball player, 25/26 swimmers,
+ *  27 partygoer, 28 butch biker, 29 day laborer, 30 store owner (8 and 9 are boss corpses) */
 export interface SpawnDef { at: number; x: number; z: number; emerge: Emerge; group?: string; ex?: number; look?: number; /** walk speed multiplier (zombies from far doorways) */ spd?: number }
 export interface HoldDef { at: number; until: 'clear' | 'chimneys'; group?: string; max?: number }
 export interface ChimneyDef { id: string; x: number; y: number; z: number }
@@ -91,15 +92,15 @@ const crash: ShotDef = {
     { at: 6.3, x: -12.4, z: 19.5, emerge: 'door', ex: -1.2, group: 'a', look: 11, spd: 1.9 },
     { at: 7.0, x: 3.5, z: 23, emerge: 'walk', group: 'a', look: 15 },
     { at: 7.8, x: 12.0, z: 19.5, emerge: 'door', ex: 1.2, group: 'a', look: 23, spd: 1.9 },
-    { at: 9.5, x: -5.6, z: 19, emerge: 'walk', group: 'b', look: 10, spd: 1.2 },
-    { at: 10.0, x: 3.0, z: 24, emerge: 'walk', group: 'b', look: 12 },
+    { at: 9.5, x: -5.6, z: 19, emerge: 'walk', group: 'b', look: 27, spd: 1.2 },
+    { at: 10.0, x: 3.0, z: 24, emerge: 'walk', group: 'b', look: 29 },
     { at: 10.5, x: 0.6, z: 16, emerge: 'rise', group: 'b', look: 21 },
     { at: 11.0, x: -2.5, z: 26, emerge: 'walk', group: 'b', look: 18, spd: 2.0 },
-    { at: 11.6, x: 12.0, z: 19.5, emerge: 'door', ex: 1.2, group: 'b', look: 13, spd: 1.9 },
-    { at: 12.2, x: 5.0, z: 21, emerge: 'walk', group: 'b', look: 16 },
+    { at: 11.6, x: 12.0, z: 19.5, emerge: 'door', ex: 1.2, group: 'b', look: 30, spd: 1.9 },
+    { at: 12.2, x: 5.0, z: 21, emerge: 'walk', group: 'b', look: 1 },
     { at: 12.8, x: -2.0, z: 13.3, emerge: 'rise', group: 'b', look: 24 },
-    { at: 13.4, x: -4.0, z: 27, emerge: 'walk', group: 'b', look: 15 },
-    { at: 14.0, x: 1.5, z: 30, emerge: 'walk', group: 'b', look: 18, spd: 2.2 },
+    { at: 13.4, x: -4.0, z: 27, emerge: 'walk', group: 'b', look: 28 },
+    { at: 14.0, x: 1.5, z: 30, emerge: 'walk', group: 'b', look: 1, spd: 2.2 },
   ],
   chimneys: [],
   survivors: [

@@ -47,6 +47,10 @@ CHARS = {
     'baller': ('basketball_player', 800, False),
     'swimmer': ('male_swimmer', 800, False),
     'swimmer2': ('female_swimmer', 800, False),
+    'partygoer': ('flamboyant_partygoer', 800, False),
+    'biker': ('butch_biker', 800, False),
+    'laborer': ('mexican_day_laborer', 800, False),
+    'shopkeeper': ('korean_store_owner', 800, False),
     'jesus': ('jesus', 1280, False),
     'rudolph': ('rudolph', 1280, False),
 }
