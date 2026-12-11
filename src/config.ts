@@ -92,13 +92,14 @@ export const TUNING = {
 };
 
 // ---------------------------------------------------------------- sprites
-/** Painted sprite characters. Regular zombies: odd looks are drag queens, even looks gym bros. */
-export type ZChar = 'queen' | 'gym';
+/** Painted sprite characters, one per zombie look (see chapters.ts SpawnDef.look). */
+export type ZChar = 'clubkid' | 'queen' | 'leather' | 'santa' | 'church' | 'gym';
 export type SpriteChar = ZChar | 'jesus' | 'rudolph' | SurvivorChar;
 /** Survivors with painted art, by survivor id (others still use the ink drawing). */
 export type SurvivorChar = 'holly' | 'mary' | 'anita';
 export const SURVIVOR_ART: Record<string, SurvivorChar | undefined> = { holly: 'holly', mary: 'mary', anita: 'anita' };
-export const zcharFor = (look: number): ZChar => (look % 2 === 1 ? 'queen' : 'gym');
+const ZCHARS: ZChar[] = ['clubkid', 'queen', 'leather', 'santa', 'church', 'gym'];
+export const zcharFor = (look: number): ZChar => ZCHARS[look] ?? 'queen';
 /** Normalized box inside the sprite canvas: [x0, y0, x1, y1], y measured from the top. */
 export type NBox = [number, number, number, number];
 export interface SpriteMeta {
@@ -111,11 +112,18 @@ export interface SpriteMeta {
   armPart: number; headPart: number;
   /** Which way the death pose falls (-1 left). */
   fall: number;
+  /** Churchgoer: head and body boxes for the low grave-crawl pose. */
+  crawl?: { head: NBox; body: NBox };
   /** Rudolph: nose centre in the walk and lunge poses (the art faces right). */
   nose?: [number, number]; noseLunge?: [number, number];
 }
 export const SPRITES: Record<SpriteChar, SpriteMeta> = {
   queen: { h: 2.15, aspect: 2 / 3, head: [0.3, 0.02, 0.7, 0.29], armL: [0.08, 0.27, 0.34, 0.56], armR: [0.64, 0.36, 0.88, 0.58], body: [0.26, 0, 0.74, 1], armPart: 0.85, headPart: 0.62, fall: -1 },
+  santa: { h: 1.95, aspect: 2 / 3, head: [0.38, 0, 0.62, 0.19], armL: [0.02, 0.25, 0.3, 0.52], armR: [0.7, 0.25, 0.97, 0.5], body: [0.15, 0, 0.85, 1], armPart: 0.85, headPart: 0.5, fall: -1 },
+  leather: { h: 2.0, aspect: 2 / 3, head: [0.38, 0, 0.6, 0.19], armL: [0.03, 0.22, 0.33, 0.55], armR: [0.67, 0.22, 0.93, 0.62], body: [0.2, 0, 0.8, 1], armPart: 0.9, headPart: 0.45, fall: -1 },
+  clubkid: { h: 2.05, aspect: 2 / 3, head: [0.44, 0, 0.66, 0.2], armL: [0.05, 0.18, 0.3, 0.45], armR: [0.68, 0.07, 0.92, 0.33], body: [0.3, 0, 0.75, 1], armPart: 0.8, headPart: 0.5, fall: 1 },
+  church: { h: 2.15, aspect: 2 / 3, head: [0.28, 0, 0.68, 0.3], armL: [0.06, 0.32, 0.35, 0.55], armR: [0.66, 0.34, 0.92, 0.55], body: [0.15, 0.02, 0.85, 1], armPart: 0.85, headPart: 0.6, fall: -1,
+    crawl: { head: [0.3, 0.22, 0.72, 0.55], body: [0.05, 0.22, 0.95, 1] } },
   gym: { h: 2.0, aspect: 2 / 3, head: [0.37, 0, 0.63, 0.19], armL: [0.06, 0.21, 0.33, 0.59], armR: [0.66, 0.21, 0.95, 0.59], body: [0.28, 0, 0.72, 1], armPart: 0.85, headPart: 0.42, fall: -1 },
   // Halo centre sits at (0.53, 0.115) of the canvas, i.e. 4.45 world units up, where the sim's weak point is.
   // Drawn facing right and mirrored when he walks left. Nose measured on the art; the nose is the weak point.
@@ -130,5 +138,6 @@ export const SPRITE_POSES = ['walk', 'walk_l', 'walk_r', 'lunge', 'death'] as co
 export const SPRITE_PARTS = ['arm_l', 'arm_r', 'head'] as const;
 export const spriteFile = (ch: SpriteChar, name: string) => `sprites/${ch}/${name}.webp`;
 export const SURVIVOR_POSES = ['scared', 'saved'] as const;
-export const spriteFiles = (ch: SpriteChar) => (ch in SURVIVOR_POSES_BY ? SURVIVOR_POSES : [...SPRITE_POSES, ...SPRITE_PARTS]).map((n) => spriteFile(ch, n));
+export const spriteFiles = (ch: SpriteChar) =>
+  (ch in SURVIVOR_POSES_BY ? [...SURVIVOR_POSES] : [...SPRITE_POSES, ...SPRITE_PARTS, ...(SPRITES[ch].crawl ? ['crawl'] : [])]).map((n) => spriteFile(ch, n));
 const SURVIVOR_POSES_BY: Record<string, true> = { holly: true, mary: true, anita: true };

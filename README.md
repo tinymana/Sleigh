@@ -103,7 +103,7 @@ which is what the GitHub Pages workflow deploys: the site at https://tinymana.gi
 
 ## Sprites
 
-Painted characters live in `public/assets/sprites/<character>/` (queen, gym, jesus, rudolph): five poses
+Painted characters live in `public/assets/sprites/<character>/` (zombies: clubkid, queen, leather, santa, church, gym — looks 0-5; bosses: rudolph, jesus; survivors: holly, mary, anita). The churchgoer also has `crawl` for climbing out of graves: five poses
 (`walk`, `walk_l`, `walk_r`, `lunge`, `death`, all on one canvas with a bottom-centre pivot) plus gore
 pieces (`arm_l`, `arm_r`, `head`). `walk_l` / `walk_r` mean the character's own left / right arm is gone.
 They are made from the art packs with `python3 scripts/prep_sprites.py <unzipped-packs-dir>`, which adds the

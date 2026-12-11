@@ -5,7 +5,7 @@ import type { Img } from '../core/assets';
 import { SPRITES, SpriteChar, spriteFile, NBox } from '../config';
 
 type G = CanvasRenderingContext2D;
-export type PoseName = 'walk' | 'walk_l' | 'walk_r' | 'lunge' | 'death' | 'scared' | 'saved';
+export type PoseName = 'walk' | 'walk_l' | 'walk_r' | 'lunge' | 'death' | 'scared' | 'saved' | 'crawl';
 
 export class Sprites {
   constructor(private get: (file: string) => Img | undefined) {}

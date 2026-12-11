@@ -556,6 +556,11 @@ export class Sim {
     const r = billboardRect(this.view, this.cam, z.x, z.z, m.h * m.aspect, m.h, z.y);
     if (!r) return null;
     const box = (b: NBox): SRect => ({ x: r.x + b[0] * r.w, y: r.y + b[1] * r.h, w: (b[2] - b[0]) * r.w, h: (b[3] - b[1]) * r.h });
+    if (m.crawl && z.state === 'emerge' && z.emerge === 'rise') {
+      // still clawing out of the grave: low pose, no arms to shoot off yet
+      const head = box(m.crawl.head), body = box(m.crawl.body), none = { x: -1e4, y: -1e4, w: 0, h: 0 };
+      return { body, head, armL: none, armR: none, rz: r.rz, full: r };
+    }
     const head = box(m.head), armL = box(m.armL), armR = box(m.armR), body = box(m.body);
     if (z.headless) { const cut = head.y + head.h; body.h -= cut - body.y; body.y = cut; }
     return { body, head, armL, armR, rz: r.rz, full: r };

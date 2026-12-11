@@ -606,7 +606,8 @@ export class View3D {
           const arms = o.armsLost;
           const lunging = o.attack;
           const stag = Math.min(1, z.stagger / 0.3);
-          const pose = lunging && !arms ? 'lunge' : walkPose(arms, z.firstArm);
+          const crawling = z.state === 'emerge' && z.emerge === 'rise' && !!sp.img(ch, 'crawl');
+          const pose = crawling ? 'crawl' : lunging && !arms ? 'lunge' : walkPose(arms, z.firstArm);
           const sway = Math.sin(z.walkT * 3.5) * 0.05 + (z.id % 2 ? 1 : -1) * stag * 0.12;
           const bob = Math.abs(Math.sin(z.walkT * 3.5)) * 0.04 + stag * 0.05;
           const lunge = lunging ? 1.06 + Math.sin(this.t * 30) * 0.015 : 1;

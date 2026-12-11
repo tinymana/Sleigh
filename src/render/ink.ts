@@ -389,7 +389,7 @@ export function chimney(g: G, k: number, hit: boolean, t: number) {
 
 export function hand(g: G, k: number) {
   // a painted zombie arm clawing up out of the grave (the arm art hangs down, so flip it)
-  const im = art('sprites/gym/arm_l.webp');
+  const im = art('sprites/church/arm_l.webp');
   if (im) {
     const h = 1.0 * k, w = h * (im.width / im.height);
     g.save(); g.scale(1, -1); g.drawImage(im, -w / 2, 0, w, h); g.restore();
