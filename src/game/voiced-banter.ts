@@ -391,5 +391,58 @@ export const VOICED_BANTER: VoiceBatch[] = [
   "Billion presents tonight, sweetheart. Take a number.",
   "Eight reindeer, honey. Do the math."
  ]
+},
+{
+ "id": "z3-bro",
+ "who": "",
+ "lines": [
+  "Santa! Did you bring me a meat dress?",
+  "Born this way, Santa!",
+  "Make Christmas GAGA again!",
+  "Santa, you're a little monster too!"
+ ],
+ "whos": [
+  "GAGA GUY",
+  "GAGA GUY",
+  "GAGA GUY",
+  "GAGA GUY"
+ ]
+},
+{
+ "id": "z3-dry",
+ "who": "",
+ "lines": [
+  "I got SECOND place, Santa! SECOND!",
+  "Do my jingle bells bother you?"
+ ],
+ "whos": [
+  "CONTEST WINNER",
+  "CONTEST WINNER"
+ ]
+},
+{
+ "id": "z3-diva",
+ "who": "",
+ "lines": [
+  "Do I look a day over forty, Santa?"
+ ],
+ "whos": [
+  "FORMER STAR"
+ ]
+},
+{
+ "id": "santa-mix-d",
+ "who": "SANTA",
+ "lines": [
+  "I brought you a ham. Close enough.",
+  "Died this way, pal.",
+  "Sir, this is a zombie apocalypse.",
+  "LITTLE? Have you SEEN my sack?",
+  "Story of your life, pal.",
+  "Not for long.",
+  "With that Mar-a-Lago face? Nobody can even tell you're dead.",
+  "Was that Randy? Asked for a bass boat every year. Last year he asked for her tour tickets. I was SO proud of him.",
+  "Was that Doug from payroll? All he ever asked for was 'first place, just once.' ...Sorry, Doug."
+ ]
 }
 ];

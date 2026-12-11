@@ -153,7 +153,6 @@ export const BANTER: Record<number, ZombieVoice> = {
     { line: 'Santa! Rudolph says hi!', reply: 'Rudolph and I are NOT speaking.' },
     { line: 'Do you like my sweater? It LIGHTS UP!', reply: 'So will you.' },
   ] },
-  // The Gaga Guy: lines ready ahead of his art (look 45 joins the casts once his sprites land).
   45: { name: 'GAGA GUY', lines: [
     { line: 'Santa! Did you bring me a meat dress?', reply: 'I brought you a ham. Close enough.' },
     { line: 'Born this way, Santa!', reply: 'Died this way, pal.' },
