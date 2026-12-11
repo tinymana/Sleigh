@@ -9,7 +9,7 @@ import { loadSettings, saveSettings, Settings, recordBest, loadBest, fmtTime } f
 import { LOADERS, TITLE_FILE, BOSS_CARDS, spriteFiles, SpriteChar } from './config';
 import { Sprites } from './render/sprites';
 import { View3D } from './render/view';
-import { Hud } from './render/hud';
+import { Hud, FP_FILES } from './render/hud';
 import { drawTitle, drawCard, drawDown, contain, drawBossCard } from './render/screens';
 
 type Mode = 'title' | 'card' | 'play' | 'down' | 'results';
@@ -47,6 +47,7 @@ export class App {
   constructor(root: HTMLElement) {
     this.view.sprites = this.sprites;
     this.view.art = (f) => this.assets.get(f);
+    this.hud.art = (f) => this.assets.get(f);
     this.canvas = document.createElement('canvas');
     this.canvas.id = 'game';
     root.appendChild(this.canvas);
@@ -284,7 +285,8 @@ export class App {
     const tasks = [this.fontsReady, this.sfx.preloadTheme(theme), this.sfx.preloadTheme(boss), this.assets.load(art.file), this.assets.load(BOSS_CARDS[CHAPTERS[chapter].boss].file),
       ...cast.flatMap((c) => spriteFiles(c).map((f) => this.assets.load(f))),
       ...[...CHAPTERS[chapter].shots.map((s) => s.plate), CHAPTERS[chapter].arenaPlate].flatMap((p) => (p ? [p.bg, p.fg].filter((f): f is string => !!f) : [])).map((f) => this.assets.load(f)),
-      ...(chapter === 4 ? ['sprites/tree/unlit.webp', 'sprites/tree/lit.webp'].map((f) => this.assets.load(f)) : [])];
+      ...(chapter === 4 ? ['sprites/tree/unlit.webp', 'sprites/tree/lit.webp'].map((f) => this.assets.load(f)) : []),
+      ...FP_FILES.map((f) => this.assets.load(f))];
     this.card.tasks = tasks;
     for (const t of tasks) Promise.resolve(t).finally(() => { this.card.done++; });
     Promise.allSettled(tasks).then(() => { if (this.mode === 'card') { this.card.ready = true; this.music(theme); } });

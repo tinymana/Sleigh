@@ -5,6 +5,18 @@ import { PALETTE as C, TUNING } from '../config';
 import type { Input } from '../core/input';
 import { fmtTime } from '../core/settings';
 import * as I from './ink';
+import type { Img } from '../core/assets';
+
+/**
+ * Painted first-person weapons, cropped from 1672x941 frames that sit in the screen's lower-right corner.
+ * muzzle: barrel tip, grip: the pivot in the right hand (crop pixels). The flash's core is at its muzzle point.
+ */
+const FP = {
+  shotgun: { file: 'fp-shotgun.webp', muzzle: [152, 18], grip: [599, 380] },
+  cannon: { file: 'fp-cannon.webp', muzzle: [130, 72], grip: [601, 400] },
+  flash: { file: 'fp-flash.webp', core: [601, 277] },
+} as const;
+export const FP_FILES = [FP.shotgun.file, FP.cannon.file, FP.flash.file];
 
 type G = CanvasRenderingContext2D;
 const FONT = '"Bangers", Impact, "Arial Black", sans-serif';
@@ -22,6 +34,10 @@ export class Hud {
   bossBanner: { name: string; tag: string; t: number } | null = null;
   flash: { color: string; a: number } | null = null;
   private rnd = 0;
+  /** Loaded art by file name (set by the app). */
+  art: (file: string) => Img | undefined = () => undefined;
+  private held: 'shotgun' | 'gift' = 'shotgun';
+  private swapAt = -9;
 
   bark(text: string, who?: string) {
     this.captions = this.captions.filter((c) => c.who !== who || who === undefined).slice(-1);
@@ -111,7 +127,43 @@ export class Hud {
     }
   }
 
+  /** Santa's painted hands: the held weapon tracks the aim a little, kicks, dips to reload, and swaps. */
+  private paintedWeapons(g: G, sim: Sim, input: Input, w: number, h: number, t: number): boolean {
+    const gun = this.art(FP.shotgun.file), can = this.art(FP.cannon.file), flash = this.art(FP.flash.file);
+    if (!gun || !can) return false;
+    if (input.weapon !== this.held) { this.held = input.weapon; this.swapAt = t; }
+    const gift = this.held === 'gift';
+    const def = gift ? FP.cannon : FP.shotgun, img = gift ? can : gun;
+    // the frames were painted for a 16:9 screen; keep the weapon a steady size on any shape
+    const sc = Math.min(h / 941, w / 1300);
+    const swap = Math.min(1, (t - this.swapAt) / 0.28), rise = 1 - (1 - swap) * (1 - swap);
+    const gx = w - (img.width - def.grip[0]) * sc, gy = h - (img.height - def.grip[1]) * sc;
+    // aim: turn toward the reticle, a fraction of the way
+    const base = Math.atan2(def.muzzle[1] - def.grip[1], def.muzzle[0] - def.grip[0]);
+    const want = Math.atan2(input.y - gy, input.x - gx);
+    let rot = Math.max(-0.22, Math.min(0.22, (want - base) * 0.45));
+    let back = 0, drop = (1 - rise) * h * 0.45;
+    if (gift) back = sim.lob * 40 * sc;
+    else {
+      back = sim.recoil * 60 * sc; rot -= sim.recoil * 0.07;
+      if (sim.reloadT > 0) { const k = 1 - sim.reloadT / TUNING.reloadTime; rot += Math.sin(k * Math.PI) * 0.35; drop += Math.sin(k * Math.PI) * 90 * sc; }
+    }
+    g.save();
+    g.translate(gx + back, gy + drop + back * 0.5);
+    g.rotate(rot);
+    g.translate(-def.grip[0] * sc, -def.grip[1] * sc);
+    g.drawImage(img as CanvasImageSource, 0, 0, img.width * sc, img.height * sc);
+    if (!gift && flash && sim.muzzle > 0) {
+      const f = 0.55 + Math.random() * 0.15;
+      g.translate(def.muzzle[0] * sc, def.muzzle[1] * sc);
+      g.drawImage(flash as CanvasImageSource, -FP.flash.core[0] * sc * f, -FP.flash.core[1] * sc * f, flash.width * sc * f, flash.height * sc * f);
+    }
+    g.restore();
+    return true;
+  }
+
   private weapons(g: G, sim: Sim, input: Input, w: number, h: number, s: number, t: number) {
+    if (this.paintedWeapons(g, sim, input, w, h, t)) return;
     const gift = input.weapon === 'gift';
     const aimX = input.x, aimY = input.y;
     // shotgun (right hand)
