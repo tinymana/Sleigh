@@ -1,0 +1,117 @@
+"""Turn the supplied SLEIGH sprite packs into game-ready WebP sprites.
+
+Usage: python3 scripts/prep_sprites.py <packs-dir>
+  <packs-dir> holds the unzipped packs: queen/, glutes/, jesus/ (each with manifest.json).
+
+For every pose: clears faint alpha noise, adds a heavy outer ink stroke to match the
+key art, gives the drag queen a night-neon grade (her art was lit flat), and resizes.
+Poses keep their full canvas so every pose of a character shares one bottom-centre pivot.
+Gore parts are cut from the sheets (manifest rectangles) and trimmed.
+"""
+import json
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+OUT = Path(__file__).resolve().parent.parent / 'public' / 'assets' / 'sprites'
+INK = np.array([24, 8, 13], np.float32)  # #0d0818 in BGR
+
+CHARS = {
+    # name in game: (pack folder, target pose height, neon grade?)
+    'queen': ('queen', 960, True),
+    'gym': ('glutes', 960, False),
+    'jesus': ('jesus', 1280, False),
+}
+POSES = {'walk': 'walk', 'walk_left_arm_gone': 'walk_l', 'walk_right_arm_gone': 'walk_r', 'lunge': 'lunge', 'death': 'death'}
+
+
+def clean(img):
+    a = img[:, :, 3]
+    a[a < 28] = 0
+    return img
+
+
+def ink_stroke(img, px):
+    """Composite the sprite over a dilated ink silhouette (outer outline only)."""
+    a = img[:, :, 3].astype(np.float32) / 255
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * px + 1, 2 * px + 1))
+    d = cv2.dilate(a, k)
+    d = cv2.GaussianBlur(d, (3, 3), 0)
+    rgb = img[:, :, :3].astype(np.float32)
+    out_rgb = rgb * a[..., None] + INK * (1 - a[..., None])
+    out = np.dstack([out_rgb, np.maximum(a, d) * 255]).clip(0, 255).astype(np.uint8)
+    return out
+
+
+def neon_grade(img):
+    """Night grade: violet-tinted shadows, hot-pink rim from the left, cyan rim from the right."""
+    rgb = img[:, :, :3].astype(np.float32)
+    a = img[:, :, 3].astype(np.float32) / 255
+    lum = rgb.mean(axis=2, keepdims=True) / 255
+    shadow = (1 - lum) ** 1.5
+    tint = np.array([1.0, 0.80, 0.90], np.float32)  # BGR: pull green down, keep blue
+    rgb = rgb * (1 - 0.35 * shadow) + rgb * tint * (0.35 * shadow)
+    rgb *= 0.93
+    w = max(4, img.shape[1] // 90)
+    left_edge = np.clip(a - np.roll(a, w, axis=1), 0, 1)    # alpha drops to the left
+    right_edge = np.clip(a - np.roll(a, -w, axis=1), 0, 1)  # alpha drops to the right
+    left_edge = cv2.GaussianBlur(left_edge, (0, 0), w * 0.6)
+    right_edge = cv2.GaussianBlur(right_edge, (0, 0), w * 0.6)
+    pink = np.array([154, 46, 255], np.float32)
+    cyan = np.array([255, 230, 46], np.float32)
+    rgb = rgb * (1 - 0.55 * left_edge[..., None]) + pink * 0.55 * left_edge[..., None]
+    rgb = rgb * (1 - 0.5 * right_edge[..., None]) + cyan * 0.5 * right_edge[..., None]
+    img[:, :, :3] = rgb.clip(0, 255).astype(np.uint8)
+    return img
+
+
+def save(img, path, height=None, max_side=None):
+    h, w = img.shape[:2]
+    s = (height / h) if height else min(1.0, max_side / max(h, w))
+    if s != 1:
+        img = cv2.resize(img, (round(w * s), round(h * s)), interpolation=cv2.INTER_AREA)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(str(path), img, [cv2.IMWRITE_WEBP_QUALITY, 86])
+    return img.shape[1], img.shape[0]
+
+
+def trim(img):
+    ys, xs = np.where(img[:, :, 3] > 0)
+    return img[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+
+def main(packs):
+    meta = {}
+    for name, (folder, height, grade) in CHARS.items():
+        root = packs / folder
+        man = json.loads((root / 'manifest.json').read_text())
+        files = {a['id']: root / a['path'] for a in man['assets']}
+        meta[name] = {'poses': {}, 'parts': {}}
+        for src_id, dst in POSES.items():
+            img = clean(cv2.imread(str(files[src_id]), cv2.IMREAD_UNCHANGED))
+            if grade:
+                img = neon_grade(img)
+            img = ink_stroke(img, max(3, img.shape[0] // 220))
+            meta[name]['poses'][dst] = save(img, OUT / name / f'{dst}.webp', height=height)
+        # gore parts: separate files if supplied, else crop the sheet
+        rects = man.get('gore_sheet_rectangles_px')
+        sheet = cv2.imread(str(files['gore_parts_sheet']), cv2.IMREAD_UNCHANGED)
+        for part, dst in (('left_arm', 'arm_l'), ('right_arm', 'arm_r'), ('head', 'head')):
+            if part in files:
+                img = cv2.imread(str(files[part]), cv2.IMREAD_UNCHANGED)
+            else:
+                x, y, w, h = rects[part]
+                img = sheet[y:y + h, x:x + w].copy()
+            img = clean(img)
+            if grade:
+                img = neon_grade(img)
+            img = trim(ink_stroke(np.pad(img, ((8, 8), (8, 8), (0, 0))), 4))
+            meta[name]['parts'][dst] = save(img, OUT / name / f'{dst}.webp', max_side=360)
+    (OUT / 'sizes.json').write_text(json.dumps(meta, indent=1))
+    print(json.dumps(meta))
+
+
+if __name__ == '__main__':
+    main(Path(sys.argv[1]))

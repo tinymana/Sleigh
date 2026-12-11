@@ -90,3 +90,32 @@ export const TUNING = {
   hordeCap: 7,
   laneX: [-3, 0, 3] as const,
 };
+
+// ---------------------------------------------------------------- sprites
+/** Painted sprite characters. Regular zombies: odd looks are drag queens, even looks gym bros. */
+export type ZChar = 'queen' | 'gym';
+export type SpriteChar = ZChar | 'jesus';
+export const zcharFor = (look: number): ZChar => (look % 2 === 1 ? 'queen' : 'gym');
+/** Normalized box inside the sprite canvas: [x0, y0, x1, y1], y measured from the top. */
+export type NBox = [number, number, number, number];
+export interface SpriteMeta {
+  /** World height of the whole canvas (feet at the bottom edge). */
+  h: number;
+  aspect: number;
+  /** Hit boxes measured on the walk pose. armL / armR are the arms on the screen's left / right. */
+  head: NBox; armL: NBox; armR: NBox; body: NBox;
+  /** World heights of the gore pieces. */
+  armPart: number; headPart: number;
+  /** Which way the death pose falls (-1 left). */
+  fall: number;
+}
+export const SPRITES: Record<SpriteChar, SpriteMeta> = {
+  queen: { h: 2.15, aspect: 2 / 3, head: [0.3, 0.02, 0.7, 0.29], armL: [0.08, 0.27, 0.34, 0.56], armR: [0.64, 0.36, 0.88, 0.58], body: [0.26, 0, 0.74, 1], armPart: 0.85, headPart: 0.62, fall: -1 },
+  gym: { h: 2.0, aspect: 2 / 3, head: [0.37, 0, 0.63, 0.19], armL: [0.06, 0.21, 0.33, 0.59], armR: [0.66, 0.21, 0.95, 0.59], body: [0.28, 0, 0.72, 1], armPart: 0.85, headPart: 0.42, fall: -1 },
+  // Halo centre sits at (0.53, 0.115) of the canvas, i.e. 4.45 world units up, where the sim's weak point is.
+  jesus: { h: 5.03, aspect: 2 / 3, head: [0.42, 0.08, 0.62, 0.22], armL: [0.06, 0.3, 0.3, 0.6], armR: [0.7, 0.3, 0.97, 0.6], body: [0.25, 0.04, 0.78, 1], armPart: 1.5, headPart: 1.0, fall: -1 },
+};
+export const SPRITE_POSES = ['walk', 'walk_l', 'walk_r', 'lunge', 'death'] as const;
+export const SPRITE_PARTS = ['arm_l', 'arm_r', 'head'] as const;
+export const spriteFile = (ch: SpriteChar, name: string) => `sprites/${ch}/${name}.webp`;
+export const spriteFiles = (ch: SpriteChar) => [...SPRITE_POSES, ...SPRITE_PARTS].map((n) => spriteFile(ch, n));

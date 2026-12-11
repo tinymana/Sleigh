@@ -6,7 +6,8 @@ import { Assets } from './core/assets';
 import { Sfx, Theme } from './core/audio';
 import { Input } from './core/input';
 import { loadSettings, saveSettings, Settings, recordBest, loadBest, fmtTime } from './core/settings';
-import { LOADERS, TITLE_FILE, BOSS_CARDS } from './config';
+import { LOADERS, TITLE_FILE, BOSS_CARDS, spriteFiles, SpriteChar } from './config';
+import { Sprites } from './render/sprites';
 import { View3D } from './render/view';
 import { Hud } from './render/hud';
 import { drawTitle, drawCard, drawDown, contain, drawBossCard } from './render/screens';
@@ -24,6 +25,8 @@ export class App {
   settings: Settings = loadSettings();
   hud = new Hud();
   view = new View3D();
+  /** Painted characters, loaded with each chapter card. */
+  sprites = new Sprites((f) => this.assets.get(f));
   mode: Mode = 'title';
   sim: Sim | null = null;
   chapter: 1 | 4 = 1;
@@ -42,6 +45,7 @@ export class App {
   bossJump = new URLSearchParams(location.search).has('boss');
 
   constructor(root: HTMLElement) {
+    this.view.sprites = this.sprites;
     this.canvas = document.createElement('canvas');
     this.canvas.id = 'game';
     root.appendChild(this.canvas);
@@ -275,7 +279,9 @@ export class App {
     const art = LOADERS[chapter === 1 ? 'ch1' : 'ch4'];
     const theme: Theme = chapter === 1 ? 'ch1' : 'ch4';
     const boss: Theme = chapter === 1 ? 'boss1' : 'boss4';
-    const tasks = [this.fontsReady, this.sfx.preloadTheme(theme), this.sfx.preloadTheme(boss), this.assets.load(art.file), this.assets.load(BOSS_CARDS[CHAPTERS[chapter].boss].file)];
+    const cast: SpriteChar[] = chapter === 4 ? ['queen', 'gym', 'jesus'] : ['queen', 'gym'];
+    const tasks = [this.fontsReady, this.sfx.preloadTheme(theme), this.sfx.preloadTheme(boss), this.assets.load(art.file), this.assets.load(BOSS_CARDS[CHAPTERS[chapter].boss].file),
+      ...cast.flatMap((c) => spriteFiles(c).map((f) => this.assets.load(f)))];
     this.card.tasks = tasks;
     for (const t of tasks) Promise.resolve(t).finally(() => { this.card.done++; });
     Promise.allSettled(tasks).then(() => { if (this.mode === 'card') { this.card.ready = true; this.music(theme); } });

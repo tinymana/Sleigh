@@ -58,7 +58,8 @@ export interface Zombie {
   state: ZState; t: number;
   emerge: Emerge; ex: number;
   speed: number;
-  armsLost: number; // bit 1 left, bit 2 right
+  armsLost: number; // bit 1 = arm on the screen's left, bit 2 = screen right
+  firstArm?: number; // which bit went first (picks the damaged sprite when both are gone)
   headless: boolean;
   attackT: number; cooldown: number;
   hitFlash: number; stagger: number;
@@ -95,6 +96,8 @@ export interface Debris {
   rot: number; vr: number;
   kind: 'arm' | 'leg' | 'head' | 'corpse' | 'wig' | 'gift' | 'bossHead' | 'bossArm' | 'antler' | 'nose';
   look: number; life: number;
+  /** arm pieces: which screen side it came from; corpses: the dead zombie's injuries */
+  side?: number; arms?: number; firstArm?: number; headless?: boolean;
 }
 
 export interface Decal { x: number; z: number; size: number; color: string; rot: number }

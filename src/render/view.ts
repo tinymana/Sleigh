@@ -3,7 +3,8 @@
 import { Sim } from '../game/sim';
 import { View, Cam, NEAR, toCam } from '../game/proj';
 import { CHURCH, LOT } from '../game/chapters';
-import { PALETTE as C, TUNING } from '../config';
+import { PALETTE as C, TUNING, zcharFor } from '../config';
+import { Sprites, drawSprite, drawPart, drawCollapse, walkPose } from './sprites';
 import * as I from './ink';
 
 type V3 = [number, number, number];
@@ -37,6 +38,8 @@ export class View3D {
   private specks: { x: number; z: number }[] = [];
   private flakes: { x: number; y: number; s: number; d: number }[] = [];
   reduced = false;
+  /** Painted sprites (set by the app once its asset loader exists). Ink drawings are the fallback. */
+  sprites: Sprites | null = null;
 
   constructor() {
     let s = 7;
@@ -504,9 +507,20 @@ export class View3D {
     for (const z of sim.zombies) {
       if (z.state === 'dead' || z.state === 'pending') continue;
       const o = I.zombieOpts(z, this.reduced);
+      const ch = zcharFor(z.look), sp = this.sprites?.ready(ch) ? this.sprites : null;
       this.bb(z.x, z.z, z.y, (g, k) => {
         if (o.attack) { g.globalCompositeOperation = 'lighter'; g.drawImage(this.glow('255,35,64'), -1.0 * k, -2.1 * k, 2 * k, 2 * k); g.globalCompositeOperation = 'source-over'; }
-        I.person(g, k, o);
+        if (sp) {
+          // one painted pose per state: a shambling sway and bob sell the walk, a lunge sells the bite
+          const arms = o.armsLost;
+          const lunging = o.attack;
+          const stag = Math.min(1, z.stagger / 0.3);
+          const pose = lunging && !arms ? 'lunge' : walkPose(arms, z.firstArm);
+          const sway = Math.sin(z.walkT * 3.5) * 0.05 + (z.id % 2 ? 1 : -1) * stag * 0.12;
+          const bob = Math.abs(Math.sin(z.walkT * 3.5)) * 0.04 + stag * 0.05;
+          const lunge = lunging ? 1.06 + Math.sin(this.t * 30) * 0.015 : 1;
+          drawSprite(g, k, sp, ch, { pose, rot: sway, lift: bob, scale: lunge, flash: z.hitFlash > 0 ? 0.6 : 0 });
+        } else I.person(g, k, o);
       }, { clipGround: z.y < 0 });
       if (o.attack) this.bb(z.x, z.z - 0.01, 2.15, (g, k) => exclaim(g, k, this.t));
     }
@@ -542,11 +556,18 @@ export class View3D {
         const charge = b.state === 'chargeWarn' || b.state === 'charge';
         this.light(b.x, charge ? 1.8 : 2.4, b.z - 0.1, charge ? 3.5 : 2, '255,35,64', 0.9);
       } else {
-        this.bb(b.x, b.z, 0, (g, k) => I.jesus(g, k * 1.3, { walk: b.walkT, state: b.state, flash: b.hitFlash > 0 }));
         const slump = b.state === 'recover' || b.state === 'graveBurst';
+        const sp = this.sprites?.ready('jesus') ? this.sprites : null;
+        this.bb(b.x, b.z, 0, (g, k) => {
+          if (!sp) { I.jesus(g, k * 1.3, { walk: b.walkT, state: b.state, flash: b.hitFlash > 0 }); return; }
+          const reach = b.state === 'swipe' || b.state === 'graveWindup' || b.state === 'roar';
+          const bob = Math.sin(b.walkT * 2.6) * 0.05;
+          drawSprite(g, k, sp, 'jesus', { pose: reach ? 'lunge' : 'walk', rot: Math.sin(b.walkT * 1.3) * 0.03, lift: (slump ? -0.2 : 0) + bob, scale: reach ? 1.04 : 1, flash: b.hitFlash > 0 ? 0.55 : 0 });
+        });
         this.bb(b.x, b.z - 0.02, slump ? 4.25 : 4.45, (g, k) => {
           const pulse = 1 + Math.sin(this.t * 6) * 0.08 + (b.state === 'bellWindup' ? 0.25 : 0);
           g.globalCompositeOperation = 'lighter'; g.drawImage(this.glow('125,255,74'), -1.1 * k * pulse, -0.8 * k * pulse, 2.2 * k * pulse, 1.6 * k * pulse); g.globalCompositeOperation = 'source-over';
+          if (this.sprites?.ready('jesus')) return;
           g.lineWidth = Math.max(3, 0.14 * k); g.strokeStyle = C.ink; g.beginPath(); g.ellipse(0, 0, 0.55 * k * pulse, 0.2 * k * pulse, 0, 0, Math.PI * 2); g.stroke();
           g.lineWidth = Math.max(2, 0.09 * k); g.strokeStyle = '#b6ff6a'; g.stroke();
         });
@@ -554,8 +575,24 @@ export class View3D {
       }
     }
     for (const d of sim.debris) {
-      if (d.kind === 'corpse') { const id = Math.floor(d.x * 13 + d.z * 7); this.bb(d.x, d.z, 0.05, (g, k) => { g.translate(0, -0.1 * k); I.corpse(g, k, d.look, this.reduced, Math.abs(id)); }); continue; }
+      if (d.kind === 'corpse') {
+        const id = Math.abs(Math.floor(d.x * 13 + d.z * 7));
+        const ch = d.look === 9 ? 'jesus' : d.look < 8 ? zcharFor(d.look) : null;
+        if (ch && this.sprites?.ready(ch)) {
+          if (d.look !== 9 && d.life > 1.7) continue;
+          const sp = this.sprites;
+          this.bb(d.x, d.z, d.y, (g, k) => { drawCollapse(g, k, sp, ch, d.life, { arms: d.arms ?? 0, firstArm: d.firstArm, headless: !!d.headless, id, stay: d.look === 9 }); }, { clipGround: d.y < 0 });
+          continue;
+        }
+        this.bb(d.x, d.z, 0.05, (g, k) => { g.translate(0, -0.1 * k); I.corpse(g, k, d.look, this.reduced, id); });
+        continue;
+      }
       if (this.reduced && d.kind !== 'wig' && d.kind !== 'gift') continue;
+      if ((d.kind === 'arm' || d.kind === 'head') && d.look < 8 && this.sprites?.ready(zcharFor(d.look))) {
+        const sp = this.sprites, ch = zcharFor(d.look), kind = d.kind;
+        this.bb(d.x, d.z, d.y, (g, k) => { drawPart(g, k, sp, ch, kind, d.side ?? 1, d.rot); });
+        continue;
+      }
       this.bb(d.x, d.z, d.y, (g, k) => I.debrisPiece(g, k, d.kind, d.look, d.rot, this.reduced));
     }
     for (const p of sim.particles) {

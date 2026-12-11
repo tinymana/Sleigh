@@ -1,6 +1,6 @@
 // SLEIGH rail-shooter simulation. DOM-free: the app feeds input + view size,
 // renderer/audio read state and drain `events`. A retry is a fresh Sim.
-import { TUNING } from '../config';
+import { TUNING, SPRITES, zcharFor, NBox } from '../config';
 import { CHAPTERS, ChapterDef, ShotDef, CamKey, CHURCH, LOT, BARKS, BossKind } from './chapters';
 import { makeView, View, Cam, billboardRect, project, inRect, toCam, SRect } from './proj';
 import type {
@@ -540,14 +540,14 @@ export class Sim {
   }
 
   // ---------------------------------------------------------------- rects
+  /** Hit boxes come from the painted sprite (config SPRITES), so they match what is on screen. */
   zombieRects(z: Zombie) {
-    const W = 0.95, H = 1.85;
-    const r = billboardRect(this.view, this.cam, z.x, z.z, W, H, z.y);
+    const m = SPRITES[zcharFor(z.look)];
+    const r = billboardRect(this.view, this.cam, z.x, z.z, m.h * m.aspect, m.h, z.y);
     if (!r) return null;
-    const head: SRect = { x: r.x + r.w * 0.24, y: r.y, w: r.w * 0.52, h: r.h * 0.25 };
-    const armL: SRect = { x: r.x - r.w * 0.1, y: r.y + r.h * 0.25, w: r.w * 0.32, h: r.h * 0.32 };
-    const armR: SRect = { x: r.x + r.w * 0.78, y: r.y + r.h * 0.25, w: r.w * 0.32, h: r.h * 0.32 };
-    const body: SRect = { x: r.x - r.w * 0.1, y: z.headless ? r.y + r.h * 0.22 : r.y, w: r.w * 1.2, h: z.headless ? r.h * 0.78 : r.h };
+    const box = (b: NBox): SRect => ({ x: r.x + b[0] * r.w, y: r.y + b[1] * r.h, w: (b[2] - b[0]) * r.w, h: (b[3] - b[1]) * r.h });
+    const head = box(m.head), armL = box(m.armL), armR = box(m.armR), body = box(m.body);
+    if (z.headless) { const cut = head.y + head.h; body.h -= cut - body.y; body.y = cut; }
     return { body, head, armL, armR, rz: r.rz, full: r };
   }
 
@@ -589,10 +589,16 @@ export class Sim {
     z.z += Math.min(1.2, 0.18 * h.dmg);
     if (z.state === 'attack') { z.state = 'walk'; z.attackT = 0; }
     this.sfx('hit', z.x, z.z, 0.9);
-    if (h.armL && !(z.armsLost & 1) && (h.armL >= 2 || this.rnd() < 0.45)) { z.armsLost |= 1; this.fling(z, 'arm', -1); }
-    if (h.armR && !(z.armsLost & 2) && (h.armR >= 2 || this.rnd() < 0.45)) { z.armsLost |= 2; this.fling(z, 'arm', 1); }
+    if (h.armL && !(z.armsLost & 1) && (h.armL >= 2 || this.rnd() < 0.45)) this.loseArm(z, 1);
+    if (h.armR && !(z.armsLost & 2) && (h.armR >= 2 || this.rnd() < 0.45)) this.loseArm(z, 2);
     if (z.hp <= 0) { this.killZombie(z, h.head >= 1 && !z.headless); return true; }
     return false;
+  }
+
+  private loseArm(z: Zombie, bit: 1 | 2) {
+    if (!z.armsLost) z.firstArm = bit;
+    z.armsLost |= bit;
+    this.fling(z, 'arm', bit === 1 ? -1 : 1);
   }
 
   killZombie(z: Zombie, popHead: boolean) {
@@ -602,12 +608,7 @@ export class Sim {
     this.sfx('splat', z.x, z.z);
     this.gib(z.x, 1.1 + z.y, z.z, popHead ? 55 : 40);
     if (popHead) { this.stats.headshots++; z.headless = true; this.fling(z, 'head', 0, 1.2); this.panel(this.pick(['HEADSHOT!', 'POP!', 'SPLAT!', 'NOGGIN NOG!']), '#ff2340'); }
-    else if (this.rnd() < 0.45) { z.headless = true; this.fling(z, 'head', 0, 0.9); }
-    if (z.look === 1) this.fling(z, 'wig', 0, 1.1);
-    if (this.rnd() < 0.6) this.fling(z, 'leg', this.rnd() < 0.5 ? -1 : 1);
-    if (!(z.armsLost & 1) && this.rnd() < 0.55) { z.armsLost |= 1; this.fling(z, 'arm', -1); }
-    if (!(z.armsLost & 2) && this.rnd() < 0.55) { z.armsLost |= 2; this.fling(z, 'arm', 1); }
-    const corpse: Debris = { x: z.x, y: 0, z: z.z + 0.2, vx: 0, vy: 0, vz: 0, rot: 0, vr: 0, kind: 'corpse', look: z.look, life: 0 };
+    const corpse: Debris = { x: z.x, y: z.y, z: z.z + 0.05, vx: 0, vy: 0, vz: 0, rot: 0, vr: 0, kind: 'corpse', look: z.look, life: 0, arms: this.reducedGore ? 0 : z.armsLost, firstArm: z.firstArm, headless: !this.reducedGore && z.headless };
     this.addDebris(corpse);
     z.corpse = corpse;
     const c = toCam(this.cam, z.x, z.z);
@@ -737,7 +738,7 @@ export class Sim {
   }
 
   private rise(z: Zombie) {
-    z.state = 'emerge'; z.emerge = 'rise'; z.t = 0; z.hp = TUNING.zombieHp; z.armsLost = 0; z.headless = false; z.y = -1.7;
+    z.state = 'emerge'; z.emerge = 'rise'; z.t = 0; z.hp = TUNING.zombieHp; z.armsLost = 0; z.firstArm = undefined; z.headless = false; z.y = -1.7;
     const c = toCam(this.cam, z.x, z.z);
     if (c.rz < 6) { z.x = z.hx; z.z = z.hz; }
     if (z.corpse) { const i = this.debris.indexOf(z.corpse); if (i >= 0) this.debris.splice(i, 1); z.corpse = null; }
@@ -833,7 +834,6 @@ export class Sim {
         const a = (i / 16) * Math.PI * 2;
         this.addParticle({ x: b.x, y: 4.45, z: b.z, vx: Math.cos(a) * 5, vy: Math.sin(a) * 4 + 2, vz: (this.rnd() - 0.5) * 3, life: 0, max: 1.6, color: '#b6ff6a', size: 2, kind: 'halo' });
       }
-      this.fling(fake, 'bossHead', 0, 1.5); this.fling(fake, 'bossArm', -1, 1.4); this.fling(fake, 'bossArm', 1, 1.4);
       this.emit({ t: 'stamp', text: 'HALO SHATTERED', color: '#b6ff6a', sub: 'DELIVER THE FINAL PRESENT' });
       const t = CHURCH.tree;
       this.tags = [{ id: 'churchTree', label: 'DELIVER THE FINAL PRESENT', enabled: true, x: t.x, y: 3.6, z: t.z }];
@@ -1112,7 +1112,7 @@ export class Sim {
     this.addDebris({
       x: z.x + sx * 0.3, y: kind === 'head' || kind === 'bossHead' || kind === 'wig' ? 1.6 + z.y : kind === 'leg' ? 0.5 : 1.2 + z.y, z: z.z,
       vx: sx * (1 + this.rnd() * 2.5) * power, vy: (3 + this.rnd() * 3) * power, vz: (-this.rnd() * 3 + 0.5) * power,
-      rot: this.rnd() * 6, vr: (this.rnd() - 0.5) * 18, kind, look: z.look, life: 0,
+      rot: this.rnd() * 6, vr: (this.rnd() - 0.5) * 18, kind, look: z.look, life: 0, side,
     });
   }
 

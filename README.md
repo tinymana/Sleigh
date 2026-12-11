@@ -100,3 +100,13 @@ Dev shortcuts: `?chapter=1` or `?chapter=4` opens a chapter card directly; add `
 The public site lives in `site/` (plain HTML/CSS, web-sized art in `site/assets/`).
 `npm run build:pages` builds the game into `dist-pages/play/` and copies the site to `dist-pages/`,
 which is what the GitHub Pages workflow deploys: the site at https://tinymana.github.io/Sleigh/ and the game at `/play/`.
+
+## Sprites
+
+Painted characters live in `public/assets/sprites/<character>/` (queen, gym, jesus): five poses
+(`walk`, `walk_l`, `walk_r`, `lunge`, `death`, all on one canvas with a bottom-centre pivot) plus gore
+pieces (`arm_l`, `arm_r`, `head`). `walk_l` / `walk_r` mean the character's own left / right arm is gone.
+They are made from the art packs with `python3 scripts/prep_sprites.py <unzipped-packs-dir>`, which adds the
+outer ink line, the queen's neon grade, and resizes to WebP. Hit boxes for each character are in
+`SPRITES` in `src/config.ts`; if new art is added, measure its head and arms on the walk pose and add a row.
+If a sprite is missing the game falls back to the old ink drawings.
