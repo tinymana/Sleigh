@@ -561,8 +561,16 @@ export class Sim {
     const pHit = new Set<Projectile>();
     let bossDmg = 0, any = false;
     const bossR = this.boss && this.boss.state !== 'dead' && this.boss.state !== 'enter' ? this.bossRects() : null;
+    // shotgun up close: the nearer the zombie you're aiming at, the wider and harder the blast
+    let close = 0;
+    if (pellets > 1) {
+      let rz = Infinity;
+      for (const b of bodies) if (b.kind === 'z' && inRect({ x: b.r.body.x - R, y: b.r.body.y - R, w: b.r.body.w + 2 * R, h: b.r.body.h + 2 * R }, ax, ay)) rz = Math.min(rz, b.rz);
+      close = Math.max(0, Math.min(1, (TUNING.closeRange - rz) / (TUNING.closeRange - 2.5)));
+    }
+    const spreadR = R * (1 + TUNING.closeSpread * close), zPower = power * (1 + TUNING.closeDamage * close);
     for (let i = 0; i < pellets; i++) {
-      const a = this.rnd() * Math.PI * 2, d = Math.sqrt(this.rnd()) * R * (i === 0 ? 0.15 : 1);
+      const a = this.rnd() * Math.PI * 2, d = Math.sqrt(this.rnd()) * spreadR * (i === 0 ? 0.15 : 1);
       const px = ax + Math.cos(a) * d, py = ay + Math.sin(a) * d;
       let nearest = Infinity, done = false;
       for (const b of bodies) {
@@ -571,10 +579,11 @@ export class Sim {
           if (!inRect(rr.body, px, py)) continue;
           const z = b.z;
           const h = zHits.get(z) ?? { dmg: 0, head: 0, armL: 0, armR: 0 };
-          if (!z.headless && inRect(rr.head, px, py)) { h.dmg += 2 * power; h.head++; }
-          else if (!(z.armsLost & 1) && inRect(rr.armL, px, py)) { h.dmg += power; h.armL += Math.min(2, power); }
-          else if (!(z.armsLost & 2) && inRect(rr.armR, px, py)) { h.dmg += power; h.armR += Math.min(2, power); }
-          else h.dmg += power;
+          if (h.dmg >= z.hp) continue; // already a goner: the pellet carries on into whoever is next
+          if (!z.headless && inRect(rr.head, px, py)) { h.dmg += 2 * zPower; h.head++; }
+          else if (!(z.armsLost & 1) && inRect(rr.armL, px, py)) { h.dmg += zPower; h.armL += Math.min(2, power); }
+          else if (!(z.armsLost & 2) && inRect(rr.armR, px, py)) { h.dmg += zPower; h.armR += Math.min(2, power); }
+          else h.dmg += zPower;
           zHits.set(z, h);
           this.bleedAt(z.x, z.z, px, py);
         } else if (b.kind === 's') {

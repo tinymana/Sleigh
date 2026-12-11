@@ -74,11 +74,14 @@ export const TUNING = {
   hurtInvuln: 0.9,
   shellsLoadedMax: 2,
   startSpare: 70,
-  pellets: 7,
+  pellets: 9,
   /** Pellet scatter radius as a fraction of view height (light-gun spread). */
   spread: 0.045,
-  shotCooldown: 0.22,
-  reloadTime: 0.85,
+  shotCooldown: 0.16,
+  reloadTime: 0.6,
+  /** Shotgun up close (light-gun feel): within closeRange metres the spread opens up and pellets hit harder,
+   *  so a point-blank blast can drop a tight group of two or three. */
+  closeRange: 6, closeSpread: 4.0, closeDamage: 1.2,
 
   giftFlight: 0.75,
   giftBlast: 2.2, // world-unit radius of a missed gift's festive explosion
