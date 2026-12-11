@@ -2,6 +2,7 @@
 
 Usage: python3 scripts/prep_sprites.py <packs-dir>
        python3 scripts/prep_sprites.py --survivor <id> <scared.png> <saved.png>
+       python3 scripts/prep_sprites.py --pair <id> <nameA> <a.png> <nameB> <b.png>   (props, e.g. the finale tree)
   <packs-dir> holds the unzipped packs: queen/, glutes/, jesus/ (each with manifest.json).
 
 For every pose: clears faint alpha noise, adds a heavy outer ink stroke to match the
@@ -131,7 +132,13 @@ def survivor(sid, scared, saved):
 
 
 if __name__ == '__main__':
-    if sys.argv[1] == '--survivor':
+    if sys.argv[1] == '--pair':
+        _, _, sid, na, fa, nb, fb = sys.argv[:7]
+        for src, dst in ((fa, na), (fb, nb)):
+            img = clean(cv2.imread(src, cv2.IMREAD_UNCHANGED))
+            img = ink_stroke(img, max(3, img.shape[0] // 220))
+            print(dst, save(img, OUT / sid / f'{dst}.webp', height=1024))
+    elif sys.argv[1] == '--survivor':
         survivor(sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4]))
     else:
         main(Path(sys.argv[1]))

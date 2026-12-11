@@ -16,6 +16,17 @@ export interface SurvivorDef {
 }
 export interface BarkDef { at: number; text: string }
 
+/**
+ * Painted backdrop: replaces the drawn set. The painting is matched to the camera standing at z = zRef
+ * (eye height 1.6, the plate's vanishing point at vp, in plate pixels, on the horizon; the horizon height
+ * comes from vp). When the camera moves up the plate zooms so the ground `match` units ahead stays lined up,
+ * and sideways moves (boss lanes) slide it as if `match` units away. fg is a transparent foreground frame that
+ * rushes past and fades as the camera advances.
+ * Ground pixel -> world: x = 1.6*(px - vpx)/(py - vpy), z = zRef + 1.6*0.95*plateHeight/(py - vpy).
+ */
+export interface PlateDef { bg: string; fg?: string; vp: [number, number]; size: [number, number]; zRef: number; match: number }
+const PLATE: [number, number] = [1672, 941];
+
 export interface ShotDef {
   id: string;
   kind: SceneKind;
@@ -26,13 +37,7 @@ export interface ShotDef {
   chimneys: ChimneyDef[];
   survivors: SurvivorDef[];
   barks: BarkDef[];
-  /**
-   * Painted backdrop: replaces the drawn set. The painting is matched to the camera standing at z = zRef
-   * (eye height 1.6, the plate's vanishing point at vp, in plate pixels, on the horizon). When the camera
-   * moves up the street the plate zooms so the ground `match` units ahead stays lined up.
-   * fg is a transparent foreground frame for the first stop that slides past as the camera advances.
-   */
-  plate?: { bg: string; fg?: string; vp: [number, number]; size: [number, number]; zRef: number; match: number };
+  plate?: PlateDef;
 }
 
 export type BossKind = 'rudolph' | 'jesus';
@@ -46,6 +51,8 @@ export interface ChapterDef {
   shots: ShotDef[];
   boss: BossKind;
   arena: 'lot' | 'church';
+  /** Painted boss arena (camera at z 0; lanes slide it sideways). */
+  arenaPlate?: PlateDef;
   bossName: string;
   bossTag: string;
   bossIntro: string;
@@ -58,7 +65,7 @@ const crash: ShotDef = {
   id: 'c1-crash', kind: 'blvd', enter: 'cut',
   // Painted boulevard. Positions below are read off the painting (see plate): the manhole is at (-2, 13.3),
   // the Glitter Box and Santa's Lap Lounge doors at x = -13.6 / +13.2, z = 19.5.
-  plate: { bg: 'blvd-plate.webp', fg: 'blvd-fg.webp', vp: [836, 562], size: [1672, 941], zRef: 1.2, match: 12 },
+  plate: { bg: 'blvd-plate.webp', fg: 'blvd-fg.webp', vp: [836, 562], size: PLATE, zRef: 1.2, match: 12 },
   keys: [
     { t: 0, x: 0.4, z: 0, y: 0.5, roll: 0.25, yaw: 0.2, hz: 0.597 }, { t: 1.4, x: 0.2, z: 0.6, y: 1.6, roll: 0, yaw: 0.05, hz: 0.597 },
     { t: 2.2, x: 0, z: 1.2, hz: 0.597 }, { t: 4.0, x: 0, z: 4.5, hz: 0.597 }, { t: 6.6, x: 0, z: 24, hz: 0.597 },
@@ -113,6 +120,8 @@ const rooftops: ShotDef = {
 
 const pool: ShotDef = {
   id: 'c1-pool', kind: 'pool', enter: 'splash',
+  // Painted pool: water spans x -4.6..4.0 from z 6.6 out; the cabana chimney top is at (17.1, 10, 28.5).
+  plate: { bg: 'pool-plate.webp', fg: 'pool-fg.webp', vp: [836, 505], size: PLATE, zRef: 2.5, match: 10 },
   keys: [{ t: 0, x: 0, z: 0 }, { t: 1.6, x: 0, z: 2.5 }, { t: 4.6, x: 0.6, z: 9, yaw: 0.08 }],
   holds: [{ at: 1.6, until: 'clear', group: 'a', max: 14 }],
   spawns: [
@@ -121,12 +130,12 @@ const pool: ShotDef = {
     { at: 2.4, x: 0, z: 11, emerge: 'rise', group: 'a', look: 1 },
     { at: 3.8, x: -4.6, z: 6, emerge: 'door', ex: -1.4, group: 'a', look: 3 },
   ],
-  chimneys: [{ id: 'p1', x: 4.2, y: 3.1, z: 12.5 }],
+  chimneys: [{ id: 'p1', x: 17.1, y: 9.6, z: 28.5 }],
   survivors: [
     {
-      id: 'mary', at: 1.2, x: -4.2, z: 10.5, name: 'MARY CHRISTMESS', look: 1,
+      id: 'mary', at: 1.2, x: -6.5, z: 11, name: 'MARY CHRISTMESS', look: 1,
       thanks: 'You saved my lace front AND my life. Have a heart, honey!', reward: 'life',
-      attacker: { x: -5.2, z: 13, look: 0, emerge: 'walk' },
+      attacker: { x: -9.5, z: 14.5, look: 0, emerge: 'walk' },
     },
   ],
   barks: [{ at: 0.4, text: 'Pool party. Zombie edition. Nobody brought towels.' }],
@@ -135,6 +144,7 @@ const pool: ShotDef = {
 export const CHAPTER1: ChapterDef = {
   id: 1, title: 'THE BOULEVARD', sub: 'WEST HOLLYWEIRD, 11:02 PM', loader: 'ch1', gifts: 6,
   shots: [crash, rooftops, pool], boss: 'rudolph', arena: 'lot',
+  arenaPlate: { bg: 'lot-plate.webp', fg: 'lot-fg.webp', vp: [838, 384], size: PLATE, zRef: 0, match: 10 },
   bossName: 'RUDOLPH', bossTag: 'THE RED-NOSED ROADKILL',
   bossIntro: 'Rudolph?! You were supposed to be the {beep} designated driver!',
   bossOutro: 'Nose-ectomy. Merry Christmas, buddy.',
@@ -149,6 +159,9 @@ export const CHAPTER1: ChapterDef = {
 
 const hill: ShotDef = {
   id: 'c4-hill', kind: 'hill', enter: 'cut',
+  // Painted graveyard hill. The ground climbs toward the church, so the rectory chimney is placed by its
+  // screen position at `match` distance: (14.2, 7.5, 26).
+  plate: { bg: 'hill-plate.webp', fg: 'hill-fg.webp', vp: [802, 438], size: PLATE, zRef: 4, match: 22 },
   keys: [{ t: 0, x: 0, z: 0 }, { t: 1.8, x: 0, z: 4 }, { t: 4.8, x: 0, z: 13 }, { t: 7.4, x: 0, z: 22 }],
   holds: [
     { at: 1.8, until: 'clear', group: 'a', max: 12 },
@@ -161,7 +174,7 @@ const hill: ShotDef = {
     { at: 5.2, x: -3, z: 18, emerge: 'rise', group: 'b', look: 1 },
     { at: 5.8, x: 3.4, z: 19, emerge: 'rise', group: 'b', look: 4 },
   ],
-  chimneys: [{ id: 'h1', x: 5.2, y: 3.6, z: 17 }],
+  chimneys: [{ id: 'h1', x: 14.2, y: 7.1, z: 26 }],
   survivors: [
     {
       id: 'anita', at: 4.9, x: -5, z: 16, name: 'ANITA NOG', look: 1,
@@ -178,6 +191,7 @@ const hill: ShotDef = {
 export const CHAPTER4: ChapterDef = {
   id: 4, title: 'MIDNIGHT MASSACRE', sub: 'ST. TINSELTOWN, 11:58 PM', loader: 'ch4', gifts: 2,
   shots: [hill], boss: 'jesus', arena: 'church',
+  arenaPlate: { bg: 'church-plate.webp', vp: [836, 560], size: PLATE, zRef: 0, match: 10 },
   bossName: 'ZOMBIE JESUS', bossTag: 'THE BIRTHDAY BOY',
   bossIntro: "Oh, come ON. It's YOUR {beep} birthday!",
   bossOutro: 'Happy birthday. Sorry about the halo.',
@@ -188,13 +202,16 @@ export const CHAPTERS: Record<1 | 4, ChapterDef> = { 1: CHAPTER1, 4: CHAPTER4 };
 // ---------------------------------------------------------------- arena geometry
 
 export const LOT = {
-  wreck: { x: 0, z: 18 },
+  // the painted sleigh sits ~9 units out
+  wreck: { x: 0, z: 9.2 },
 };
 
 export const CHURCH = {
   chapelZ: 30,
   doorZ: 27,
-  tree: { x: 5.2, z: 26.5 },
+  // on the painted church: the clear snow right of the steps, and the empty bell arch in the tower
+  tree: { x: 6.5, z: 13 },
+  bell: { x: 7.2, y: 14.1, z: 27 },
   plots: [
     { x: -6, z: 8 }, { x: -9, z: 13 }, { x: -6, z: 18 }, { x: -9, z: 23 },
     { x: 6, z: 8 }, { x: 9, z: 13 }, { x: 6, z: 18 }, { x: 9, z: 23 },

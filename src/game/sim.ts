@@ -240,7 +240,9 @@ export class Sim {
     this.scene = this.chapter.arena;
     this.chimneys = [];
     this.lane = 1;
-    this.cam.x = TUNING.laneX[1]; this.cam.z = 0; this.cam.y = 1.6; this.cam.yaw = 0; this.cam.roll = 0; this.cam.hz = 0.42; this.syncHorizon();
+    this.cam.x = TUNING.laneX[1]; this.cam.z = 0; this.cam.y = 1.6; this.cam.yaw = 0; this.cam.roll = 0;
+    const ap = this.chapter.arenaPlate;
+    this.cam.hz = ap ? ap.vp[1] / ap.size[1] : 0.42; this.syncHorizon();
     const kind = this.chapter.boss;
     const base: Boss = {
       kind, x: 0, z: 0, hp: 0, maxHp: 0, state: 'enter', t: 0, phase: 1, next: '',
@@ -362,6 +364,7 @@ export class Sim {
       }
     }
     evalPath(s.keys, this.railT, this.cam);
+    if (s.plate) this.cam.hz = s.plate.vp[1] / s.plate.size[1];
     this.syncHorizon();
     if (!this.holding && this.railT < s.keys[s.keys.length - 1].t) this.cam.y += Math.abs(Math.sin(this.railT * 9)) * 0.05;
   }

@@ -6,7 +6,7 @@ import { CHURCH, LOT } from '../game/chapters';
 import { PALETTE as C, TUNING, zcharFor, SURVIVOR_ART } from '../config';
 import { Sprites, drawSprite, drawPart, drawCollapse, walkPose } from './sprites';
 import type { Img } from '../core/assets';
-import type { ShotDef } from '../game/chapters';
+import type { PlateDef } from '../game/chapters';
 import * as I from './ink';
 
 type V3 = [number, number, number];
@@ -221,11 +221,11 @@ export class View3D {
     if (this.cam.roll) { g.translate(this.v.w / 2, this.v.h / 2); g.rotate(this.cam.roll); g.translate(-this.v.w / 2, -this.v.h / 2); }
     switch (sim.scene) {
       case 'blvd': if (!this.plateBg(sim)) this.blvd(); break;
-      case 'roof': this.roof(); break;
-      case 'pool': this.pool(); break;
-      case 'lot': this.lot(sim); break;
-      case 'hill': this.hill(); break;
-      case 'church': this.church(sim); break;
+      case 'roof': if (!this.plateBg(sim)) this.roof(); break;
+      case 'pool': if (!this.plateBg(sim)) this.pool(); break;
+      case 'lot': if (this.plateBg(sim)) this.lotWarnings(sim); else this.lot(sim); break;
+      case 'hill': if (!this.plateBg(sim)) this.hill(); break;
+      case 'church': this.church(sim, this.plateBg(sim)); break;
     }
     this.decals(sim);
     this.entities(sim);
@@ -244,11 +244,16 @@ export class View3D {
    * Place a plate so its vanishing point sits on the horizon straight down the camera's view, at a scale
    * that covers the screen. zoom stands in for walking forward (see ShotDef.plate).
    */
-  private drawPlate(p: NonNullable<ShotDef['plate']>, img: Img, zoom: number, cover: boolean, alpha = 1) {
+  /** The painting for what's on screen: the shot's, or the boss arena's. */
+  private plateFor(sim: Sim): PlateDef | undefined {
+    return sim.scene === sim.chapter.arena ? sim.chapter.arenaPlate : sim.shot?.plate;
+  }
+
+  private drawPlate(p: PlateDef, img: Img, zoom: number, cover: boolean, alpha = 1, depth = p.match) {
     const g = this.g, v = this.v, cam = this.cam;
     const [pw, ph] = p.size, [vx0, vy0] = p.vp;
     const s = Math.max(v.h / ph, v.w / pw);
-    const vx = v.w / 2 - v.F * Math.tan(cam.yaw) - cam.x * v.F / p.match, vy = v.hy;
+    const vx = v.w / 2 - v.F * Math.tan(cam.yaw) - cam.x * v.F / depth, vy = v.hy;
     let z = zoom;
     if (cover) {
       z = Math.max(z, vx / (vx0 * s), (v.w - vx) / ((pw - vx0) * s), vy / (vy0 * s), (v.h - vy) / ((ph - vy0) * s));
@@ -262,7 +267,7 @@ export class View3D {
   }
 
   private plateBg(sim: Sim): boolean {
-    const p = sim.shot?.plate;
+    const p = this.plateFor(sim);
     const img = p && this.art(p.bg);
     if (!p || !img) return false;
     const dz = Math.max(0, this.cam.z - p.zRef);
@@ -273,13 +278,14 @@ export class View3D {
 
   /** The foreground frame is a few steps away: it rushes past and fades as Santa moves up the street. */
   private plateFg(sim: Sim) {
-    const p = sim.shot?.plate;
+    const p = this.plateFor(sim);
     const img = p?.fg && this.art(p.fg);
     if (!p || !img) return;
     const near = 4, dz = Math.max(0, this.cam.z - p.zRef);
     const zoom = near / Math.max(0.4, near - dz);
     const alpha = Math.max(0, Math.min(1, 1 - (zoom - 1) / 1.2));
-    if (alpha > 0) this.drawPlate(p, img, zoom, false, alpha);
+    // a few steps away: slides further than the backdrop when Santa side-steps lanes
+    if (alpha > 0) this.drawPlate(p, img, zoom, false, alpha, 8);
   }
 
   // ---------------------------------------------------------------- sets
@@ -404,6 +410,13 @@ export class View3D {
     for (const x of [-4.5, -1.5, 1.5, 4.5]) this.ground(x - 0.06, -1, x + 0.06, 22, C.gold, false, 0.7);
     for (let z = 2; z < 22; z += 3) this.ground(-6, z, -4.5, z + 0.1, C.white, false, 0.5);
     this.snowSpecks(-14, 14, -2, 30);
+    this.lotWarnings(sim);
+    // backdrop: liquor store + chain fence
+    this.lotSet();
+  }
+
+  /** Rudolph's telegraphs: the lane he'll charge down, and where ornaments will land. */
+  private lotWarnings(sim: Sim) {
     const b = sim.boss;
     if (b && b.state === 'chargeWarn') {
       const x = TUNING.laneX[b.lane];
@@ -414,7 +427,9 @@ export class View3D {
       const x = TUNING.laneX[p.lane];
       this.ground(x - 1.2, 0.3, x + 1.2, 2.4, C.gold, false, 0.25 + 0.2 * Math.sin(this.t * 20));
     }
-    // backdrop: liquor store + chain fence
+  }
+
+  private lotSet() {
     this.poly([[-16, 0, 27], [16, 0, 27], [16, 6, 27], [-16, 6, 27]], '#30224e');
     this.wallRect(-16, 27, 16, 27, 0.35, 0.65, 0.3, 2.6, C.gold);
     this.light(0, 1.5, 26.8, 5, '255,200,58', 0.5);
@@ -454,15 +469,18 @@ export class View3D {
     for (const z of [5, 15, 25]) this.stringLights([-1.7, 0.4, z], [-1.7, 0.4, z + 8], 12, z, 0.05);
   }
 
-  private church(sim: Sim) {
+  /** painted: the church plate is already down, so only the live parts (graves, pulse, bell, tree) are drawn. */
+  private church(sim: Sim, painted = false) {
     const b = sim.boss!;
     const g = this.g;
-    this.sky(false);
-    this.ground(-15, -2, 15, 32, '#3a2e62');
-    this.ground(-1.6, -1, 1.6, 27, '#6a5a8a', true);
-    this.snowSpecks(-15, 15, -1, 30);
-    for (const x of TUNING.laneX) for (let z = 0.5; z < 3; z += 0.7) this.ground(x - 0.18, z, x + 0.18, z + 0.25, '#8a7ab8', false, 0.6);
-    for (const p of CHURCH.plots) this.ground(p.x - 0.7, p.z + 0.2, p.x + 0.7, p.z + 1.6, C.snow, false, 0.55);
+    if (!painted) {
+      this.sky(false);
+      this.ground(-15, -2, 15, 32, '#3a2e62');
+      this.ground(-1.6, -1, 1.6, 27, '#6a5a8a', true);
+      this.snowSpecks(-15, 15, -1, 30);
+      for (const x of TUNING.laneX) for (let z = 0.5; z < 3; z += 0.7) this.ground(x - 0.18, z, x + 0.18, z + 0.25, '#8a7ab8', false, 0.6);
+      for (const p of CHURCH.plots) this.ground(p.x - 0.7, p.z + 0.2, p.x + 0.7, p.z + 1.6, C.snow, false, 0.55);
+    }
     for (const m of sim.marks) {
       if (m.state === 'warn') {
         const k = m.t / 1.4, on = Math.floor(m.t * (6 + k * 10)) % 2 === 0;
@@ -479,10 +497,11 @@ export class View3D {
       }
       g.stroke();
     }
+    const z = CHURCH.chapelZ;
+    if (!painted) {
     // iron fences
     for (const s of [-1, 1]) for (let z = -1; z < 31; z += 0.8) this.poly([[s * 14, 0, z], [s * 14, 0, z + 0.08], [s * 14, 1.5, z + 0.08], [s * 14, 1.5, z]], C.ink, false);
     // chapel
-    const z = CHURCH.chapelZ;
     this.poly([[-8.8, 6.3, z - 0.1], [8.8, 6.3, z - 0.1], [0, 10.6, z - 0.1]], '#2a1a3a');
     this.poly([[-8, 0, z], [8, 0, z], [8, 6.5, z], [-8, 6.5, z]], '#5a4a7a');
     this.poly([[-8, 6.5, z], [8, 6.5, z], [0, 10, z]], '#4e4270');
@@ -500,7 +519,9 @@ export class View3D {
     this.poly([[-2.3, 13.5, z - 0.3], [2.3, 13.5, z - 0.3], [0, 16, z - 0.3]], '#2a1a3a');
     this.poly([[-0.15, 16, z - 0.31], [0.15, 16, z - 0.31], [0.15, 17.4, z - 0.31], [-0.15, 17.4, z - 0.31]], C.gold);
     this.poly([[-0.6, 16.8, z - 0.31], [0.6, 16.8, z - 0.31], [0.6, 17.05, z - 0.31], [-0.6, 17.05, z - 0.31]], C.gold);
-    const bc = this.pc(0, 11.6, z - 0.4);
+    }
+    const bell = painted ? CHURCH.bell : { x: 0, y: 11.6, z: z - 0.4 };
+    const bc = this.pc(bell.x, bell.y, bell.z);
     if (bc[2] > NEAR) {
       const k = this.v.F / bc[2];
       g.save(); g.translate(this.sx(bc), this.sy(bc)); g.rotate(b.bellSwing * 0.6);
@@ -508,8 +529,9 @@ export class View3D {
       I.poly(g, k, [-0.4, -0.3, 0.4, -0.3, 0.75, -1.4, -0.75, -1.4], '#d8a23a');
       I.ell(g, k, 0, -1.5, 0.12, 0.12, '#8a6a1a');
       g.restore();
-      if (b.state === 'bellWindup') this.light(0, 10.5, z - 0.5, 3 + Math.abs(b.bellSwing) * 3, '125,255,74', 0.6 + Math.abs(b.bellSwing) * 0.4);
+      if (b.state === 'bellWindup') this.light(bell.x, bell.y - 1.1, bell.z - 0.1, 3 + Math.abs(b.bellSwing) * 3, '125,255,74', 0.6 + Math.abs(b.bellSwing) * 0.4);
     }
+    if (!painted) {
     this.stringLights([-8.8, 6.3, z - 0.2], [0, 10.6, z - 0.2], 18, 0);
     this.stringLights([0, 10.6, z - 0.2], [8.8, 6.3, z - 0.2], 18, 2);
     for (let i = 0; i < 4; i++) {
@@ -517,15 +539,29 @@ export class View3D {
       this.poly([[-4.5, y, sz], [4.5, y, sz], [4.5, y + 0.25, sz], [-4.5, y + 0.25, sz]], '#6a5a8a');
       this.poly([[-4.5, y + 0.25, sz], [4.5, y + 0.25, sz], [4.5, y + 0.25, sz + 0.7], [-4.5, y + 0.25, sz + 0.7]], C.snow, false);
     }
+    }
     const t = CHURCH.tree;
     const blaze = sim.treeLit ? 1 + Math.min(1, sim.treeLitT) : 0.5;
-    this.bb(t.x, t.z, 0, (g2, k) => I.xmasTree(g2, k, this.t, sim.treeLit ? 1 : 0.4));
-    for (let i = 0; i < 6; i++) this.light(t.x + Math.sin(i * 2.3) * 0.9, 1 + i * 0.55, t.z - 0.2, 1.2 * blaze, hexRgb(NEON[i % 5]), 0.35 * blaze);
-    this.light(t.x, 4.1, t.z - 0.2, 1.5 * blaze, '255,200,58', 0.7 * blaze);
-    if (sim.treeLit) this.light(t.x, 2, t.z - 0.3, 7 * Math.min(1, sim.treeLitT), '255,220,140', 0.55);
+    const dark = this.art('sprites/tree/unlit.webp'), lit = this.art('sprites/tree/lit.webp');
+    if (dark && lit) {
+      // painted tree: dark until the final present lands, then it blazes on
+      const on = sim.treeLit ? Math.min(1, sim.treeLitT * 1.5) : 0;
+      this.bb(t.x, t.z, 0, (g2, k) => {
+        const h = 4.6 * k, w = h * (dark.width / dark.height);
+        if (on < 1) g2.drawImage(dark as CanvasImageSource, -w / 2, -h, w, h);
+        if (on > 0) { g2.globalAlpha = on; g2.drawImage(lit as CanvasImageSource, -w / 2, -h, w, h); g2.globalAlpha = 1; }
+      });
+    } else this.bb(t.x, t.z, 0, (g2, k) => I.xmasTree(g2, k, this.t, sim.treeLit ? 1 : 0.4));
+    // the painted tree carries its own lights: keep the added glow soft so they read
+    const soft = dark && lit ? 0.3 : 1;
+    for (let i = 0; i < 6; i++) this.light(t.x + Math.sin(i * 2.3) * 0.9, 1 + i * 0.55, t.z - 0.2, 1.2 * blaze, hexRgb(NEON[i % 5]), 0.35 * blaze * soft);
+    this.light(t.x, 4.4, t.z - 0.2, 1.5 * blaze, '255,200,58', 0.7 * blaze * (dark && lit ? 0.6 : 1));
+    if (sim.treeLit) this.light(t.x, 2, t.z - 0.3, (dark && lit ? 4 : 7) * Math.min(1, sim.treeLitT), '255,220,140', 0.55 * soft);
+    if (!painted) {
     CHURCH.plots.forEach((p, i) => this.bb(p.x, p.z, 0, (g2, k) => I.headstone(g2, k, i)));
     for (const x of [-4.6, 4.6]) { this.bb(x, 25.5, 0, (g2, k) => I.lamp(g2, k)); this.light(x + 0.7, 3.95, 25.5, 3, '255,214,140', 0.8); }
     for (const [x, zz] of [[-11, 27], [11, 28], [-16, 12], [16, 16]] as const) this.bb(x, zz, 0, (g2, k) => I.bareTree(g2, k, Math.abs(x) + zz));
+    }
     for (const m of sim.marks) {
       if (m.state === 'warn') continue;
       const rise = m.state === 'up' ? Math.min(1, m.t / 0.15) : Math.max(0, 1 - m.t / 0.4);
@@ -588,7 +624,15 @@ export class View3D {
       });
     }
     for (const c of sim.chimneys) {
-      this.bb(c.x, c.z, c.y - 1.2, (g, k) => I.chimney(g, k, c.state === 'hit', this.t));
+      if (this.plateFor(sim)) {
+        // the chimney is painted: a pulsing gold ring marks its mouth until a present lands
+        if (c.state !== 'hit') this.bb(c.x, c.z - 0.05, c.y + 0.35, (g, k) => {
+          const p = 1 + Math.sin(this.t * 6) * 0.15;
+          g.lineWidth = Math.max(3, 0.12 * k); g.strokeStyle = C.ink;
+          g.beginPath(); g.ellipse(0, 0, 0.75 * k * p, 0.3 * k * p, 0, 0, Math.PI * 2); g.stroke();
+          g.lineWidth = Math.max(2, 0.07 * k); g.strokeStyle = C.gold; g.stroke();
+        });
+      } else this.bb(c.x, c.z, c.y - 1.2, (g, k) => I.chimney(g, k, c.state === 'hit', this.t));
       if (c.state === 'open') this.light(c.x, c.y + 0.2, c.z, 1.4, '255,200,58', 0.35 + Math.sin(this.t * 6) * 0.2);
       if (c.state === 'hit') this.light(c.x, c.y + 0.5, c.z, 2.2, '255,200,58', 0.6);
     }

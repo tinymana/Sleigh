@@ -283,7 +283,8 @@ export class App {
     const cast: SpriteChar[] = chapter === 4 ? ['queen', 'gym', 'jesus', 'anita'] : ['queen', 'gym', 'rudolph', 'holly', 'mary'];
     const tasks = [this.fontsReady, this.sfx.preloadTheme(theme), this.sfx.preloadTheme(boss), this.assets.load(art.file), this.assets.load(BOSS_CARDS[CHAPTERS[chapter].boss].file),
       ...cast.flatMap((c) => spriteFiles(c).map((f) => this.assets.load(f))),
-      ...CHAPTERS[chapter].shots.flatMap((s) => (s.plate ? [s.plate.bg, s.plate.fg].filter((f): f is string => !!f) : [])).map((f) => this.assets.load(f))];
+      ...[...CHAPTERS[chapter].shots.map((s) => s.plate), CHAPTERS[chapter].arenaPlate].flatMap((p) => (p ? [p.bg, p.fg].filter((f): f is string => !!f) : [])).map((f) => this.assets.load(f)),
+      ...(chapter === 4 ? ['sprites/tree/unlit.webp', 'sprites/tree/lit.webp'].map((f) => this.assets.load(f)) : [])];
     this.card.tasks = tasks;
     for (const t of tasks) Promise.resolve(t).finally(() => { this.card.done++; });
     Promise.allSettled(tasks).then(() => { if (this.mode === 'card') { this.card.ready = true; this.music(theme); } });

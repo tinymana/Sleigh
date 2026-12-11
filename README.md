@@ -118,4 +118,4 @@ A shot can swap its drawn set for a painting (`plate` in `src/game/chapters.ts`)
 and spawn positions are read off the painting (ground pixel → world: x = 1.6·(px − vpx)/(py − vpy),
 z = zRef + 1.6·0.95·plateHeight/(py − vpy)). When the camera moves up the street the plate zooms so the
 ground `match` units ahead stays lined up, and the transparent foreground frame rushes past and fades.
-The opening of Chapter 1 (`c1-crash`) uses `blvd-plate.webp` and `blvd-fg.webp`.
+Painted so far: the boulevard, pool and graveyard hill shots, and both boss arenas (parking lot, church). `roof-fg.webp` is waiting for its rooftops plate. Chimneys on a painting are marked with a gold ring instead of drawn; the church bell is still drawn in code, placed in the painted tower arch; the finale tree is `sprites/tree/{unlit,lit}.webp`.
