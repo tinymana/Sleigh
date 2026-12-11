@@ -5,7 +5,7 @@ import { CHAPTERS, chapterLooks } from './game/chapters';
 import { Assets } from './core/assets';
 import { Sfx, Theme } from './core/audio';
 import { Input } from './core/input';
-import { loadSettings, saveSettings, Settings, recordBest, loadBest, fmtTime } from './core/settings';
+import { loadSettings, saveSettings, Settings, recordBest, loadBest, fmtTime, Board, loadScores, qualifies, addScore, cleanInitials, ScoreRow } from './core/settings';
 import { LOADERS, TITLE_FILE, BOSS_CARDS, spriteFiles, SpriteChar, SurvivorChar, SURVIVOR_ART, zcharFor, TUNING } from './config';
 import { Sprites } from './render/sprites';
 import { PhoneGun } from './core/phonegun';
@@ -215,6 +215,7 @@ export class App {
         <button data-a="ch1" autofocus>START GAME</button>
         <button data-a="ch4">MIDNIGHT MASS <small>FINALE</small></button>
         <button data-a="gun">PHONE LIGHT GUN ${this.phone.connected ? '<small>CONNECTED</small>' : ''}</button>
+        <button data-a="scores">HIGH SCORES</button>
         <button data-a="options">OPTIONS</button>
         <button data-a="credits">CREDITS</button>
         ${best.fullClear ? `<p class="best">BEST FULL CLEAR ${fmtTime(best.fullClear)}</p>` : ''}
@@ -222,9 +223,31 @@ export class App {
       ch1: () => { this.run = {}; this.startCard(1); },
       ch4: () => { this.run = {}; this.startCard(4); },
       gun: () => this.showLightGun(),
+      scores: () => this.showScores(),
       options: () => this.showOptions(() => this.showTitle()),
       credits: () => this.showCredits(),
     });
+  }
+
+  // ---------------------------------------------------------------- high scores
+  private scoreTable(b: Board, hi = -1) {
+    const rows = loadScores(b);
+    if (!rows.length) return '<p class="none">No scores yet. Go sleigh.</p>';
+    return `<table class="board">${rows.map((r, i) => `<tr${i === hi ? ' class="me"' : ''}><td>${i + 1}.</td><td>${esc(r.name)}</td><td>${r.score.toLocaleString('en-US')}</td><td>${r.rank}</td></tr>`).join('')}</table>`;
+  }
+
+  private showScores() {
+    this.menu(`
+      <div class="menu panel scores">
+        <h2>HIGH SCORES</h2>
+        <div class="boards">
+          <section><h3>THE BOULEVARD</h3>${this.scoreTable('ch1')}</section>
+          <section><h3>MIDNIGHT MASSACRE</h3>${this.scoreTable('ch4')}</section>
+          <section><h3>THE WHOLE NIGHT</h3>${this.scoreTable('run')}</section>
+        </div>
+        <p class="note">Scores are kept on this device.</p>
+        <button data-a="back" autofocus>BACK</button>
+      </div>`, { back: () => this.showTitle() });
   }
 
   // ---------------------------------------------------------------- phone light gun
@@ -448,6 +471,9 @@ export class App {
     const rec = recordBest(this.chapter === 1 ? 'ch1' : 'ch4', stats.time);
     const acc = stats.shots ? Math.round((stats.hits / stats.shots) * 100) : 0;
     const rank = gradeOf(stats, acc);
+    const board: Board = this.chapter === 1 ? 'ch1' : 'ch4';
+    const score = scoreOf(stats, acc, this.chapter);
+    const runScore = finale && this.run[1] && this.run[4] ? scoreOf(this.run[1], accOf(this.run[1]), 1) + score : 0;
     let perfectLine = '';
     let fullRec = false;
     if (finale && this.run[1] && this.run[4]) {
@@ -471,21 +497,53 @@ export class App {
             <tr><td>ACCURACY</td><td>${acc}%</td></tr>
             <tr><td>CHIMNEYS</td><td>${stats.chimneys} / ${stats.chimneysTotal}</td></tr>
             <tr><td>QUEENS SAVED</td><td>${stats.saved} / ${stats.survivorsTotal}</td></tr>
+            <tr class="score"><td>SCORE</td><td>${score.toLocaleString('en-US')}</td></tr>
+            ${runScore ? `<tr class="score"><td>WHOLE NIGHT</td><td>${runScore.toLocaleString('en-US')}</td></tr>` : ''}
           </table>
+          ${qualifies(board, score) || (runScore && qualifies('run', runScore)) ? `
+          <div class="initials">
+            <label for="initials">NEW HIGH SCORE! YOUR INITIALS</label>
+            <input id="initials" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" value="SAN">
+            <button data-a="save">SAVE</button>
+          </div>` : ''}
           ${perfectLine}
           ${finale ? '' : '<button data-a="next" autofocus>CONTINUE</button>'}
           <button data-a="retry" ${finale ? 'autofocus' : ''}>RETRY CHAPTER</button>
           ${finale ? '<button data-a="again">PLAY FROM CHAPTER 1</button>' : ''}
           <button data-a="title">TITLE SCREEN</button>
         </div>`, {
+        save: () => {
+          const input = this.ui.querySelector<HTMLInputElement>('#initials');
+          const row = (sc: number): ScoreRow => ({ name: cleanInitials(input?.value ?? ''), score: sc, rank, date: Date.now() });
+          const placed = qualifies(board, score) ? addScore(board, row(score)) : -1;
+          if (runScore && qualifies('run', runScore)) addScore('run', row(runScore));
+          const box = this.ui.querySelector<HTMLElement>('.initials');
+          if (box) box.outerHTML = `<div class="saved"><h3>${board === 'ch1' ? 'THE BOULEVARD' : 'MIDNIGHT MASSACRE'}</h3>${this.scoreTable(board, placed)}</div>`;
+          this.sfx.play('ui');
+        },
         next: () => this.startCard(4),
         retry: () => this.startCard(this.chapter),
         again: () => { this.run = {}; this.startCard(1); },
         title: () => this.showTitle(),
       });
+      const ini = this.ui.querySelector<HTMLInputElement>('#initials');
+      if (ini) {
+        ini.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') this.ui.querySelector<HTMLButtonElement>('[data-a="save"]')?.click(); });
+        ini.addEventListener('focus', () => ini.select());
+      }
     }, 900);
   }
 }
+
+const accOf = (s: ChapterStats) => (s.shots ? Math.round((s.hits / s.shots) * 100) : 0);
+
+/** Arcade points: kills and headshots, big bonuses for gifts and saves, plus accuracy and speed. */
+function scoreOf(s: ChapterStats, acc: number, chapter: number) {
+  const par = chapter === 1 ? 240 : 300;
+  return Math.round(s.kills * 100 + s.headshots * 50 + s.chimneys * 1000 + s.saved * 1500 + acc * 25 + Math.max(0, par - s.time) * 10);
+}
+
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 function gradeOf(s: ChapterStats, acc: number) {
   let score = 0;

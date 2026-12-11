@@ -51,3 +51,39 @@ export function fmtTime(sec: number): string {
   const m = Math.floor(sec / 60), s = sec - m * 60;
   return `${m}:${s.toFixed(2).padStart(5, '0')}`;
 }
+
+// ---------------------------------------------------------------- arcade high scores (this device)
+const SCORES = 'sleigh.scores.v1';
+export type Board = 'ch1' | 'ch4' | 'run';
+export interface ScoreRow { name: string; score: number; rank: string; date: number }
+export const BOARD_SIZE = 10;
+
+function allScores(): Partial<Record<Board, ScoreRow[]>> {
+  const s = storage();
+  if (!s) return {};
+  try { return JSON.parse(s.getItem(SCORES) || '{}'); } catch { return {}; }
+}
+
+export function loadScores(b: Board): ScoreRow[] { return (allScores()[b] ?? []).slice(0, BOARD_SIZE); }
+
+/** Would this score make the top ten? */
+export function qualifies(b: Board, score: number): boolean {
+  const rows = loadScores(b);
+  return score > 0 && (rows.length < BOARD_SIZE || score > rows[rows.length - 1].score);
+}
+
+/** Adds a row and returns its place (0-based), or -1 if it didn't make the board or can't be saved. */
+export function addScore(b: Board, row: ScoreRow): number {
+  const s = storage();
+  if (!s) return -1;
+  const all = allScores();
+  const rows = [...(all[b] ?? []), row].sort((x, y) => y.score - x.score || x.date - y.date).slice(0, BOARD_SIZE);
+  all[b] = rows;
+  s.setItem(SCORES, JSON.stringify(all));
+  return rows.indexOf(row);
+}
+
+/** Three arcade initials: letters and digits only, upper case. */
+export function cleanInitials(v: string): string {
+  return (v.toUpperCase().replace(/[^A-Z0-9]/g, '') + '___').slice(0, 3).replace(/_+$/, '') || 'SAN';
+}
