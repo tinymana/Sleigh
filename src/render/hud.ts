@@ -282,10 +282,17 @@ export class Hud {
     if (sim.elf.on) {
       const ey = y0 + 118 * s;
       label(g, 'ELF', x0, ey + 6 * s, 16 * s, '#2fd4d0');
+      // speedloader hot loads: those rounds glow orange
+      for (let i = 0; i < Math.min(sim.elf.hot, sim.elf.loaded); i++) {
+        const gx = x0 + 42 * s + i * 13 * s, gr = g.createRadialGradient(gx, ey, 0, gx, ey, 13 * s);
+        gr.addColorStop(0, `rgba(255,140,30,${0.75 + Math.sin(t * 10 + i) * 0.2})`); gr.addColorStop(1, 'rgba(255,140,30,0)');
+        g.fillStyle = gr; g.fillRect(gx - 13 * s, ey - 13 * s, 26 * s, 26 * s);
+      }
       for (let i = 0; i < TUNING.elfCylinder; i++) if (!icon(i < sim.elf.loaded ? UI.bullet : UI.casing, x0 + 42 * s + i * 13 * s, ey, 22 * s)) {
         g.fillStyle = i < sim.elf.loaded ? C.gold : '#555'; g.fillRect(x0 + 36 * s + i * 13 * s, ey - 9 * s, 8 * s, 18 * s);
       }
       if (sim.elf.reloadT > 0) label(g, 'RELOADING', x0 + 124 * s, ey + 6 * s, 14 * s, '#2fd4d0');
+      else if (sim.elf.hot > 0) label(g, 'HOT LOADS', x0 + 124 * s, ey + 6 * s, 14 * s, '#ff8c1e');
     }
     // chimneys + timer (right)
     const st = sim.stats;

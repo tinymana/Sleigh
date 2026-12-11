@@ -668,6 +668,13 @@ export class View3D {
       }
     }
     for (const a of sim.ammoDrops) {
+      if (a.kind === 'speedloader') {
+        // a speedloader for the elf, spinning and glowing teal where the zombie fell
+        const y = 0.45 + Math.sin(this.t * 4) * 0.06;
+        this.bb(a.x, a.z, y, (g, k) => { if (!I.bossProp(g, k, 'sprites/props/speedloader.webp', 0.55, Math.sin(this.t * 2.5) * 0.35)) I.gift(g, k, 1, 0); });
+        this.light(a.x, 0.6, a.z, 0.9, '47,212,208', 0.6);
+        continue;
+      }
       // a present full of shells, bobbing where the zombie fell
       this.bb(a.x, a.z, 0.3 + Math.sin(this.t * 4) * 0.05, (g, k) => I.gift(g, k * 1.2, 2, Math.sin(this.t * 3) * 0.15));
       this.light(a.x, 0.5, a.z, 0.8, '255,200,58', 0.5);

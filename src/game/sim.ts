@@ -92,7 +92,7 @@ export class Sim {
   hp = TUNING.playerHp;
   loaded = TUNING.shellsLoadedMax;
   /** Player 2: Santa's Little Helper. Shares Santa's hearts and gifts; joins when a second phone does. */
-  elf = { on: false, loaded: TUNING.elfCylinder, reloadT: 0, cd: 0, recoil: 0, muzzle: 0, shots: 0 };
+  elf = { on: false, loaded: TUNING.elfCylinder, reloadT: 0, cd: 0, recoil: 0, muzzle: 0, shots: 0, /** double-damage rounds left from a speedloader */ hot: 0 };
   spare: number;
   gifts: number;
   present: boolean; // the final present (chapter 4)
@@ -113,7 +113,7 @@ export class Sim {
   lens: LensSplat[] = [];
   tags: Tag[] = [];
   marks: Mark[] = [];
-  ammoDrops: { id: number; x: number; z: number; t: number }[] = [];
+  ammoDrops: { id: number; x: number; z: number; t: number; kind?: 'shells' | 'speedloader' }[] = [];
   scene: string;
 
   shotIdx = -1;
@@ -525,7 +525,8 @@ export class Sim {
     this.stats.shots++;
     this.sfx('pistol');
     // one heavy, accurate bullet
-    const r = this.blast(ax, ay, 1, TUNING.spread * this.view.h, TUNING.elfDamage);
+    const hot = e.hot > 0; if (hot) e.hot--;
+    const r = this.blast(ax, ay, 1, TUNING.spread * this.view.h, TUNING.elfDamage * (hot ? 2 : 1));
     if (!(r.heads && this.elfSay(ELF.headshot, 0.3, 8)) && r.kills) this.elfSay(ELF.kill, 0.12, 10);
     if (e.loaded === 0) this.elfReload();
   }
@@ -603,7 +604,14 @@ export class Sim {
     if (bossDmg) this.damageBoss(bossDmg);
     for (const a of this.ammoDrops) {
       const r = billboardRect(this.view, this.cam, a.x, a.z, 0.9, 0.7, 0);
-      if (r && inRect({ x: r.x - 10, y: r.y - 10, w: r.w + 20, h: r.h + 20 }, ax, ay)) { this.spare += 4; a.t = 99; this.sfx('pickup'); this.emit({ t: 'toast', text: '+4 SHELLS' }); }
+      if (!r || !inRect({ x: r.x - 10, y: r.y - 10, w: r.w + 20, h: r.h + 20 }, ax, ay)) continue;
+      a.t = 99; this.sfx('pickup');
+      if (a.kind === 'speedloader') {
+        const e = this.elf;
+        e.loaded = TUNING.elfCylinder; e.reloadT = 0; e.hot = TUNING.elfCylinder;
+        this.sfx('reload', undefined, undefined, 0.8);
+        this.emit({ t: 'toast', text: 'SPEEDLOADER! HOT LOADS' });
+      } else { this.spare += 4; this.emit({ t: 'toast', text: '+4 SHELLS' }); }
     }
     this.ammoDrops = this.ammoDrops.filter((a) => a.t < 30);
     return { kills, heads };
@@ -813,6 +821,9 @@ export class Sim {
     this.killTimes = this.killTimes.filter((t) => this.time - t < 3);
     if (this.killTimes.length >= 3) { this.killTimes = []; this.bark(this.pick(BARKS.streak)); }
     if (this.phase === 'boss' && this.chapter.boss !== 'rudolph' && !this.spawningStopped && this.rnd() < 0.5) this.ammoDrops.push({ id: z.id, x: z.x, z: z.z, t: 0 });
+    // two players: now and then a zombie coughs up a speedloader for the elf (one at a time)
+    else if (this.elf.on && !this.spawningStopped && this.elf.hot === 0 && !this.ammoDrops.some((a) => a.kind === 'speedloader') && this.rnd() < TUNING.speedloaderChance)
+      this.ammoDrops.push({ id: z.id, x: z.x, z: z.z, t: 0, kind: 'speedloader' });
   }
 
   hurt(fromX: number, fromZ: number) {

@@ -293,7 +293,7 @@ export function jesus(g: G, k: number, o: { walk: number; state: string; flash: 
 // Presents, Rudolph's ornaments and grave hands use painted art once it's loaded (set by the app).
 let art: (file: string) => CanvasImageSource & { width: number; height: number } | undefined = () => undefined;
 export function setPropArt(get: typeof art) { art = get; }
-export const PROP_FILES = ['sprites/props/gift-a.webp', 'sprites/props/gift-b.webp', 'sprites/props/ornament.webp'];
+export const PROP_FILES = ['sprites/props/gift-a.webp', 'sprites/props/gift-b.webp', 'sprites/props/ornament.webp', 'sprites/props/speedloader.webp'];
 
 function painted(g: G, file: string, k: number, wWorld: number, cy: number, rot: number): boolean {
   const im = art(file);

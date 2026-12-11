@@ -447,3 +447,24 @@ describe('Voices: Zombie Jesus and the elf', () => {
     }
   });
 });
+
+describe('Speedloader pickups', () => {
+  it('only drop with a second player; shooting one reloads the elf with six double-damage rounds', () => {
+    const solo = new Sim(1, { seed: 3 }); solo.begin();
+    bot(solo, () => solo.phase === 'done', 300);
+    expect(solo.ammoDrops.some((a) => a.kind === 'speedloader')).toBe(false);
+
+    const s = new Sim(1, { seed: 3 }); s.begin(); s.elf.on = true;
+    let found: Sim['ammoDrops'][number] | undefined, t = 0;
+    while (!found && t < 200 && !s.dead && s.phase !== 'done') { bot(s, () => true, 0); s.update(1 / 60, { ...NO_INPUT }); t += 1 / 60;
+      // keep the bot playing Santa
+      bot(s, () => s.ammoDrops.some((a) => a.kind === 'speedloader') || s.phase === 'done', 2);
+      found = s.ammoDrops.find((a) => a.kind === 'speedloader'); }
+    expect(found).toBeTruthy();
+    s.elf.loaded = 1;
+    const r = billboardRect(s.view, s.cam, found!.x, found!.z, 0.9, 0.7, 0)!;
+    s.update(1 / 60, { ...NO_INPUT, fire2: true, ax2: r.x + r.w / 2, ay2: r.y + r.h / 2 });
+    expect(s.elf.hot).toBe(TUNING.elfCylinder);
+    expect(s.elf.loaded).toBe(TUNING.elfCylinder);
+  });
+});

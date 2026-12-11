@@ -95,6 +95,8 @@ export const TUNING = {
   rudolphHp: 90,
   /** Santa's Little Helper (player 2): a six-shot revolver, one heavy bullet per pull, spare ammo never runs out. */
   elfCylinder: 6, elfReload: 1.1, elfCooldown: 0.2, elfDamage: 3,
+  /** chance a kill drops a speedloader in two-player (hot loads: next cylinder hits twice as hard) */
+  speedloaderChance: 0.07,
   chadHp: 110,
   gangreneHp: 120,
   mallsantaHp: 130,
