@@ -134,20 +134,26 @@ export class Hud {
     if (input.weapon !== this.held) { this.held = input.weapon; this.swapAt = t; }
     const gift = this.held === 'gift';
     const def = gift ? FP.cannon : FP.shotgun, img = gift ? can : gun;
-    // the frames were painted for a 16:9 screen; keep the weapon a steady size on any shape
-    const sc = Math.min(h / 941, w / 1300);
+    // keep the weapon under about half the screen wide and 45% tall, whatever the screen shape (phone, iPad, desktop)
+    const sc = Math.min(h * 0.44 / img.height, w * 0.48 / img.width);
+    // the art stops at the sleeves: park it past the bottom-right corner so those cut edges never show
+    const over = 40 * sc;
     const swap = Math.min(1, (t - this.swapAt) / 0.28), rise = 1 - (1 - swap) * (1 - swap);
-    const gx = w - (img.width - def.grip[0]) * sc, gy = h - (img.height - def.grip[1]) * sc;
-    // aim: turn toward the reticle, a fraction of the way
+    // follow the aim by sliding (left and down only within the overscan), with just a hint of tilt
+    const tx = Math.max(-over * 0.8, Math.min(over * 0.5, (input.x - w * 0.62) * 0.06));
+    const ty = Math.max(0, Math.min(over * 0.6, (input.y - h * 0.45) * 0.05));
+    const gx = w + over - (img.width - def.grip[0]) * sc + tx, gy = h + over - (img.height - def.grip[1]) * sc + ty;
     const base = Math.atan2(def.muzzle[1] - def.grip[1], def.muzzle[0] - def.grip[0]);
     const want = Math.atan2(input.y - gy, input.x - gx);
-    let rot = Math.max(-0.22, Math.min(0.22, (want - base) * 0.45));
-    let back = 0, drop = (1 - rise) * h * 0.45;
+    let rot = (want - base) * 0.25;
+    let back = 0, drop = (1 - rise) * h * 0.5;
     if (gift) back = sim.lob * 40 * sc;
     else {
-      back = sim.recoil * 60 * sc; rot -= sim.recoil * 0.07;
-      if (sim.reloadT > 0) { const k = 1 - sim.reloadT / TUNING.reloadTime; rot += Math.sin(k * Math.PI) * 0.35; drop += Math.sin(k * Math.PI) * 90 * sc; }
+      back = sim.recoil * 60 * sc; rot -= sim.recoil * 0.05;
+      if (sim.reloadT > 0) { const k = 1 - sim.reloadT / TUNING.reloadTime; drop += Math.sin(k * Math.PI) * 120 * sc; back += Math.sin(k * Math.PI * 2) * 18 * sc; }
     }
+    // any more tilt than this would swing a sleeve end into view
+    rot = Math.max(-0.06, Math.min(0.06, rot));
     g.save();
     g.translate(gx + back, gy + drop + back * 0.5);
     g.rotate(rot);
