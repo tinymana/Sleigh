@@ -419,7 +419,7 @@ const concourse: ShotDef = {
     { at: 0.8, x: -5.4, z: 7.5, emerge: 'door', ex: 1.2, group: 'a' },
     { at: 1.3, x: 2.6, z: 10, emerge: 'walk', group: 'a' },
     { at: 1.9, x: 5.4, z: 8, emerge: 'door', ex: -1.2, group: 'a', spd: 1.2 },
-    { at: 2.5, x: -2.8, z: 11, emerge: 'walk', group: 'a' },
+    { at: 2.5, x: 3.6, z: 12, emerge: 'walk', group: 'a' }, // kept clear of Wrappunzel on the left
     { at: 3.1, x: 1.0, z: 13.5, emerge: 'walk', group: 'a', spd: 1.5 },
     { at: 3.7, x: -5.6, z: 10, emerge: 'door', ex: 1.2, group: 'a' },
     { at: 4.3, x: 5.6, z: 11, emerge: 'door', ex: -1.2, group: 'a', spd: 1.4 },
@@ -437,7 +437,13 @@ const concourse: ShotDef = {
     { at: 12.2, x: 2.2, z: 14, emerge: 'walk', group: 'b' },
   ],
   chimneys: [],
-  survivors: [],
+  survivors: [
+    {
+      id: 'wrappunzel', at: 2.2, x: -3.0, z: 7.5, name: 'WRAPPUNZEL', look: 1,
+      thanks: "Wrapped, tagged and saved! Here's a heart, gift-wrapped!", reward: 'life',
+      attacker: { x: -5.4, z: 10, look: 0, emerge: 'door', ex: 1.2 }, // bursts out of a shuttered shop
+    },
+  ],
   barks: [
     { at: 0.4, text: "The mall. Santa's sack is empty, so... shopping trip." },
     { at: 4.4, text: 'Swole Night has a mall location? Of course it does.' },

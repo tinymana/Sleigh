@@ -112,8 +112,8 @@ export type ZChar = 'clubkid' | 'queen' | 'leather' | 'santa' | 'church' | 'gym'
   | 'bible' | 'samples' | 'cart' | 'star' | 'mallcop' | 'king' | 'bombshell' | 'reindeermom' | 'contest' | 'gaga';
 export type SpriteChar = ZChar | 'jesus' | 'rudolph' | 'chad' | 'gangrene' | 'mallsanta' | SurvivorChar;
 /** Survivors with painted art, by survivor id (others still use the ink drawing). */
-export type SurvivorChar = 'holly' | 'mary' | 'anita' | 'barbie' | 'ivana';
-export const SURVIVOR_ART: Record<string, SurvivorChar | undefined> = { holly: 'holly', mary: 'mary', anita: 'anita', barbie: 'barbie', ivana: 'ivana' };
+export type SurvivorChar = 'holly' | 'mary' | 'anita' | 'barbie' | 'ivana' | 'wrappunzel';
+export const SURVIVOR_ART: Record<string, SurvivorChar | undefined> = { holly: 'holly', mary: 'mary', anita: 'anita', barbie: 'barbie', ivana: 'ivana', wrappunzel: 'wrappunzel' };
 // Looks 8 and 9 are taken by the Rudolph and Jesus corpses, so the newer cast continues at 10.
 const ZCHARS: Record<number, ZChar> = {
   0: 'clubkid', 1: 'queen', 2: 'leather', 3: 'santa', 4: 'church', 5: 'gym',
@@ -241,6 +241,7 @@ export const SPRITES: Record<SpriteChar, SpriteMeta> = {
   mary: { h: 2.1, aspect: 2 / 3, head: [0.28, 0.02, 0.72, 0.24], armL: [0, 0, 0, 0], armR: [0, 0, 0, 0], body: [0.12, 0.02, 0.84, 1], armPart: 0, headPart: 0, fall: -1 },
   barbie: { h: 2.42, aspect: 2 / 3, head: [0.33, 0.11, 0.63, 0.3], armL: [0, 0, 0, 0], armR: [0, 0, 0, 0], body: [0.24, 0.02, 0.76, 1], armPart: 0, headPart: 0, fall: -1 },
   ivana: { h: 2.3, aspect: 2 / 3, head: [0.36, 0.1, 0.62, 0.24], armL: [0, 0, 0, 0], armR: [0, 0, 0, 0], body: [0.25, 0.04, 0.75, 1], armPart: 0, headPart: 0, fall: -1 },
+  wrappunzel: { h: 2.55, aspect: 2 / 3, head: [0.37, 0.16, 0.6, 0.32], armL: [0, 0, 0, 0], armR: [0, 0, 0, 0], body: [0.24, 0.14, 0.76, 1], armPart: 0, headPart: 0, fall: -1 },
   anita: { h: 2.15, aspect: 2 / 3, head: [0.2, 0.02, 0.75, 0.3], armL: [0, 0, 0, 0], armR: [0, 0, 0, 0], body: [0.1, 0.03, 0.82, 1], armPart: 0, headPart: 0, fall: -1 },
   jesus: { h: 5.03, aspect: 2 / 3, head: [0.42, 0.08, 0.62, 0.22], armL: [0.06, 0.3, 0.3, 0.6], armR: [0.7, 0.3, 0.97, 0.6], body: [0.25, 0.04, 0.78, 1], armPart: 1.5, headPart: 1.0, fall: -1 },
 };
@@ -251,4 +252,4 @@ export const SURVIVOR_POSES = ['scared', 'saved'] as const;
 export const spriteFiles = (ch: SpriteChar) =>
   (ch in SURVIVOR_POSES_BY ? [...SURVIVOR_POSES] : [...SPRITE_POSES, ...SPRITE_PARTS, ...(SPRITES[ch].crawl ? ['crawl'] : []), ...(SPRITES[ch].extra ?? [])])
     .filter((n) => !SPRITES[ch].missing?.includes(n)).map((n) => spriteFile(ch, n));
-const SURVIVOR_POSES_BY: Record<string, true> = { holly: true, mary: true, anita: true, barbie: true, ivana: true };
+const SURVIVOR_POSES_BY: Record<string, true> = { holly: true, mary: true, anita: true, barbie: true, ivana: true, wrappunzel: true };
