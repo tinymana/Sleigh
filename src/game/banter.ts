@@ -160,6 +160,10 @@ export const BANTER: Record<number, ZombieVoice> = {
     { line: 'Make Christmas GAGA again!', reply: 'Sir, this is a zombie apocalypse.' },
     { line: "Santa, you're a little monster too!", reply: 'LITTLE? Have you SEEN my sack?' },
   ] },
+  46: { name: 'CONTEST WINNER', lines: [
+    { line: 'I got SECOND place, Santa! SECOND!', reply: 'Story of your life, pal.' },
+    { line: 'Do my jingle bells bother you?', reply: 'Not for long.' },
+  ] },
   41: { name: 'MALL COP', lines: [
     { line: "Halt! Mall's closed, sir!", reply: 'So is your casket.' },
     { line: "I'm gonna need to see a receipt.", reply: "Receipt's in the chamber." },
@@ -199,5 +203,6 @@ export const RECOGNISE: Record<number, string[]> = {
   43: ["Was that Crystal? She asked for a pony in '79. I got her the boots instead. Explains a lot."],
   44: ["Sharon. Every year she wrote 'Dear Santa, just some peace and quiet.' ...You got it, Sharon."],
   45: ['Was that Randy? Asked for a bass boat every year. Last year he asked for her tour tickets. I was SO proud of him.'],
+  46: ["Was that Doug from payroll? All he ever asked for was 'first place, just once.' ...Sorry, Doug."],
   42: ['Was that Darrell? I got him the jumpsuit in 1987. ...The King has left the building.'],
 };
