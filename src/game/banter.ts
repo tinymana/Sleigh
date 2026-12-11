@@ -1,0 +1,126 @@
+// Zombie trash talk and Santa's comebacks. When a zombie lurches into range it may heckle Santa;
+// he answers a beat later. {beep} renders as a bleep. Keyed by zombie look (see chapters.ts SpawnDef).
+
+export interface Banter { line: string; reply: string }
+export interface ZombieVoice { name: string; lines: Banter[] }
+
+export const BANTER: Record<number, ZombieVoice> = {
+  0: { name: 'CLUB KID', lines: [
+    { line: 'Santa! Are you the DJ?', reply: 'Yeah. And this is the drop.' },
+    { line: 'Is the after-party at your place, Daddy?', reply: 'After-party is in the ground, sweetie.' },
+  ] },
+  1: { name: 'DRAG QUEEN', lines: [
+    { line: 'Is that a candy cane, or are you just happy to see me?', reply: "It's a shotgun, Miss Thing. But thank you." },
+    { line: 'Honey, that suit is NOT giving.', reply: "It's giving buckshot." },
+    { line: 'Sashay over here, big boy!', reply: 'Shantay, you DECAY.' },
+  ] },
+  2: { name: 'LEATHER DADDY', lines: [
+    { line: 'Nice boots, Santa. Real leather?', reply: "Real reindeer. Don't tell Rudolph." },
+  ] },
+  3: { name: 'SANTACON SANTA', lines: [
+    { line: 'Bro! Santa bro! Shots! SHOTS!', reply: 'Coming right up, bro.' },
+    { line: "Dude, you're dressed as me!", reply: "I AM you. That's the {beep} problem." },
+  ] },
+  4: { name: 'CHURCH LADY', lines: [
+    { line: 'Have you accepted brains into your heart?', reply: "I've accepted buckshot into yours." },
+  ] },
+  6: { name: 'CHURCHGOER', lines: [
+    { line: 'The collection plate is coming around...', reply: "Here's my donation." },
+  ] },
+  7: { name: 'MALL TEEN', lines: [
+    { line: "Ew. Santa's, like, literally so old.", reply: 'And still alive. Unlike you, sport.' },
+  ] },
+  10: { name: 'PUMPKIN SPICE MOM', lines: [
+    { line: 'I need to speak to your manager!', reply: "He's dead, Karen. Everybody's dead." },
+    { line: 'This is NOT the venti I ordered!', reply: 'Neither was this.' },
+  ] },
+  11: { name: 'SWEATER GUY', lines: [
+    { line: 'Do you like my sweater? Nana knitted it!', reply: "It's hideous. Hold still, I'll add some red." },
+  ] },
+  12: { name: 'PAMPHLET GUY', lines: [
+    { line: 'Would you like a free personality test?', reply: 'Sure. Question one: duck.' },
+  ] },
+  13: { name: 'BIKE MISSIONARY', lines: [
+    { line: 'Have you heard the good news?', reply: "Yep. The shotgun's loaded." },
+  ] },
+  14: { name: 'INFLUENCER', lines: [
+    { line: "Hi besties! I'm here with SANTA!", reply: 'Santa does NOT do collabs.' },
+    { line: 'Smash that like button!', reply: 'Smashing it now.' },
+  ] },
+  15: { name: 'HAIR BAND SINGER', lines: [
+    { line: 'Are you ready to ROCK, West Hollywood?!', reply: 'Encore cancelled, Aqua Net.' },
+  ] },
+  16: { name: 'RAPPER', lines: [
+    { line: 'Yo Santa, where my chain at?', reply: 'Under the tree. Next to your career.' },
+  ] },
+  17: { name: 'PRODUCER', lines: [
+    { line: "Babe! Babe! I'm gonna make you a STAR!", reply: 'Already am one, babe. Top of the tree.' },
+    { line: "Let's do lunch!", reply: 'You ARE lunch.' },
+  ] },
+  18: { name: 'ALT KID', lines: [
+    { line: 'Christmas is so mainstream.', reply: 'So is buckshot.' },
+  ] },
+  19: { name: 'FURRY', lines: [
+    { line: "OwO, Santa... what's in the sack?", reply: 'Not you. Never you, Fluffy.' },
+  ] },
+  20: { name: 'VALET', lines: [
+    { line: 'Ticket, sir?', reply: 'You parked my sleigh in a fire, pal. No tip.' },
+  ] },
+  21: { name: 'GIFT WRAPPER', lines: [
+    { line: 'Would you like a gift receipt?', reply: 'No receipts. No returns.' },
+  ] },
+  22: { name: 'LIFEGUARD', lines: [
+    { line: 'No running on the pool deck!', reply: "Who's running? I'm shooting." },
+  ] },
+  23: { name: 'BOUNCER', lines: [
+    { line: "You're not on the list.", reply: 'I MAKE the list, pal.' },
+  ] },
+  24: { name: 'BALLER', lines: [
+    { line: "Ball's in your court, old man!", reply: 'Nothing but net.' },
+  ] },
+  25: { name: 'SWIMMER', lines: [
+    { line: 'CANNONBALL!', reply: 'SHOTGUN SHELL!' },
+  ] },
+  26: { name: 'SWIMMER', lines: [
+    { line: 'Ugh, I just did my hair!', reply: "Swim cap's not gonna save you, sweetheart." },
+  ] },
+  27: { name: 'PARTYGOER', lines: [
+    { line: 'Yasss, Santa! SERVE!', reply: 'Serving buckshot. Extra hot.' },
+  ] },
+  28: { name: 'BIKER', lines: [
+    { line: "Nice sled, grandpa. What's under the hood?", reply: 'Eight reindeer and a grudge.' },
+  ] },
+  29: { name: 'DAY LABORER', lines: [
+    { line: 'Hey Santa! You hiring for the roofs?', reply: 'Sorry, pal. Union reindeer.' },
+  ] },
+  30: { name: 'STORE OWNER', lines: [
+    { line: 'Hurry up and buy!', reply: 'Just browsing.' },
+    { line: 'No free samples!', reply: 'Free sample of buckshot.' },
+  ] },
+  31: { name: 'RED BOMBER', lines: [
+    { line: 'You lost, Santa?', reply: 'Nope. Just delivering.' },
+  ] },
+  32: { name: 'BLUE VEST', lines: [
+    { line: 'Wrong neighborhood, Santa.', reply: "Every neighborhood's mine tonight." },
+  ] },
+  33: { name: 'LOWRIDER', lines: [
+    { line: 'You wanna race, Santa?', reply: 'My ride is on fire. You win.' },
+  ] },
+  34: { name: 'CHOIR SINGER', lines: [
+    { line: 'Hark the herald angels... BRAAAINS!', reply: 'Hit the high note.' },
+  ] },
+  35: { name: 'GYM REGULAR', lines: [
+    { line: 'Santa! Do you even lift?', reply: "I'll lift this giant red sack right up your pumpernickel." },
+    { line: 'Spot me, Santa!', reply: 'Spotted. Right between the eyes.' },
+  ] },
+  36: { name: 'GYM STAFF', lines: [
+    { line: 'Your membership expired, Santa!', reply: 'So did you, pal.' },
+  ] },
+};
+
+/** Every banter line in order, for voice-over: [speaker, text]. */
+export function banterLines(): [string, string][] {
+  const out: [string, string][] = [];
+  for (const v of Object.values(BANTER)) for (const b of v.lines) out.push([v.name, b.line], ['SANTA', b.reply]);
+  return out;
+}

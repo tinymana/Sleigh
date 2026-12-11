@@ -163,7 +163,7 @@ export class App {
         case 'shake': this.shake = Math.min(24, this.shake + e.amt * 2.2 * this.settings.shake); break;
         case 'stamp': this.hud.stamp(e.text, e.color, e.sub); break;
         case 'panel': this.hud.panel(e.text, e.color, this.w, this.h); this.phone.say(e.text); if (e.text.includes('HEAD') || e.text === 'POP!') this.sfx.stinger('hit'); break;
-        case 'bark': { this.hud.bark(e.text, e.who); const vf = voiceFile(e.text, e.who); if (vf) void this.sfx.speak(vf); break; }
+        case 'bark': { this.hud.bark(e.text, e.who, e.zombie); const vf = voiceFile(e.text, e.who); if (vf) void this.sfx.speak(vf); else if (e.text.includes('{beep}')) this.sfx.play('bleep'); break; }
         case 'toast': this.hud.toast(e.text); break;
         case 'flash': this.hud.flash = { color: e.color, a: e.a }; break;
         case 'bossIntro': {

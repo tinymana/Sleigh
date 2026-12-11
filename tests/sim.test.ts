@@ -4,6 +4,7 @@ import { NO_INPUT, FrameInput } from '../src/game/types';
 import { billboardRect } from '../src/game/proj';
 import { TUNING } from '../src/config';
 import { CHAPTER1, BARKS, CHAPTERS, chapterLooks, BOSS_LOOKALIKES } from '../src/game/chapters';
+import { BANTER } from '../src/game/banter';
 
 const tick = (s: Sim, secs: number, input: Partial<FrameInput> = {}) => {
   const n = Math.round(secs * 60);
@@ -67,6 +68,30 @@ describe('Cast rules', () => {
       const looks = chapterLooks(ch);
       for (const l of BOSS_LOOKALIKES) expect(looks, `chapter ${ch.id}`).not.toContain(l);
       for (const l of [8, 9]) expect(looks, `chapter ${ch.id}`).not.toContain(l); // boss corpses
+    }
+  });
+});
+
+describe('Banter', () => {
+  it('every zombie that can appear has trash talk with a Santa comeback', () => {
+    for (const ch of Object.values(CHAPTERS)) for (const l of chapterLooks(ch)) {
+      expect(BANTER[l], `look ${l}`).toBeDefined();
+      for (const b of BANTER[l].lines) { expect(b.line.length).toBeGreaterThan(3); expect(b.reply.length).toBeGreaterThan(3); }
+    }
+  });
+
+  it('zombies heckle during a run and Santa answers each one', () => {
+    const s = new Sim(1, { seed: 3 });
+    s.begin();
+    bot(s, () => s.phase === 'boss', 300);
+    const all = s.events as { t: string; text?: string; zombie?: boolean }[];
+    const barks = all.filter((e) => e.t === 'bark');
+    const heckles = barks.filter((e) => e.zombie);
+    expect(heckles.length).toBeGreaterThan(0);
+    for (const h of heckles.slice(0, -1)) { // the very last one may still be mid-beat when the run stops
+      const v = Object.values(BANTER).flatMap((x) => x.lines).find((b) => b.line === h.text)!;
+      const i = barks.indexOf(h);
+      expect(barks.slice(i + 1).some((e) => e.text === v.reply), h.text).toBe(true);
     }
   });
 });

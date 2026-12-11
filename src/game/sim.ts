@@ -2,6 +2,7 @@
 // renderer/audio read state and drain `events`. A retry is a fresh Sim.
 import { TUNING, SPRITES, zcharFor, NBox, SURVIVOR_ART } from '../config';
 
+import { BANTER } from './banter';
 import { CHAPTERS, ChapterDef, ShotDef, CamKey, CHURCH, LOT, BARKS, BossKind, CAST_LOT, CAST_HILL } from './chapters';
 import { makeView, View, Cam, billboardRect, project, inRect, toCam, SRect } from './proj';
 import type {
@@ -161,11 +162,22 @@ export class Sim {
     }
     this.emit({ t: 'sfx', name, vol, pan });
   }
-  bark(text: string, who?: string, force = false) {
+  bark(text: string, who?: string, force = false, zombie = false) {
     if (!force && this.barkCd > 0) return;
     this.barkCd = 3.2;
-    this.emit({ t: 'bark', text, who });
-    if (text.includes('{beep}')) this.sfx('bleep');
+    this.emit({ t: 'bark', text, who, zombie });
+  }
+  // zombie trash talk: one heckle at a time, Santa answers a beat later
+  private tauntCd = 5;
+  private reply: { text: string; t: number } | null = null;
+  private heckle(z: Zombie) {
+    z.taunted = true;
+    const v = BANTER[z.look];
+    if (!v || this.tauntCd > 0 || this.reply || this.barkCd > 0 || this.rnd() > 0.6) return;
+    const b = this.pick(v.lines);
+    this.bark(b.line, v.name, true, true);
+    this.reply = { text: b.reply, t: 1.5 + b.line.length * 0.035 };
+    this.tauntCd = 8;
   }
   private pick<T>(a: T[]): T { return a[Math.floor(this.rnd() * a.length)]; }
   private lastLooks: number[] = [];
@@ -282,6 +294,8 @@ export class Sim {
     this.emptyCd = Math.max(0, this.emptyCd - dt);
     this.giftCd = Math.max(0, this.giftCd - dt);
     this.barkCd = Math.max(0, this.barkCd - dt);
+    this.tauntCd = Math.max(0, this.tauntCd - dt);
+    if (this.reply && (this.reply.t -= dt) <= 0) { this.bark(this.reply.text, undefined, true); this.reply = null; this.barkCd = 3.5; }
     this.panelCd = Math.max(0, this.panelCd - dt);
     this.recoil = Math.max(0, this.recoil - dt * 5);
     this.lob = Math.max(0, this.lob - dt * 3);
@@ -747,6 +761,7 @@ export class Sim {
         if (dd > 0.1 && z.stagger <= 0) { z.x += (dx / dd) * z.speed * 0.9 * dt; z.z += (dz / dd) * z.speed * 0.9 * dt; z.walkT += dt; }
         continue;
       }
+      if (!z.taunted && z.state === 'walk' && c.rz < 10 && c.rz > 3.5 && Math.abs(c.rx) < c.rz * 0.6) this.heckle(z);
       const tx = cam.x + z.off * Math.min(1, c.rz / 4), tz = cam.z + 1.25;
       const dx = tx - z.x, dz = tz - z.z, dd = Math.hypot(dx, dz);
       const close = c.rz < TUNING.attackRange && Math.abs(c.rx) < 1.3;

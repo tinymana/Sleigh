@@ -22,7 +22,7 @@ type G = CanvasRenderingContext2D;
 const FONT = '"Bangers", Impact, "Arial Black", sans-serif';
 const BODY = '"Comic Neue", "Trebuchet MS", sans-serif';
 
-interface Caption { text: string; who?: string; t: number; dur: number }
+interface Caption { text: string; who?: string; zombie?: boolean; t: number; dur: number }
 interface Panel { text: string; color: string; t: number; x: number; y: number; rot: number }
 interface Stamp { text: string; sub?: string; color: string; t: number }
 
@@ -39,9 +39,9 @@ export class Hud {
   private held: 'shotgun' | 'gift' = 'shotgun';
   private swapAt = -9;
 
-  bark(text: string, who?: string) {
+  bark(text: string, who?: string, zombie = false) {
     this.captions = this.captions.filter((c) => c.who !== who || who === undefined).slice(-1);
-    this.captions.push({ text, who, t: 0, dur: 2.2 + text.length * 0.045 });
+    this.captions.push({ text, who, zombie, t: 0, dur: 2.2 + text.length * 0.045 });
   }
   panel(text: string, color: string, w: number, h: number) {
     this.rnd = (this.rnd + 0.37) % 1;
@@ -326,9 +326,9 @@ export class Hud {
     const k = Math.min(1, c.t / 0.15);
     g.save(); g.globalAlpha = (c.t > c.dur - 0.3 ? Math.max(0, (c.dur - c.t) / 0.3) : 1) * 0.94;
     g.translate(0, (1 - k) * -14 * s);
-    comicBox(g, x, y, bw, bh, alive ? '#bff6ff' : '#fff2a8', 3);
+    comicBox(g, x, y, bw, bh, c.zombie ? '#d8ffb0' : alive ? '#bff6ff' : '#fff2a8', 3);
     g.textAlign = 'left'; g.textBaseline = 'top';
-    g.fillStyle = alive ? C.pink : C.red; g.font = `${Math.round(13 * s)}px ${FONT}`;
+    g.fillStyle = c.zombie ? '#2f7a12' : alive ? C.pink : C.red; g.font = `${Math.round(13 * s)}px ${FONT}`;
     g.fillText(who, x + 9 * s, y + 8 * s);
     g.font = `bold ${fs}px ${BODY}`;
     lines.forEach((ln, i) => drawBleeped(g, ln, x + 9 * s + tagW, y + 7 * s + i * fs * 1.2, fs));

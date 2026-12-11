@@ -31,7 +31,7 @@ export type GameEvent =
   | { t: 'shake'; amt: number }
   | { t: 'stamp'; text: string; color: string; sub?: string }
   | { t: 'panel'; text: string; color: string } // comic pop-up (HEADSHOT!, SPLAT!)
-  | { t: 'bark'; text: string; who?: string } // speech caption, {beep} = bleep
+  | { t: 'bark'; text: string; who?: string; zombie?: boolean } // speech caption, {beep} = bleep; zombie = trash talk
   | { t: 'toast'; text: string }
   | { t: 'dead' }
   | { t: 'bossIntro'; name: string; tag: string }
@@ -68,6 +68,7 @@ export interface Zombie {
   corpse: Debris | null;
   collapseT: number;
   prey?: string; // survivor id it's going for
+  taunted?: boolean; // has had its chance to heckle Santa
 }
 
 export interface Survivor {
