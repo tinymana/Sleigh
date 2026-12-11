@@ -93,13 +93,19 @@ export const TUNING = {
 
 // ---------------------------------------------------------------- sprites
 /** Painted sprite characters, one per zombie look (see chapters.ts SpawnDef.look). */
-export type ZChar = 'clubkid' | 'queen' | 'leather' | 'santa' | 'church' | 'gym';
+export type ZChar = 'clubkid' | 'queen' | 'leather' | 'santa' | 'church' | 'gym' | 'churchman' | 'teen' | 'pumpkin' | 'sweater';
 export type SpriteChar = ZChar | 'jesus' | 'rudolph' | SurvivorChar;
 /** Survivors with painted art, by survivor id (others still use the ink drawing). */
 export type SurvivorChar = 'holly' | 'mary' | 'anita';
 export const SURVIVOR_ART: Record<string, SurvivorChar | undefined> = { holly: 'holly', mary: 'mary', anita: 'anita' };
-const ZCHARS: ZChar[] = ['clubkid', 'queen', 'leather', 'santa', 'church', 'gym'];
+// Looks 8 and 9 are taken by the Rudolph and Jesus corpses, so the newer cast continues at 10.
+const ZCHARS: Record<number, ZChar> = {
+  0: 'clubkid', 1: 'queen', 2: 'leather', 3: 'santa', 4: 'church', 5: 'gym',
+  6: 'churchman', 7: 'teen', 10: 'pumpkin', 11: 'sweater',
+};
 export const zcharFor = (look: number): ZChar => ZCHARS[look] ?? 'queen';
+/** Debris looks used for the boss corpses (not regular zombies). */
+export const isBossLook = (look: number) => look === 8 || look === 9;
 /** Normalized box inside the sprite canvas: [x0, y0, x1, y1], y measured from the top. */
 export type NBox = [number, number, number, number];
 export interface SpriteMeta {
@@ -124,6 +130,11 @@ export const SPRITES: Record<SpriteChar, SpriteMeta> = {
   clubkid: { h: 2.05, aspect: 2 / 3, head: [0.44, 0, 0.66, 0.2], armL: [0.05, 0.18, 0.3, 0.45], armR: [0.68, 0.07, 0.92, 0.33], body: [0.3, 0, 0.75, 1], armPart: 0.8, headPart: 0.5, fall: 1 },
   church: { h: 2.15, aspect: 2 / 3, head: [0.28, 0, 0.68, 0.3], armL: [0.06, 0.32, 0.35, 0.55], armR: [0.66, 0.34, 0.92, 0.55], body: [0.15, 0.02, 0.85, 1], armPart: 0.85, headPart: 0.6, fall: -1,
     crawl: { head: [0.3, 0.22, 0.72, 0.55], body: [0.05, 0.22, 0.95, 1] } },
+  // Second wave of the cast. Arm boxes measured from the walk vs arm-gone art.
+  churchman: { h: 2.1, aspect: 2 / 3, head: [0.32, 0, 0.68, 0.18], armL: [0.05, 0.15, 0.34, 0.6], armR: [0.69, 0.15, 0.97, 0.62], body: [0.2, 0.02, 0.8, 1], armPart: 0.85, headPart: 0.5, fall: -1 },
+  teen: { h: 1.95, aspect: 2 / 3, head: [0.36, 0, 0.6, 0.18], armL: [0.04, 0.15, 0.36, 0.57], armR: [0.65, 0.22, 0.95, 0.64], body: [0.25, 0.02, 0.75, 1], armPart: 0.8, headPart: 0.45, fall: -1 },
+  pumpkin: { h: 1.95, aspect: 2 / 3, head: [0.34, 0, 0.63, 0.18], armL: [0.03, 0.17, 0.35, 0.58], armR: [0.67, 0.2, 0.97, 0.47], body: [0.2, 0.02, 0.8, 1], armPart: 0.8, headPart: 0.5, fall: -1 },
+  sweater: { h: 2.05, aspect: 2 / 3, head: [0.31, 0, 0.67, 0.18], armL: [0.05, 0.15, 0.34, 0.6], armR: [0.67, 0.22, 0.95, 0.6], body: [0.2, 0.02, 0.8, 1], armPart: 0.85, headPart: 0.5, fall: -1 },
   gym: { h: 2.0, aspect: 2 / 3, head: [0.37, 0, 0.63, 0.19], armL: [0.06, 0.21, 0.33, 0.59], armR: [0.66, 0.21, 0.95, 0.59], body: [0.28, 0, 0.72, 1], armPart: 0.85, headPart: 0.42, fall: -1 },
   // Halo centre sits at (0.53, 0.115) of the canvas, i.e. 4.45 world units up, where the sim's weak point is.
   // Drawn facing right and mirrored when he walks left. Nose measured on the art; the nose is the weak point.

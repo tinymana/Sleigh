@@ -28,6 +28,10 @@ CHARS = {
     'leather': ('leather_daddy', 800, False),
     'clubkid': ('club_kid', 800, False),
     'church': ('churchgoer', 800, False),
+    'churchman': ('male_churchgoer', 800, False),
+    'teen': ('mall_teen', 800, False),
+    'pumpkin': ('pumpkin_spice_mom', 800, False),
+    'sweater': ('christmas_sweater_zombie', 800, False),
     'jesus': ('jesus', 1280, False),
     'rudolph': ('rudolph', 1280, False),
 }

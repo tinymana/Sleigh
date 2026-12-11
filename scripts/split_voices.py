@@ -7,7 +7,7 @@ Each take holds the lines of one VOICE_BATCHES entry (src/game/voices.ts) in ord
 pauses. The longest silences are the cuts. Inside a line, every {beep} was read as a short pause: the
 longest pause(s) in that line get a bleep tone laid over them.
 """
-import json, subprocess, sys
+import json, re, subprocess, sys
 from pathlib import Path
 import numpy as np
 
@@ -76,14 +76,19 @@ def split(path, b):
         seg = seg[max(0, loud[0] - 400): loud[-1] + 2000]
         beeps = text.count('{beep}')
         if beeps:
-            inner = [s for s in silences(seg, -38, 0.08) if s[0] > 0 and s[1] < len(seg)]
-            gaps = sorted(sorted(inner, key=lambda s: s[1] - s[0], reverse=True)[:beeps])
-            if text.rstrip(' !.').endswith('{beep}') and len(gaps) < beeps:
-                gaps.append((len(seg), len(seg)))  # swear at the very end: add room after the last word
-            for s, e in reversed(gaps):
+            # Each {beep} was read as a short pause. Pick, for every swear, the pause nearest to where
+            # the swear sits in the text (sentence pauses are often longer, so "longest" misleads).
+            spoken = text.replace('{beep}', '#####')
+            want = [m.start() / len(spoken) for m in re.finditer('#####', spoken)]
+            cands = [s for s in silences(seg, -38, 0.06) if s[0] > 0 and s[1] < len(seg)]
+            cands.append((len(seg), len(seg)))  # swear at the very end: room after the last word
+            gaps = []
+            for w in want:
+                best = min((c for c in cands if c not in gaps), key=lambda c: abs((c[0] + c[1]) / 2 / len(seg) - w))
+                gaps.append(best)
+            for s, e in sorted(gaps, reverse=True):
                 n = max(e - s, int(0.42 * SR))
-                pad = n - (e - s)
-                seg = np.concatenate([seg[:s], np.zeros(pad + (e - s), np.float32), seg[e:]])
+                seg = np.concatenate([seg[:s], np.zeros(n, np.float32), seg[e:]])
                 seg[s: s + n] += bleep(n)
         name = f"{b['id']}-{i + 1:02d}.mp3"
         save(seg, OUT / name)

@@ -370,8 +370,8 @@ export class App {
     const theme: Theme = chapter === 1 ? 'ch1' : 'ch4';
     const boss: Theme = chapter === 1 ? 'boss1' : 'boss4';
     const cast: SpriteChar[] = chapter === 4
-      ? ['church', 'santa', 'queen', 'jesus', 'anita']
-      : ['queen', 'gym', 'leather', 'santa', 'clubkid', 'rudolph', 'holly', 'mary'];
+      ? ['church', 'churchman', 'sweater', 'santa', 'queen', 'jesus', 'anita']
+      : ['queen', 'gym', 'leather', 'santa', 'clubkid', 'teen', 'pumpkin', 'sweater', 'rudolph', 'holly', 'mary'];
     // the painted loader comes first so it's on screen right away; everything else queues behind it
     const artP = this.assets.load(art.file);
     const after = (f: string) => artP.then(() => this.assets.load(f));
@@ -395,6 +395,7 @@ export class App {
     this.canvas.classList.add('playing');
     this.clearMenu();
     this.sim.begin();
+    this.sfx.preloadVoices(VOICE_FILES);
     this.music(this.chapter === 1 ? 'ch1' : 'ch4');
   }
 

@@ -251,7 +251,7 @@ export class Sim {
     if (kind === 'jesus') {
       this.boss = { ...base, z: CHURCH.doorZ, hp: TUNING.bossHp, maxHp: TUNING.bossHp, next: 'bell' };
       CHURCH.spawns.forEach((s, i) => {
-        const z = this.makeZombie(s.x, s.z, 'rise', 0, i % 2 ? 4 : 3);
+        const z = this.makeZombie(s.x, s.z, 'rise', 0, [4, 6, 11, 3][i % 4]);
         z.enc = s.enc; z.state = 'pending'; z.t = -(2.6 + i * 0.7);
         this.zombies.push(z);
       });
@@ -929,7 +929,7 @@ export class Sim {
           b.next = pat === 'charge' ? 'throw' : 'charge';
           if (pat === 'charge') { b.state = 'chargeWarn'; b.lane = this.lane; this.sfx('snort', b.x, b.z); }
           else b.state = 'throw';
-          if (b.cycles % (fast ? 2 : 3) === 0) for (const s of fast ? [-1, 1, 0] : [-1, 1]) this.spawn(s * 6, 10 + this.rnd() * 3, 'walk', 0, Math.floor(this.rnd() * 4));
+          if (b.cycles % (fast ? 2 : 3) === 0) for (const s of fast ? [-1, 1, 0] : [-1, 1]) this.spawn(s * 6, 10 + this.rnd() * 3, 'walk', 0, [0, 1, 2, 3, 7, 10, 11][Math.floor(this.rnd() * 7)]);
         }
         break;
       }

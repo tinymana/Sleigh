@@ -3,7 +3,7 @@
 import { Sim } from '../game/sim';
 import { View, Cam, NEAR, toCam } from '../game/proj';
 import { CHURCH, LOT } from '../game/chapters';
-import { PALETTE as C, TUNING, zcharFor, SURVIVOR_ART } from '../config';
+import { PALETTE as C, TUNING, zcharFor, isBossLook, SURVIVOR_ART } from '../config';
 import { Sprites, drawSprite, drawPart, drawCollapse, walkPose } from './sprites';
 import type { Img } from '../core/assets';
 import type { PlateDef } from '../game/chapters';
@@ -698,16 +698,16 @@ export class View3D {
         const id = Math.abs(Math.floor(d.x * 13 + d.z * 7));
         const ch = d.look === 9 ? 'jesus' : d.look === 8 ? 'rudolph' : zcharFor(d.look);
         if (ch && this.sprites?.ready(ch)) {
-          if (d.look < 8 && d.life > 1.7) continue;
+          if (!isBossLook(d.look) && d.life > 1.7) continue;
           const sp = this.sprites;
-          this.bb(d.x, d.z, d.y, (g, k) => { drawCollapse(g, k, sp, ch, d.life, { arms: d.arms ?? 0, firstArm: d.firstArm, headless: !!d.headless, id, stay: d.look >= 8, flip: d.look === 8 && (d.side ?? 1) < 0 }); }, { clipGround: d.y < 0 });
+          this.bb(d.x, d.z, d.y, (g, k) => { drawCollapse(g, k, sp, ch, d.life, { arms: d.arms ?? 0, firstArm: d.firstArm, headless: !!d.headless, id, stay: isBossLook(d.look), flip: d.look === 8 && (d.side ?? 1) < 0 }); }, { clipGround: d.y < 0 });
           continue;
         }
         this.bb(d.x, d.z, 0.05, (g, k) => { g.translate(0, -0.1 * k); I.corpse(g, k, d.look, this.reduced, id); });
         continue;
       }
       if (this.reduced && d.kind !== 'wig' && d.kind !== 'gift') continue;
-      if ((d.kind === 'arm' || d.kind === 'head') && d.look < 8 && this.sprites?.ready(zcharFor(d.look))) {
+      if ((d.kind === 'arm' || d.kind === 'head') && !isBossLook(d.look) && this.sprites?.ready(zcharFor(d.look))) {
         const sp = this.sprites, ch = zcharFor(d.look), kind = d.kind;
         this.bb(d.x, d.z, d.y, (g, k) => { drawPart(g, k, sp, ch, kind, d.side ?? 1, d.rot); });
         continue;
