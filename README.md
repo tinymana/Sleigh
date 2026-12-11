@@ -73,7 +73,10 @@ Optional 16:9 PNGs in `public/assets/`. When missing, the game draws its own com
 |---|---|
 | `sleigh-title.png` | Title screen (menu buttons sit lower-left) |
 | `load-ch1.png` | Chapter 1 loading card |
-| `load-midnight-massacre.png` | Midnight Mass loading card |
+| `load-midnight-massacre.png` | Chapter 4 loading card |
+| `load-ch2.png` / `load-ch3.png` | Club Tinsel / The Mall loading cards (chapters 2–3, stored for later) |
+| `boss-rudolph.png`, `boss-jesus.png` | Freeze-frame boss intro cards (name is set in the purple band) |
+| `boss-gangrene.png`, `boss-chad.png` | Boss cards for chapters 2–3 (stored for later) |
 
 If a loader PNG has a baked empty progress track, it's auto-detected at runtime and the fill is drawn inside it; the detected rect is logged to the console so you can pin it in `src/config.ts`.
 

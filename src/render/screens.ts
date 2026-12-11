@@ -133,3 +133,30 @@ export function drawDown(g: G, w: number, h: number, t: number, checkpoint: bool
     g.strokeText(msg, w / 2, h * 0.56); g.fillStyle = C.gold; g.fillText(msg, w / 2, h * 0.56);
   }
 }
+
+/** Freeze-frame boss intro on the supplied card art; name + tag set in the card's empty band. */
+export function drawBossCard(g: G, w: number, h: number, t: number, img: Img, band: NRect, name: string, tag: string) {
+  g.fillStyle = C.ink; g.fillRect(0, 0, w, h);
+  const r = contain(w, h, img.width, img.height);
+  const zoom = 1 + Math.min(0.04, t * 0.02);
+  g.save(); g.translate(r.x + r.w / 2, r.y + r.h / 2); g.scale(zoom, zoom);
+  g.drawImage(img as CanvasImageSource, -r.w / 2, -r.h / 2, r.w, r.h);
+  g.restore();
+  if (t < 0.12) { g.fillStyle = `rgba(255,255,255,${0.8 - t * 6})`; g.fillRect(0, 0, w, h); }
+  const bx = r.x + band.x * r.w, by = r.y + band.y * r.h, bw = band.w * r.w, bh = band.h * r.h;
+  const k = Math.min(1, Math.max(0, (t - 0.15) / 0.22));
+  const slide = (1 - k) * -bw * 0.6;
+  g.save(); g.translate(slide, 0); g.globalAlpha = k;
+  let fs = bh * 0.52;
+  g.font = `${Math.round(fs)}px ${FONT}`;
+  const tw = g.measureText(name).width;
+  if (tw > bw * 0.94) { fs *= (bw * 0.94) / tw; g.font = `${Math.round(fs)}px ${FONT}`; }
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.lineWidth = fs * 0.13; g.strokeStyle = C.ink; g.lineJoin = 'round';
+  g.strokeText(name, bx, by + bh * 0.6); g.fillStyle = C.white; g.fillText(name, bx, by + bh * 0.6);
+  const ts = Math.min(fs * 0.36, bh * 0.2);
+  g.font = `${Math.round(ts)}px ${FONT}`;
+  g.lineWidth = ts * 0.18; g.strokeText(tag, bx + 4, by + bh * 0.6 + ts * 1.3);
+  g.fillStyle = C.gold; g.fillText(tag, bx + 4, by + bh * 0.6 + ts * 1.3);
+  g.restore();
+}

@@ -6,10 +6,10 @@ import { Assets } from './core/assets';
 import { Sfx, Theme } from './core/audio';
 import { Input } from './core/input';
 import { loadSettings, saveSettings, Settings, recordBest, loadBest, fmtTime } from './core/settings';
-import { LOADERS, TITLE_FILE } from './config';
+import { LOADERS, TITLE_FILE, BOSS_CARDS } from './config';
 import { View3D } from './render/view';
 import { Hud } from './render/hud';
-import { drawTitle, drawCard, drawDown, contain } from './render/screens';
+import { drawTitle, drawCard, drawDown, contain, drawBossCard } from './render/screens';
 
 type Mode = 'title' | 'card' | 'play' | 'down' | 'results';
 
@@ -31,6 +31,8 @@ export class App {
   run: Partial<Record<1 | 4, ChapterStats>> = {};
   private card = { t: 0, ready: false, progress: 0, tasks: [] as Promise<unknown>[], done: 0, note: '' };
   private shake = 0;
+  /** HotD-style freeze-frame while a boss card is up. */
+  private bossCard: { t: number; name: string; tag: string } | null = null;
   private time = 0;
   private last = 0;
   private downT = 0;
@@ -99,7 +101,10 @@ export class App {
       });
     } else if (this.sim) {
       const sim = this.sim;
-      if (this.mode === 'play' && !this.paused) {
+      if (this.bossCard && !this.paused) {
+        this.bossCard.t += dt;
+        if (this.bossCard.t > 3.0) { this.bossCard = null; this.input.clear(); }
+      } else if (this.mode === 'play' && !this.paused) {
         if (this.god) { sim.hp = Math.max(sim.hp, 3); }
         const f = this.input.frame((x, y) => sim.tags.some((t) => t.rect && t.enabled && x >= t.rect.x && x <= t.rect.x + t.rect.w && y >= t.rect.y && y <= t.rect.y + t.rect.h));
         if (this.input.consumeSwap()) { this.sfx.play('ui'); this.hud.toast(this.input.weapon === 'gift' ? 'GIFT CANNON' : 'SHOTGUN'); }
@@ -118,6 +123,11 @@ export class App {
       this.input.layoutButtons(this.w, this.h, sim.phase === 'boss', sim.tags.find((t) => t.enabled)?.label.split(' ')[0] ?? null);
       this.hud.draw(g, sim, this.input, this.w, this.h, this.time);
       if (this.mode === 'down') drawDown(g, this.w, this.h, this.time, sim.phase === 'boss');
+      if (this.bossCard) {
+        const card = BOSS_CARDS[sim.chapter.boss];
+        const img = this.assets.get(card.file);
+        if (img) drawBossCard(g, this.w, this.h, this.bossCard.t, img, card.band, this.bossCard.name, this.bossCard.tag);
+      }
     }
     requestAnimationFrame((t) => this.loop(t));
   }
@@ -132,7 +142,13 @@ export class App {
         case 'bark': this.hud.bark(e.text, e.who); break;
         case 'toast': this.hud.toast(e.text); break;
         case 'flash': this.hud.flash = { color: e.color, a: e.a }; break;
-        case 'bossIntro': this.hud.bossBanner = { name: e.name, tag: e.tag, t: 0 }; this.music(this.chapter === 1 ? 'boss1' : 'boss4'); break;
+        case 'bossIntro': {
+          this.music(this.chapter === 1 ? 'boss1' : 'boss4');
+          const card = this.sim ? BOSS_CARDS[this.sim.chapter.boss] : null;
+          if (card && this.assets.get(card.file)) { this.bossCard = { t: 0, name: e.name, tag: e.tag }; this.sfx.play('roar'); this.shake = 14 * this.settings.shake; }
+          else this.hud.bossBanner = { name: e.name, tag: e.tag, t: 0 };
+          break;
+        }
         case 'dead': this.mode = 'down'; this.downT = 0; this.music('gameover'); break;
         case 'chapterClear': this.finishChapter(e.stats, false); break;
         case 'finaleDone': this.finishChapter(e.stats, true); break;
@@ -147,6 +163,7 @@ export class App {
   private onAnyInput() {
     this.sfx.unlock();
     if (this.mode === 'title') this.music('title');
+    if (this.bossCard && this.bossCard.t > 0.8) { this.bossCard = null; this.input.clear(); return; }
     if (this.mode === 'card' && this.card.ready && this.card.t > 0.3) this.beginChapter();
     else if (this.mode === 'down' && this.downT > 0.5 && !this.ui.querySelector('.menu')) this.retry();
   }
@@ -163,6 +180,7 @@ export class App {
   }
 
   showTitle() {
+    this.bossCard = null;
     this.mode = 'title'; this.sim = null; this.paused = false;
     this.canvas.classList.remove('playing');
     this.input.enabled = false;
@@ -257,13 +275,14 @@ export class App {
     const art = LOADERS[chapter === 1 ? 'ch1' : 'ch4'];
     const theme: Theme = chapter === 1 ? 'ch1' : 'ch4';
     const boss: Theme = chapter === 1 ? 'boss1' : 'boss4';
-    const tasks = [this.fontsReady, this.sfx.preloadTheme(theme), this.sfx.preloadTheme(boss), this.assets.load(art.file)];
+    const tasks = [this.fontsReady, this.sfx.preloadTheme(theme), this.sfx.preloadTheme(boss), this.assets.load(art.file), this.assets.load(BOSS_CARDS[CHAPTERS[chapter].boss].file)];
     this.card.tasks = tasks;
     for (const t of tasks) Promise.resolve(t).finally(() => { this.card.done++; });
     Promise.allSettled(tasks).then(() => { if (this.mode === 'card') { this.card.ready = true; this.music(theme); } });
   }
 
   beginChapter() {
+    this.bossCard = null;
     this.sim = new Sim(this.chapter, { reducedGore: this.settings.reducedGore, seed: (Date.now() & 0xffff), atBoss: this.bossJump });
     this.sim.setView(this.w, this.h);
     this.hud.reset();
@@ -278,6 +297,7 @@ export class App {
   /** One-input retry: rails restart the chapter, a boss death restarts the boss (checkpoint). */
   retry() {
     if (!this.sim) return;
+    this.bossCard = null;
     const atBoss = this.sim.phase === 'boss';
     this.sim = new Sim(this.chapter, { reducedGore: this.settings.reducedGore, seed: (Date.now() & 0xffff), atBoss });
     this.sim.setView(this.w, this.h);
