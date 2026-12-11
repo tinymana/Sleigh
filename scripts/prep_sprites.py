@@ -57,6 +57,11 @@ CHARS = {
     'choir': ('adult_choir_singer', 800, False),
     'gymreg': ('gym_regular', 800, False),
     'gymstaff': ('gym_staff', 800, False),
+    'bible': ('bible_thumper', 800, False),
+    'samples': ('mall_samples_worker', 800, False),
+    'cart': ('shopping_cart_survivor', 800, False),
+    'star': ('former_star', 800, False),
+    'mallcop': ('mall_cop', 800, False),
     'jesus': ('jesus', 1280, False),
     'rudolph': ('rudolph', 1280, False),
 }

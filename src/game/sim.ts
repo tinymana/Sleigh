@@ -171,9 +171,10 @@ export class Sim {
   private tauntCd = 5;
   private reply: { text: string; t: number } | null = null;
   private heckle(z: Zombie) {
-    z.taunted = true;
     const v = BANTER[z.look];
-    if (!v || this.tauntCd > 0 || this.reply || this.barkCd > 0 || this.rnd() > 0.6) return;
+    if (!v || this.tauntCd > 0 || this.reply || this.barkCd > 0) return; // busy: this zombie gets another chance
+    z.taunted = true;
+    if (this.rnd() > 0.6) return;
     const b = this.pick(v.lines);
     this.bark(b.line, v.name, true, true);
     this.reply = { text: b.reply, t: 1.5 + b.line.length * 0.035 };
@@ -761,7 +762,7 @@ export class Sim {
         if (dd > 0.1 && z.stagger <= 0) { z.x += (dx / dd) * z.speed * 0.9 * dt; z.z += (dz / dd) * z.speed * 0.9 * dt; z.walkT += dt; }
         continue;
       }
-      if (!z.taunted && z.state === 'walk' && c.rz < 10 && c.rz > 3.5 && Math.abs(c.rx) < c.rz * 0.6) this.heckle(z);
+      if (!z.taunted && z.state === 'walk' && c.rz < 14 && c.rz > 3 && Math.abs(c.rx) < c.rz * 0.6) this.heckle(z);
       const tx = cam.x + z.off * Math.min(1, c.rz / 4), tz = cam.z + 1.25;
       const dx = tx - z.x, dz = tz - z.z, dd = Math.hypot(dx, dz);
       const close = c.rz < TUNING.attackRange && Math.abs(c.rx) < 1.3;

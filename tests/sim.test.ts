@@ -81,18 +81,20 @@ describe('Banter', () => {
   });
 
   it('zombies heckle during a run and Santa answers each one', () => {
-    const s = new Sim(1, { seed: 3 });
-    s.begin();
-    bot(s, () => s.phase === 'boss', 300);
-    const all = s.events as { t: string; text?: string; zombie?: boolean }[];
-    const barks = all.filter((e) => e.t === 'bark');
-    const heckles = barks.filter((e) => e.zombie);
-    expect(heckles.length).toBeGreaterThan(0);
-    for (const h of heckles.slice(0, -1)) { // the very last one may still be mid-beat when the run stops
-      const v = Object.values(BANTER).flatMap((x) => x.lines).find((b) => b.line === h.text)!;
-      const i = barks.indexOf(h);
-      expect(barks.slice(i + 1).some((e) => e.text === v.reply), h.text).toBe(true);
+    let total = 0;
+    for (let seed = 1; seed <= 5; seed++) {
+      const s = new Sim(1, { seed });
+      s.begin();
+      bot(s, () => s.phase === 'boss', 300);
+      const barks = (s.events as { t: string; text?: string; zombie?: boolean }[]).filter((e) => e.t === 'bark');
+      const heckles = barks.filter((e) => e.zombie);
+      total += heckles.length;
+      for (const h of heckles.slice(0, -1)) { // the very last one may still be mid-beat when the run stops
+        const v = Object.values(BANTER).flatMap((x) => x.lines).find((q) => q.line === h.text)!;
+        expect(barks.slice(barks.indexOf(h) + 1).some((e) => e.text === v.reply), h.text).toBe(true);
+      }
     }
+    expect(total).toBeGreaterThan(2);
   });
 });
 

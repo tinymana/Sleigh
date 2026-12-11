@@ -116,6 +116,24 @@ export const BANTER: Record<number, ZombieVoice> = {
   36: { name: 'GYM STAFF', lines: [
     { line: 'Your membership expired, Santa!', reply: 'So did you, pal.' },
   ] },
+  37: { name: 'BIBLE THUMPER', lines: [
+    { line: 'Repent! The end is nigh!', reply: "Nigh? It's HERE, pal." },
+    { line: 'Santa is just Satan, misspelled!', reply: "And you're just dead, spelled right." },
+  ] },
+  38: { name: 'SAMPLES LADY', lines: [
+    { line: 'Free sample? Cheese on a stick!', reply: 'Sample THIS.' },
+  ] },
+  39: { name: 'CART GUY', lines: [
+    { line: 'Hey Santa! Wanna trade rides?', reply: "Mine's on fire. Yours has a wobbly wheel. Pass." },
+  ] },
+  40: { name: 'FORMER STAR', lines: [
+    { line: 'Do you know who I USED to be?', reply: 'Nope. And neither will anyone else.' },
+    { line: 'I was on a SITCOM!', reply: "Now you're in a horror movie, sweetheart." },
+  ] },
+  41: { name: 'MALL COP', lines: [
+    { line: "Halt! Mall's closed, sir!", reply: 'So is your casket.' },
+    { line: "I'm gonna need to see a receipt.", reply: "Receipt's in the chamber." },
+  ] },
 };
 
 /** Every banter line in order, for voice-over: [speaker, text]. */
