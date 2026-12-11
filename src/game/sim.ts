@@ -918,7 +918,8 @@ export class Sim {
       }
       z.stagger = Math.max(0, z.stagger - dt);
       const c = toCam(cam, z.x, z.z);
-      if (c.rz < 0.35 && z.state !== 'attack') { z.state = 'dead'; z.corpse = null; continue; }
+      // the rail has carried Santa past it (attacking or not): it can't be seen or shot any more, so it's gone
+      if (c.rz < 0.5) { z.state = 'dead'; z.corpse = null; z.attackT = 0; continue; }
       const prey = z.prey ? this.survivors.find((s) => s.id === z.prey && s.state === 'danger') : undefined;
       if (prey) {
         const dx = prey.x + (z.x > prey.x ? 1.05 : -1.05) - z.x, dz = prey.z + 0.2 - z.z, dd = Math.hypot(dx, dz);
@@ -928,7 +929,8 @@ export class Sim {
       if (!z.taunted && z.state === 'walk' && c.rz < 14 && c.rz > 3 && Math.abs(c.rx) < c.rz * 0.6) this.heckle(z);
       const tx = cam.x + z.off * Math.min(1, c.rz / 4), tz = cam.z + 1.25;
       const dx = tx - z.x, dz = tz - z.z, dd = Math.hypot(dx, dz);
-      const close = c.rz < TUNING.attackRange && Math.abs(c.rx) < 1.3;
+      // only a zombie Santa can see (in front of him and on screen) may attack, so whatever hurts him can be shot
+      const close = c.rz < TUNING.attackRange && Math.abs(c.rx) < 1.3 && this.onScreen(z);
       if (z.state === 'walk') {
         if (close) { z.state = 'attack'; z.attackT = 0; z.cooldown = 0.15; }
         else if (z.stagger <= 0 && dd > 0.05) {
@@ -941,7 +943,7 @@ export class Sim {
           z.attackT -= dt;
           if (z.attackT <= 0) {
             const c2 = toCam(cam, z.x, z.z);
-            if (c2.rz < TUNING.attackRange + 0.4 && Math.abs(c2.rx) < 1.4) this.hurt(z.x, z.z);
+            if (c2.rz > 0.5 && c2.rz < TUNING.attackRange + 0.4 && Math.abs(c2.rx) < 1.4 && this.onScreen(z)) this.hurt(z.x, z.z);
             z.cooldown = TUNING.attackCooldown;
           }
         } else {
@@ -957,6 +959,14 @@ export class Sim {
       if (d < 0.7 && d > 0.001) { a.x += (dx / d) * (0.7 - d) * 0.5; a.z += (dz / d) * (0.7 - d) * 0.25; }
     }
     if (this.zombies.length > 40) this.zombies = this.zombies.filter((z) => z.state !== 'dead' || z.enc || z.t < 1);
+  }
+
+  /** Is the middle of this zombie inside the picture? (in front of the camera, between the screen edges) */
+  private onScreen(z: Zombie) {
+    const r = this.zombieRects(z);
+    if (!r || r.rz < 0.5) return false;
+    const cx = r.body.x + r.body.w / 2;
+    return cx > 0 && cx < this.view.w;
   }
 
   private rise(z: Zombie) {

@@ -468,3 +468,33 @@ describe('Speedloader pickups', () => {
     expect(s.elf.loaded).toBe(TUNING.elfCylinder);
   });
 });
+
+describe('Fair attacks', () => {
+  const setup = () => {
+    const s = new Sim(1, { seed: 2 }); s.begin();
+    tick(s, 0.5);
+    s.zombies = []; (s as any).survivors = []; (s as any).spawningStopped = true;
+    return s;
+  };
+  it('a zombie the rail carries Santa past (even mid-attack) never hurts him and is cleared', () => {
+    const s = setup();
+    const z = (s as any).spawn(s.cam.x, s.cam.z + 1.2, 'walk', 0, 1); z.state = 'attack'; z.cooldown = 0; z.attackT = 0;
+    const hp = s.hp;
+    s.cam.z += 2.5; // the camera moves on past it
+    for (let i = 0; i < 60 * 6; i++) { s.cam.z = Math.max(s.cam.z, z.z + 1.0); (s as any).updateZombies(1 / 60); }
+    expect(s.hp).toBe(hp);
+    expect(z.state).toBe('dead');
+  });
+  it('a zombie just off the edge of the screen cannot attack; once it walks into view it can', () => {
+    const s = setup();
+    const z = (s as any).spawn(s.cam.x + 1.25, s.cam.z + 0.9, 'walk', 0, 1); z.state = 'walk'; z.speed = 0;
+    expect((s as any).onScreen(z)).toBe(false);
+    const hp = s.hp;
+    for (let i = 0; i < 60 * 4; i++) (s as any).updateZombies(1 / 60);
+    expect(s.hp).toBe(hp);
+    z.x = s.cam.x; z.z = s.cam.z + 1.3; z.speed = 0;
+    expect((s as any).onScreen(z)).toBe(true);
+    for (let i = 0; i < 60 * 4; i++) (s as any).updateZombies(1 / 60);
+    expect(s.hp).toBeLessThan(hp);
+  });
+});
