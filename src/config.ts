@@ -96,8 +96,8 @@ export const TUNING = {
 export type ZChar = 'queen' | 'gym';
 export type SpriteChar = ZChar | 'jesus' | 'rudolph' | SurvivorChar;
 /** Survivors with painted art, by survivor id (others still use the ink drawing). */
-export type SurvivorChar = 'holly';
-export const SURVIVOR_ART: Record<string, SurvivorChar | undefined> = { holly: 'holly' };
+export type SurvivorChar = 'holly' | 'mary';
+export const SURVIVOR_ART: Record<string, SurvivorChar | undefined> = { holly: 'holly', mary: 'mary' };
 export const zcharFor = (look: number): ZChar => (look % 2 === 1 ? 'queen' : 'gym');
 /** Normalized box inside the sprite canvas: [x0, y0, x1, y1], y measured from the top. */
 export type NBox = [number, number, number, number];
@@ -122,6 +122,7 @@ export const SPRITES: Record<SpriteChar, SpriteMeta> = {
   rudolph: { h: 4.4, aspect: 2 / 3, head: [0.55, 0.12, 0.98, 0.45], armL: [0.1, 0.55, 0.35, 1], armR: [0.6, 0.55, 0.85, 1], body: [0.06, 0.08, 0.98, 1], armPart: 1.6, headPart: 2.0, fall: 1, nose: [0.795, 0.305], noseLunge: [0.625, 0.39] },
   // Survivors: only the body box is used (shooting them costs a heart)
   holly: { h: 2.15, aspect: 2 / 3, head: [0.3, 0.02, 0.7, 0.3], armL: [0, 0, 0, 0], armR: [0, 0, 0, 0], body: [0.2, 0.02, 0.8, 1], armPart: 0, headPart: 0, fall: -1 },
+  mary: { h: 2.1, aspect: 2 / 3, head: [0.28, 0.02, 0.72, 0.24], armL: [0, 0, 0, 0], armR: [0, 0, 0, 0], body: [0.12, 0.02, 0.84, 1], armPart: 0, headPart: 0, fall: -1 },
   jesus: { h: 5.03, aspect: 2 / 3, head: [0.42, 0.08, 0.62, 0.22], armL: [0.06, 0.3, 0.3, 0.6], armR: [0.7, 0.3, 0.97, 0.6], body: [0.25, 0.04, 0.78, 1], armPart: 1.5, headPart: 1.0, fall: -1 },
 };
 export const SPRITE_POSES = ['walk', 'walk_l', 'walk_r', 'lunge', 'death'] as const;
@@ -129,4 +130,4 @@ export const SPRITE_PARTS = ['arm_l', 'arm_r', 'head'] as const;
 export const spriteFile = (ch: SpriteChar, name: string) => `sprites/${ch}/${name}.webp`;
 export const SURVIVOR_POSES = ['scared', 'saved'] as const;
 export const spriteFiles = (ch: SpriteChar) => (ch in SURVIVOR_POSES_BY ? SURVIVOR_POSES : [...SPRITE_POSES, ...SPRITE_PARTS]).map((n) => spriteFile(ch, n));
-const SURVIVOR_POSES_BY: Record<string, true> = { holly: true };
+const SURVIVOR_POSES_BY: Record<string, true> = { holly: true, mary: true };
