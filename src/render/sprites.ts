@@ -5,7 +5,7 @@ import type { Img } from '../core/assets';
 import { SPRITES, SpriteChar, spriteFile, NBox } from '../config';
 
 type G = CanvasRenderingContext2D;
-export type PoseName = 'walk' | 'walk_l' | 'walk_r' | 'lunge' | 'death';
+export type PoseName = 'walk' | 'walk_l' | 'walk_r' | 'lunge' | 'death' | 'scared' | 'saved';
 
 export class Sprites {
   constructor(private get: (file: string) => Img | undefined) {}
@@ -13,7 +13,7 @@ export class Sprites {
   img(ch: SpriteChar, name: string): Img | undefined { return this.get(spriteFile(ch, name)); }
 
   /** True once a character's walk pose is in, so the renderer can fall back to ink drawings until then. */
-  ready(ch: SpriteChar) { return !!this.img(ch, 'walk'); }
+  ready(ch: SpriteChar) { return !!this.img(ch, 'walk') || !!this.img(ch, 'scared'); }
 }
 
 /**

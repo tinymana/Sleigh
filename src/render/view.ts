@@ -3,7 +3,7 @@
 import { Sim } from '../game/sim';
 import { View, Cam, NEAR, toCam } from '../game/proj';
 import { CHURCH, LOT } from '../game/chapters';
-import { PALETTE as C, TUNING, zcharFor } from '../config';
+import { PALETTE as C, TUNING, zcharFor, SURVIVOR_ART } from '../config';
 import { Sprites, drawSprite, drawPart, drawCollapse, walkPose } from './sprites';
 import type { Img } from '../core/assets';
 import type { ShotDef } from '../game/chapters';
@@ -574,9 +574,17 @@ export class View3D {
     }
     for (const s of sim.survivors) {
       if (s.state === 'gone' || s.state === 'bitten') continue;
+      const art = SURVIVOR_ART[s.id];
+      const sp = art && this.sprites?.ready(art) ? this.sprites : null;
       this.bb(s.x, s.z, 0, (g, k) => {
         g.globalCompositeOperation = 'lighter'; g.drawImage(this.glow('46,230,255'), -0.9 * k, -2.2 * k, 1.8 * k, 2.4 * k); g.globalCompositeOperation = 'source-over';
-        I.person(g, k, I.survivorOpts(s, this.t));
+        if (sp && art) {
+          const safe = s.state === 'saved';
+          // scared: trembling; saved: a little bounce of relief
+          const rot = safe ? Math.sin(this.t * 4) * 0.03 : Math.sin(this.t * 38) * 0.012;
+          const lift = safe ? Math.abs(Math.sin(this.t * 5)) * 0.06 : 0;
+          drawSprite(g, k, sp, art, { pose: safe ? 'saved' : 'scared', rot, lift, flash: s.shotT > 0.9 ? 0.6 : 0 });
+        } else I.person(g, k, I.survivorOpts(s, this.t));
       });
     }
     for (const c of sim.chimneys) {

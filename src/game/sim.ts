@@ -1,6 +1,6 @@
 // SLEIGH rail-shooter simulation. DOM-free: the app feeds input + view size,
 // renderer/audio read state and drain `events`. A retry is a fresh Sim.
-import { TUNING, SPRITES, zcharFor, NBox } from '../config';
+import { TUNING, SPRITES, zcharFor, NBox, SURVIVOR_ART } from '../config';
 import { CHAPTERS, ChapterDef, ShotDef, CamKey, CHURCH, LOT, BARKS, BossKind } from './chapters';
 import { makeView, View, Cam, billboardRect, project, inRect, toCam, SRect } from './proj';
 import type {
@@ -559,6 +559,12 @@ export class Sim {
   }
 
   survivorRect(s: Survivor) {
+    const art = SURVIVOR_ART[s.id];
+    if (art) {
+      const m = SPRITES[art], b = m.body;
+      const q = billboardRect(this.view, this.cam, s.x, s.z, m.h * m.aspect, m.h, 0);
+      return q ? { x: q.x + b[0] * q.w, y: q.y + b[1] * q.h, w: (b[2] - b[0]) * q.w, h: (b[3] - b[1]) * q.h, rz: q.rz } : null;
+    }
     const r = billboardRect(this.view, this.cam, s.x, s.z, 0.85, 1.95, 0);
     return r ? { x: r.x, y: r.y, w: r.w, h: r.h, rz: r.rz } : null;
   }

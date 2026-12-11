@@ -1,6 +1,7 @@
 """Turn the supplied SLEIGH sprite packs into game-ready WebP sprites.
 
 Usage: python3 scripts/prep_sprites.py <packs-dir>
+       python3 scripts/prep_sprites.py --survivor <id> <scared.png> <saved.png>
   <packs-dir> holds the unzipped packs: queen/, glutes/, jesus/ (each with manifest.json).
 
 For every pose: clears faint alpha noise, adds a heavy outer ink stroke to match the
@@ -121,5 +122,16 @@ def main(packs):
     print(json.dumps(meta))
 
 
+def survivor(sid, scared, saved):
+    """Survivors: two poses (scared while in danger, saved when rescued) on a shared canvas."""
+    for src, dst in ((scared, 'scared'), (saved, 'saved')):
+        img = clean(cv2.imread(str(src), cv2.IMREAD_UNCHANGED))
+        img = ink_stroke(img, max(3, img.shape[0] // 220))
+        print(dst, save(img, OUT / sid / f'{dst}.webp', height=960))
+
+
 if __name__ == '__main__':
-    main(Path(sys.argv[1]))
+    if sys.argv[1] == '--survivor':
+        survivor(sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4]))
+    else:
+        main(Path(sys.argv[1]))
