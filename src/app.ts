@@ -88,7 +88,15 @@ export class App {
     this.assets.load(TITLE_FILE).then(() => [LOADERS.ch1.file, LOADERS.ch4.file, BOSS_CARDS.rudolph.file, BOSS_CARDS.chad.file, BOSS_CARDS.jesus.file, DOWN_FILE, CLEAR_FILE].forEach((f) => this.assets.load(f)));
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('blur', () => { if (this.mode === 'play' && !this.paused) this.togglePause(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden && this.mode === 'play' && !this.paused) this.togglePause(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && this.mode === 'play' && !this.paused) this.togglePause(); if (!document.hidden) this.sfx.resume(); });
+    window.addEventListener('focus', () => this.sfx.resume());
+    // Browsers keep audio locked until this page itself is clicked, tapped or typed on (a phone trigger
+    // doesn't count), so any interaction anywhere on the TV page switches sound on.
+    for (const ev of ['pointerdown', 'touchend', 'keydown', 'click'] as const) document.addEventListener(ev, () => this.sfx.unlock(), { capture: true, passive: true });
+    this.soundHint = document.createElement('div');
+    this.soundHint.className = 'sound-hint';
+    this.soundHint.innerHTML = '<b>SOUND IS OFF</b> click or tap this screen once';
+    document.body.appendChild(this.soundHint);
     window.addEventListener('keydown', (e) => this.onKey(e));
     this.resize();
     this.showTitle();
@@ -107,9 +115,12 @@ export class App {
   }
 
   // ---------------------------------------------------------------- loop
+  private soundHint!: HTMLDivElement;
   private loop(now: number) {
     const dt = Math.min(0.05, (now - (this.last || now)) / 1000);
     this.last = now;
+    // the browser is holding the sound back: say so on the TV instead of playing silently
+    this.soundHint.classList.toggle('on', !this.sfx.ready && this.time > 1.5);
     this.time += dt;
     const g = this.g;
     this.syncPhone(dt);
@@ -284,6 +295,7 @@ export class App {
             <p><b>1.</b> Scan the code with your phone's camera.<br><small id="lgurl"></small></p>
             <p><b>2.</b> Tap <b>LOAD UP</b>, point the top of the phone at the middle of this screen and tap <b>CENTER</b>, then at its top-right corner and tap <b>CORNER</b>.</p>
             <p><b>3.</b> Pull the candy-cane trigger. Flick the phone down to reload.</p>
+            <p><b>SOUND:</b> click or tap this screen once, so the browser lets the TV play sound.</p>
             <p><b>2 PLAYERS:</b> a second phone scans the same code and joins as <b>Santa's Little Helper</b>, an elf with a six-shot revolver. You share Santa's hearts and presents.</p>
             <p class="lg-status" id="lgstatus">Starting up…</p>
           </div>

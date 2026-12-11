@@ -240,3 +240,14 @@ button:focus-visible::before { content: ''; }
   #ui .panel:not(.results) h2 { font-size: 22px; border-width: 0.25em 1.2em 0.36em; border-image-width: 0.25em 1.2em 0.36em; }
   .panel .hint { font-size: 11px; }
 }
+
+/* shown on the TV while the browser is still holding the sound back */
+.sound-hint {
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%) translateY(140%); z-index: 50; pointer-events: none;
+  font: 400 clamp(15px, 2.4vh, 22px)/1 'Bangers', sans-serif; letter-spacing: 1px; color: #fff8ec;
+  background: #0d0818; border: 3px solid #ffc83a; border-radius: 999px; padding: 8px 18px 6px;
+  box-shadow: 0 0 18px rgba(255, 200, 58, 0.55); transition: transform 0.25s; white-space: nowrap;
+}
+.sound-hint b { color: #ff2340; margin-right: 6px; }
+.sound-hint.on { transform: translateX(-50%) translateY(0); animation: sound-hint-pulse 1.4s ease-in-out infinite; }
+@keyframes sound-hint-pulse { 50% { box-shadow: 0 0 30px rgba(255, 200, 58, 0.9); } }
