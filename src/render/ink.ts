@@ -424,6 +424,11 @@ export function bareTree(g: G, k: number, seed: number) {
   br(0.1, 2.0, Math.PI / 2 - 0.5, 1.2, 0.14, 3);
 }
 
+/** A painted prop thrown by a boss (Chad's dumbbell and shakers), spinning. */
+export function bossProp(g: G, k: number, file: string, wWorld: number, rot: number): boolean {
+  return painted(g, file, k, wWorld, 0, rot);
+}
+
 export function ornament(g: G, k: number, t: number) {
   if (painted(g, 'sprites/props/ornament.webp', k, 0.7, 0, Math.sin(t * 6) * 0.5)) return;
   g.save(); g.rotate(t * 8);

@@ -1,7 +1,7 @@
 // App shell: canvas, game loop, screens, DOM menus, events -> audio/HUD.
 import { Sim } from './game/sim';
 import type { ChapterStats, GameEvent } from './game/types';
-import { CHAPTERS, chapterLooks } from './game/chapters';
+import { CHAPTERS, ChapterId, CHAPTER_ORDER, nextChapter, chapterLooks } from './game/chapters';
 import { Assets } from './core/assets';
 import { Sfx, Theme } from './core/audio';
 import { Input } from './core/input';
@@ -43,9 +43,9 @@ export class App {
   });
   mode: Mode = 'title';
   sim: Sim | null = null;
-  chapter: 1 | 4 = 1;
+  chapter: ChapterId = 1;
   paused = false;
-  run: Partial<Record<1 | 4, ChapterStats>> = {};
+  run: Partial<Record<ChapterId, ChapterStats>> = {};
   private card = { t: 0, ready: false, progress: 0, tasks: [] as Promise<unknown>[], done: 0, note: '' };
   private shake = 0;
   /** HotD-style freeze-frame while a boss card is up. */
@@ -79,7 +79,7 @@ export class App {
       document.fonts?.load('40px "Bangers"'), document.fonts?.load('bold 20px "Comic Neue"'),
     ].filter(Boolean)).catch(() => {});
     // title art first, then the chapter loaders and boss cards, so they're already in when a chapter starts
-    this.assets.load(TITLE_FILE).then(() => [LOADERS.ch1.file, LOADERS.ch4.file, BOSS_CARDS.rudolph.file, BOSS_CARDS.jesus.file].forEach((f) => this.assets.load(f)));
+    this.assets.load(TITLE_FILE).then(() => [LOADERS.ch1.file, LOADERS.ch4.file, BOSS_CARDS.rudolph.file, BOSS_CARDS.chad.file, BOSS_CARDS.jesus.file].forEach((f) => this.assets.load(f)));
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('blur', () => { if (this.mode === 'play' && !this.paused) this.togglePause(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.mode === 'play' && !this.paused) this.togglePause(); });
@@ -87,7 +87,7 @@ export class App {
     this.resize();
     this.showTitle();
     const p = new URLSearchParams(location.search).get('chapter');
-    if (p === '1' || p === '4') this.startCard(Number(p) as 1 | 4);
+    if (p && (CHAPTER_ORDER as number[]).includes(Number(p))) this.startCard(Number(p) as ChapterId);
     requestAnimationFrame((t) => this.loop(t));
     (window as any).__sleigh = this;
   }
@@ -114,7 +114,7 @@ export class App {
       this.placeTitleMenu();
     } else if (this.mode === 'card') {
       this.card.t += dt;
-      const art = LOADERS[this.chapter === 1 ? 'ch1' : 'ch4'];
+      const art = LOADERS[CHAPTERS[this.chapter].loader];
       const imgP = this.assets.progress(art.file);
       this.card.progress = Math.min(1, (this.card.done + imgP) / (this.card.tasks.length + 1));
       const def = CHAPTERS[this.chapter];
@@ -167,7 +167,7 @@ export class App {
         case 'toast': this.hud.toast(e.text); break;
         case 'flash': this.hud.flash = { color: e.color, a: e.a }; break;
         case 'bossIntro': {
-          this.music(this.chapter === 1 ? 'boss1' : 'boss4');
+          this.music(BOSS_THEME_OF[this.chapter]);
           const card = this.sim ? BOSS_CARDS[this.sim.chapter.boss] : null;
           if (card && this.assets.get(card.file)) { this.bossCard = { t: 0, name: e.name, tag: e.tag }; this.sfx.play('roar'); this.shake = 14 * this.settings.shake; }
           else this.hud.bossBanner = { name: e.name, tag: e.tag, t: 0 };
@@ -213,6 +213,7 @@ export class App {
     this.menu(`
       <div class="menu title-menu">
         <button data-a="ch1" autofocus>START GAME</button>
+        <button data-a="ch2">SWOLE NIGHT <small>CHAPTER 2</small></button>
         <button data-a="ch4">MIDNIGHT MASS <small>FINALE</small></button>
         <button data-a="gun">PHONE LIGHT GUN ${this.phone.connected ? '<small>CONNECTED</small>' : ''}</button>
         <button data-a="scores">HIGH SCORES</button>
@@ -221,6 +222,7 @@ export class App {
         ${best.fullClear ? `<p class="best">BEST FULL CLEAR ${fmtTime(best.fullClear)}</p>` : ''}
       </div>`, {
       ch1: () => { this.run = {}; this.startCard(1); },
+      ch2: () => { this.run = {}; this.startCard(2); },
       ch4: () => { this.run = {}; this.startCard(4); },
       gun: () => this.showLightGun(),
       scores: () => this.showScores(),
@@ -242,6 +244,7 @@ export class App {
         <h2>HIGH SCORES</h2>
         <div class="boards">
           <section><h3>THE BOULEVARD</h3>${this.scoreTable('ch1')}</section>
+          <section><h3>SWOLE NIGHT</h3>${this.scoreTable('ch2')}</section>
           <section><h3>MIDNIGHT MASSACRE</h3>${this.scoreTable('ch4')}</section>
           <section><h3>THE WHOLE NIGHT</h3>${this.scoreTable('run')}</section>
         </div>
@@ -313,7 +316,7 @@ export class App {
       this.phone.hud({ hp: sim.hp, max: TUNING.playerHp, loaded: sim.loaded, cap: TUNING.shellsLoadedMax, spare: sim.spare, gifts: sim.gifts, weapon: this.input.weapon }, dt);
     } else if (this.mode === 'down') this.phone.phase('results', 'SANTA DOWN!');
     else if (this.mode === 'results') this.phone.phase('results', 'CHAPTER CLEAR!');
-    else if (this.mode === 'card') this.phone.phase('title', `${LOADERS[this.chapter === 1 ? 'ch1' : 'ch4'].chapter}: ${CHAPTERS[this.chapter].title}`);
+    else if (this.mode === 'card') this.phone.phase('title', `CHAPTER ${CHAPTERS[this.chapter].num}: ${CHAPTERS[this.chapter].title}`);
     else if (this.paused) this.phone.phase('title', 'PAUSED');
     else this.phone.phase('title', 'SLEIGH');
   }
@@ -382,16 +385,16 @@ export class App {
       </div>`, { back: () => this.showTitle() });
   }
 
-  startCard(chapter: 1 | 4) {
+  startCard(chapter: ChapterId) {
     this.chapter = chapter;
     this.mode = 'card';
     this.clearMenu();
     this.input.enabled = false;
     this.sim = null;
-    this.card = { t: 0, ready: false, progress: 0, tasks: [], done: 0, note: chapter === 4 && this.run[1] ? 'CHAPTERS 2 & 3 ARE STILL IN THE OVEN. SKIPPING TO MIDNIGHT.' : '' };
-    const art = LOADERS[chapter === 1 ? 'ch1' : 'ch4'];
-    const theme: Theme = chapter === 1 ? 'ch1' : 'ch4';
-    const boss: Theme = chapter === 1 ? 'boss1' : 'boss4';
+    this.card = { t: 0, ready: false, progress: 0, tasks: [], done: 0, note: chapter === 4 && (this.run[1] || this.run[2]) ? 'CLUB TINSEL AND THE MALL ARE STILL IN THE OVEN. SKIPPING TO MIDNIGHT.' : '' };
+    const art = LOADERS[CHAPTERS[chapter].loader];
+    const theme = THEME_OF[chapter];
+    const boss = BOSS_THEME_OF[chapter];
     // every zombie the chapter can roll, plus its boss and survivors
     const ch = CHAPTERS[chapter];
     const survivors = ch.shots.flatMap((s) => s.survivors.map((sv) => SURVIVOR_ART[sv.id])).filter((c): c is SurvivorChar => !!c);
@@ -420,7 +423,7 @@ export class App {
     this.clearMenu();
     this.sim.begin();
     this.sfx.preloadVoices(VOICE_FILES);
-    this.music(this.chapter === 1 ? 'ch1' : 'ch4');
+    this.music(THEME_OF[this.chapter]);
   }
 
   /** One-input retry: rails restart the chapter, a boss death restarts the boss (checkpoint). */
@@ -435,7 +438,7 @@ export class App {
     this.input.enabled = true; this.input.clear();
     this.clearMenu();
     this.sim.begin();
-    if (!atBoss) this.music(this.chapter === 1 ? 'ch1' : 'ch4');
+    if (!atBoss) this.music(THEME_OF[this.chapter]);
   }
 
   togglePause() {
@@ -468,20 +471,24 @@ export class App {
     this.run[this.chapter] = stats;
     this.input.enabled = false;
     this.music('victory');
-    const rec = recordBest(this.chapter === 1 ? 'ch1' : 'ch4', stats.time);
+    const rec = recordBest(BOARD_OF[this.chapter] as 'ch1' | 'ch2' | 'ch4', stats.time);
     const acc = stats.shots ? Math.round((stats.hits / stats.shots) * 100) : 0;
     const rank = gradeOf(stats, acc);
-    const board: Board = this.chapter === 1 ? 'ch1' : 'ch4';
+    const board: Board = BOARD_OF[this.chapter];
     const score = scoreOf(stats, acc, this.chapter);
-    const runScore = finale && this.run[1] && this.run[4] ? scoreOf(this.run[1], accOf(this.run[1]), 1) + score : 0;
+    // a whole night counts only if every built chapter was played in one run
+    const night = CHAPTER_ORDER.map((c) => this.run[c]);
+    const fullNight = finale && night.every((r) => !!r);
+    const played = night.filter((r): r is ChapterStats => !!r);
+    const runScore = fullNight ? CHAPTER_ORDER.reduce((n, c) => n + (c === this.chapter ? score : scoreOf(this.run[c]!, accOf(this.run[c]!), c)), 0) : 0;
     let perfectLine = '';
     let fullRec = false;
-    if (finale && this.run[1] && this.run[4]) {
-      const a = this.run[1], b = this.run[4];
-      const perfect = a.chimneys === a.chimneysTotal && b.chimneys === b.chimneysTotal;
-      const total = a.time + b.time;
+    if (fullNight) {
+      const chim = played.reduce((n, r) => n + r.chimneys, 0), chimTotal = played.reduce((n, r) => n + r.chimneysTotal, 0);
+      const perfect = chim === chimTotal;
+      const total = played.reduce((n, r) => n + r.time, 0);
       fullRec = recordBest('fullClear', total);
-      perfectLine = perfect ? `<h3 class="perfect">PERFECT CHRISTMAS!</h3><p>Every chimney in West Hollyweird got its gift.</p>` : `<h3>CHRISTMAS-ISH</h3><p>${a.chimneys + b.chimneys} of ${a.chimneysTotal + b.chimneysTotal} chimneys got gifts.</p>`;
+      perfectLine = perfect ? `<h3 class="perfect">PERFECT CHRISTMAS!</h3><p>Every chimney in West Hollyweird got its gift.</p>` : `<h3>CHRISTMAS-ISH</h3><p>${chim} of ${chimTotal} chimneys got gifts.</p>`;
       perfectLine += `<p>TOTAL TIME ${fmtTime(total)}${fullRec ? ' <b class="new">NEW BEST</b>' : ''}</p>`;
     } else if (finale) perfectLine = '<p>Play from Chapter 1 to go for a Perfect Christmas.</p>';
     setTimeout(() => {
@@ -518,10 +525,10 @@ export class App {
           const placed = qualifies(board, score) ? addScore(board, row(score)) : -1;
           if (runScore && qualifies('run', runScore)) addScore('run', row(runScore));
           const box = this.ui.querySelector<HTMLElement>('.initials');
-          if (box) box.outerHTML = `<div class="saved"><h3>${board === 'ch1' ? 'THE BOULEVARD' : 'MIDNIGHT MASSACRE'}</h3>${this.scoreTable(board, placed)}</div>`;
+          if (box) box.outerHTML = `<div class="saved"><h3>${CHAPTERS[this.chapter].title}</h3>${this.scoreTable(board, placed)}</div>`;
           this.sfx.play('ui');
         },
-        next: () => this.startCard(4),
+        next: () => this.startCard(nextChapter(this.chapter) ?? 4),
         retry: () => this.startCard(this.chapter),
         again: () => { this.run = {}; this.startCard(1); },
         title: () => this.showTitle(),
@@ -535,11 +542,15 @@ export class App {
   }
 }
 
+const THEME_OF: Record<ChapterId, Theme> = { 1: 'ch1', 2: 'gym', 4: 'ch4' };
+const BOSS_THEME_OF: Record<ChapterId, Theme> = { 1: 'boss1', 2: 'boss2', 4: 'boss4' };
+const BOARD_OF: Record<ChapterId, Board> = { 1: 'ch1', 2: 'ch2', 4: 'ch4' };
+
 const accOf = (s: ChapterStats) => (s.shots ? Math.round((s.hits / s.shots) * 100) : 0);
 
 /** Arcade points: kills and headshots, big bonuses for gifts and saves, plus accuracy and speed. */
 function scoreOf(s: ChapterStats, acc: number, chapter: number) {
-  const par = chapter === 1 ? 240 : 300;
+  const par = chapter === 1 ? 240 : chapter === 2 ? 220 : 300;
   return Math.round(s.kills * 100 + s.headshots * 50 + s.chimneys * 1000 + s.saved * 1500 + acc * 25 + Math.max(0, par - s.time) * 10);
 }
 

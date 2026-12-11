@@ -84,7 +84,7 @@ export interface Chimney { id: string; x: number; y: number; z: number; state: '
 
 export interface Gift { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; t: number; dur: number; chimney: string | null; spin: number; color: number }
 
-export interface Projectile { id: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; lane: number; t: number; kind: 'ornament' }
+export interface Projectile { id: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; lane: number; t: number; kind: 'ornament' | 'dumbbell' | 'shaker' }
 
 export interface Particle {
   x: number; y: number; z: number; vx: number; vy: number; vz: number;

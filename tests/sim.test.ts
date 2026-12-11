@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { Sim, MAX_PARTICLES, MAX_DECALS, MAX_DEBRIS } from '../src/game/sim';
 import { NO_INPUT, FrameInput } from '../src/game/types';
 import { billboardRect } from '../src/game/proj';
-import { TUNING } from '../src/config';
+import { TUNING, CHAD_LOOK } from '../src/config';
 import { CHAPTER1, BARKS, CHAPTERS, chapterLooks, BOSS_LOOKALIKES } from '../src/game/chapters';
 import { BANTER, RECOGNISE } from '../src/game/banter';
 
@@ -208,6 +208,51 @@ describe('Chapter 1: The Boulevard', () => {
     s.begin(); tick(s, 4);
     s.damageBoss(TUNING.rudolphHp * 0.6); s.damageBoss(1); s.damageBoss(1);
     expect(s.events.filter((e) => e.t === 'bossPhase' && e.phase === 2)).toHaveLength(1);
+  });
+});
+
+describe('Chapter 2: Swole Night', () => {
+  it('a bot clears the gym, the rooftop pool and beats Chad on many seeds', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const s = new Sim(2, { seed });
+      s.begin();
+      expect(bot(s, () => s.phase === 'done', 500), `seed ${seed}`).toBe(true);
+      expect(s.outcome).toBe('clear');
+      expect(s.events.some((e) => e.t === 'bossIntro' && e.name === 'CHAD THUNDERCALVES')).toBe(true);
+      expect(s.events.some((e) => e.t === 'chapterClear')).toBe(true);
+    }
+  });
+
+  it('halfway, Chad loses his pink-shaker arm once and fights one-armed', () => {
+    const s = new Sim(2, { atBoss: true, seed: 3 });
+    s.begin(); tick(s, 4.5);
+    const b = s.boss!;
+    expect(b.kind).toBe('chad');
+    s.damageBoss(b.maxHp * 0.55);
+    expect(b.phase).toBe(2);
+    const arms = () => s.debris.filter((d) => d.kind === 'arm' && d.look === CHAD_LOOK).length;
+    expect(arms()).toBe(1);
+    s.damageBoss(1); s.damageBoss(1);
+    expect(arms()).toBe(1);
+    tick(s, 1.5);
+    expect(s.chadPose(b)).toBe(b.state === 'stunned' ? 'hurt' : 'walk_r');
+  });
+
+  it('shooting the raised dumbbell drops it on his head', () => {
+    const s = new Sim(2, { atBoss: true, seed: 5 });
+    s.begin(); tick(s, 4.5);
+    const b = s.boss!;
+    b.state = 'throw'; b.t = 0; b.weakHits = 0;
+    const hp = b.hp;
+    for (let i = 0; i < 4 && b.state === 'throw'; i++) {
+      const w = s.bossRects()!.weaks[0];
+      s.loaded = 2; s.cooldown = 0;
+      s.update(1 / 60, { ...NO_INPUT, fire: true, ax: w.x + w.w / 2, ay: w.y + w.h / 2 });
+      b.t = Math.min(b.t, 0.3);
+    }
+    expect(b.state).toBe('stunned');
+    expect(b.hp).toBeLessThan(hp - 8);
+    expect(s.projectiles.length).toBe(0);
   });
 });
 

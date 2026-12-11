@@ -3,7 +3,7 @@
 import { Sim } from '../game/sim';
 import { View, Cam, NEAR, toCam } from '../game/proj';
 import { CHURCH, LOT } from '../game/chapters';
-import { PALETTE as C, TUNING, zcharFor, isBossLook, SURVIVOR_ART } from '../config';
+import { PALETTE as C, TUNING, zcharFor, isBossLook, bossChar, CHAD_LOOK, SURVIVOR_ART } from '../config';
 import { Sprites, drawSprite, drawPart, drawCollapse, walkPose } from './sprites';
 import type { Img } from '../core/assets';
 import type { PlateDef } from '../game/chapters';
@@ -226,6 +226,8 @@ export class View3D {
       case 'lot': if (this.plateBg(sim)) this.lotWarnings(sim); else this.lot(sim); break;
       case 'hill': if (!this.plateBg(sim)) this.hill(); break;
       case 'church': this.church(sim, this.plateBg(sim)); break;
+      case 'gym': this.plateBg(sim); break;
+      case 'deck': if (this.plateBg(sim)) this.lotWarnings(sim); break;
     }
     this.decals(sim);
     this.entities(sim);
@@ -650,8 +652,15 @@ export class View3D {
       this.light(p.x, p.y, p.z, 0.7, '255,200,58', 0.4);
     }
     for (const p of sim.projectiles) {
-      this.bb(p.x, p.z, p.y, (g, k) => I.ornament(g, k, this.t));
-      this.light(p.x, p.y, p.z, 1, '255,120,40', 0.6);
+      if (p.kind === 'ornament') {
+        this.bb(p.x, p.z, p.y, (g, k) => I.ornament(g, k, this.t));
+        this.light(p.x, p.y, p.z, 1, '255,120,40', 0.6);
+      } else {
+        const file = p.kind === 'dumbbell' ? 'sprites/chad/prop_dumbbell.webp' : 'sprites/chad/prop_shaker.webp';
+        const w = p.kind === 'dumbbell' ? 1.5 : 0.9, spin = p.t * (p.kind === 'dumbbell' ? 5 : 9);
+        this.bb(p.x, p.z, p.y, (g, k) => { if (!I.bossProp(g, k, file, w, spin)) I.ornament(g, k, this.t); });
+        this.light(p.x, p.y, p.z, 1, p.kind === 'dumbbell' ? '255,200,58' : '46,230,255', 0.45);
+      }
     }
     for (const a of sim.ammoDrops) {
       // a present full of shells, bobbing where the zombie fell
@@ -660,7 +669,19 @@ export class View3D {
     }
     const b = sim.boss;
     if (b && b.state !== 'dead') {
-      if (b.kind === 'rudolph') {
+      if (b.kind === 'chad') {
+        const sp = this.sprites?.ready('chad') ? this.sprites : null;
+        const pose = sim.chadPose(b);
+        if (sp) this.bb(b.x, b.z, 0, (g, k) => {
+          const stunned = b.state === 'stunned', charge = b.state === 'charge';
+          const stomp = Math.abs(Math.sin(b.walkT * 4.2)) * 0.05;
+          const rot = stunned ? Math.sin(this.t * 9) * 0.05 : charge ? Math.sin(this.t * 22) * 0.015 : Math.sin(b.walkT * 4.2) * 0.02;
+          drawSprite(g, k, sp, 'chad', { pose, rot, lift: stunned ? -0.05 : stomp, scale: charge ? 1.04 : 1, flash: b.hitFlash > 0 ? 0.55 : 0 });
+        });
+        // neon on the shakers he still holds
+        this.light(b.x + 1.2, 1.6, b.z - 0.1, 1.2, '46,230,255', 0.35);
+        if (b.phase < 2) this.light(b.x - 1.2, 1.6, b.z - 0.1, 1.2, '255,46,154', 0.35);
+      } else if (b.kind === 'rudolph') {
         const sp = this.sprites?.ready('rudolph') ? this.sprites : null;
         const charge = b.state === 'chargeWarn' || b.state === 'charge';
         this.bb(b.x, b.z, 0, (g, k) => {
@@ -696,7 +717,7 @@ export class View3D {
     for (const d of sim.debris) {
       if (d.kind === 'corpse') {
         const id = Math.abs(Math.floor(d.x * 13 + d.z * 7));
-        const ch = d.look === 9 ? 'jesus' : d.look === 8 ? 'rudolph' : zcharFor(d.look);
+        const ch = bossChar(d.look) ?? zcharFor(d.look);
         if (ch && this.sprites?.ready(ch)) {
           if (!isBossLook(d.look) && d.life > 1.7) continue;
           const sp = this.sprites;
@@ -707,8 +728,8 @@ export class View3D {
         continue;
       }
       if (this.reduced && d.kind !== 'wig' && d.kind !== 'gift') continue;
-      if ((d.kind === 'arm' || d.kind === 'head') && !isBossLook(d.look) && this.sprites?.ready(zcharFor(d.look))) {
-        const sp = this.sprites, ch = zcharFor(d.look), kind = d.kind;
+      if ((d.kind === 'arm' || d.kind === 'head') && (!isBossLook(d.look) || d.look === CHAD_LOOK) && this.sprites?.ready(bossChar(d.look) ?? zcharFor(d.look))) {
+        const sp = this.sprites, ch = bossChar(d.look) ?? zcharFor(d.look), kind = d.kind;
         this.bb(d.x, d.z, d.y, (g, k) => { drawPart(g, k, sp, ch, kind, d.side ?? 1, d.rot); });
         continue;
       }

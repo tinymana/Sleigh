@@ -2,7 +2,7 @@
 
 export interface NRect { x: number; y: number; w: number; h: number }
 
-export type LoaderKey = 'ch1' | 'ch2' | 'ch3' | 'ch4';
+export type LoaderKey = 'ch1' | 'gym' | 'ch2' | 'ch3' | 'ch4';
 
 export interface LoaderArt {
   key: LoaderKey;
@@ -19,6 +19,8 @@ export interface LoaderArt {
  */
 export const LOADERS: Record<LoaderKey, LoaderArt> = {
   ch1: { key: 'ch1', file: 'load-ch1.webp', chapter: 'CHAPTER 1', caption: 'THE BOULEVARD', track: { x: 0.0239, y: 0.9362, w: 0.3296, h: 0.0287 } },
+  // Chapter 2 art isn't in yet: the plain ink loader shows the title until load-gym.webp lands.
+  gym: { key: 'gym', file: 'load-gym.webp', chapter: 'CHAPTER 2', caption: 'SWOLE NIGHT', track: null },
   // Measured from the supplied art (inner area of the baked gold track).
   ch2: { key: 'ch2', file: 'load-ch2.webp', chapter: 'CHAPTER 2', caption: 'CLUB TINSEL', track: { x: 0.0251, y: 0.9277, w: 0.3236, h: 0.0351 } },
   ch3: { key: 'ch3', file: 'load-ch3.webp', chapter: 'CHAPTER 3', caption: 'THE MALL', track: { x: 0.0197, y: 0.9447, w: 0.3678, h: 0.0255 } },
@@ -87,6 +89,7 @@ export const TUNING = {
   finaleSpare: 60,
   bossHp: 130,
   rudolphHp: 90,
+  chadHp: 110,
   hordeCap: 10,
   laneX: [-3, 0, 3] as const,
 };
@@ -97,7 +100,7 @@ export type ZChar = 'clubkid' | 'queen' | 'leather' | 'santa' | 'church' | 'gym'
   | 'valet' | 'wrapper' | 'lifeguard' | 'bouncer' | 'baller' | 'swimmer' | 'swimmer2'
   | 'partygoer' | 'biker' | 'laborer' | 'shopkeeper' | 'redjacket' | 'bluevest' | 'lowrider' | 'choir' | 'gymreg' | 'gymstaff'
   | 'bible' | 'samples' | 'cart' | 'star' | 'mallcop' | 'king' | 'bombshell' | 'reindeermom' | 'contest' | 'gaga';
-export type SpriteChar = ZChar | 'jesus' | 'rudolph' | SurvivorChar;
+export type SpriteChar = ZChar | 'jesus' | 'rudolph' | 'chad' | SurvivorChar;
 /** Survivors with painted art, by survivor id (others still use the ink drawing). */
 export type SurvivorChar = 'holly' | 'mary' | 'anita';
 export const SURVIVOR_ART: Record<string, SurvivorChar | undefined> = { holly: 'holly', mary: 'mary', anita: 'anita' };
@@ -113,7 +116,11 @@ const ZCHARS: Record<number, ZChar> = {
 };
 export const zcharFor = (look: number): ZChar => ZCHARS[look] ?? 'queen';
 /** Debris looks used for the boss corpses (not regular zombies). */
-export const isBossLook = (look: number) => look === 8 || look === 9;
+export const isBossLook = (look: number) => look === 8 || look === 9 || look === CHAD_LOOK;
+/** Debris look for Chad's corpse and ripped-off arm. */
+export const CHAD_LOOK = 48;
+/** Sprite folder for a boss debris look. */
+export const bossChar = (look: number): SpriteChar | null => (look === 8 ? 'rudolph' : look === 9 ? 'jesus' : look === CHAD_LOOK ? 'chad' : null);
 /** Normalized box inside the sprite canvas: [x0, y0, x1, y1], y measured from the top. */
 export type NBox = [number, number, number, number];
 export interface SpriteMeta {
@@ -132,6 +139,10 @@ export interface SpriteMeta {
   missing?: string[];
   /** Rudolph: nose centre in the walk and lunge poses (the art faces right). */
   nose?: [number, number]; noseLunge?: [number, number];
+  /** Extra files in the sprite folder to load (boss poses and props). */
+  extra?: string[];
+  /** Chad: weak-point boxes per pose (his protein shakers, or the dumbbell mid-throw). */
+  weak?: Partial<Record<string, NBox[]>>;
 }
 export const SPRITES: Record<SpriteChar, SpriteMeta> = {
   queen: { h: 2.15, aspect: 2 / 3, head: [0.3, 0.02, 0.7, 0.29], armL: [0.08, 0.27, 0.34, 0.56], armR: [0.64, 0.36, 0.88, 0.58], body: [0.26, 0, 0.74, 1], armPart: 0.85, headPart: 0.62, fall: -1 },
@@ -186,6 +197,17 @@ export const SPRITES: Record<SpriteChar, SpriteMeta> = {
   // Halo centre sits at (0.53, 0.115) of the canvas, i.e. 4.45 world units up, where the sim's weak point is.
   // Drawn facing right and mirrored when he walks left. Nose measured on the art; the nose is the weak point.
   rudolph: { h: 4.4, aspect: 2 / 3, head: [0.55, 0.12, 0.98, 0.45], armL: [0.1, 0.55, 0.35, 1], armR: [0.6, 0.55, 0.85, 1], body: [0.06, 0.08, 0.98, 1], armPart: 1.6, headPart: 2.0, fall: 1, nose: [0.795, 0.305], noseLunge: [0.625, 0.39] },
+  // Chad Thundercalves: shakers are the weak points (pink in his screen-left hand, cyan in the right).
+  chad: {
+    h: 4.1, aspect: 2 / 3, head: [0.38, 0.05, 0.62, 0.26], armL: [0.04, 0.22, 0.3, 0.66], armR: [0.7, 0.22, 0.96, 0.66], body: [0.14, 0.06, 0.86, 0.98],
+    armPart: 1.5, headPart: 0.9, fall: -1, extra: ['throw', 'hurt', 'prop_dumbbell', 'prop_shaker'],
+    weak: {
+      walk: [[0.04, 0.45, 0.29, 0.66], [0.72, 0.45, 0.96, 0.66]],
+      walk_r: [[0.72, 0.45, 0.96, 0.66]],
+      lunge: [[0.0, 0.44, 0.24, 0.63], [0.76, 0.44, 1.0, 0.63]],
+      throw: [[0.04, 0.02, 0.54, 0.21]],
+    },
+  },
   // Survivors: only the body box is used (shooting them costs a heart)
   holly: { h: 2.15, aspect: 2 / 3, head: [0.3, 0.02, 0.7, 0.3], armL: [0, 0, 0, 0], armR: [0, 0, 0, 0], body: [0.2, 0.02, 0.8, 1], armPart: 0, headPart: 0, fall: -1 },
   mary: { h: 2.1, aspect: 2 / 3, head: [0.28, 0.02, 0.72, 0.24], armL: [0, 0, 0, 0], armR: [0, 0, 0, 0], body: [0.12, 0.02, 0.84, 1], armPart: 0, headPart: 0, fall: -1 },
@@ -197,6 +219,6 @@ export const SPRITE_PARTS = ['arm_l', 'arm_r', 'head'] as const;
 export const spriteFile = (ch: SpriteChar, name: string) => `sprites/${ch}/${name}.webp`;
 export const SURVIVOR_POSES = ['scared', 'saved'] as const;
 export const spriteFiles = (ch: SpriteChar) =>
-  (ch in SURVIVOR_POSES_BY ? [...SURVIVOR_POSES] : [...SPRITE_POSES, ...SPRITE_PARTS, ...(SPRITES[ch].crawl ? ['crawl'] : [])])
+  (ch in SURVIVOR_POSES_BY ? [...SURVIVOR_POSES] : [...SPRITE_POSES, ...SPRITE_PARTS, ...(SPRITES[ch].crawl ? ['crawl'] : []), ...(SPRITES[ch].extra ?? [])])
     .filter((n) => !SPRITES[ch].missing?.includes(n)).map((n) => spriteFile(ch, n));
 const SURVIVOR_POSES_BY: Record<string, true> = { holly: true, mary: true, anita: true };

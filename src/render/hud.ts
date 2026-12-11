@@ -244,7 +244,7 @@ export class Hud {
     // chimneys + timer (right)
     const st = sim.stats;
     labelR(g, `${sim.chapter.title}`, w - 72, y0 + 16 * s, 16 * s, C.cyan);
-    labelR(g, `CHIMNEYS ${st.chimneys}/${st.chimneysTotal}`, w - 72, y0 + 38 * s, 18 * s, C.gold);
+    if (st.chimneysTotal) labelR(g, `CHIMNEYS ${st.chimneys}/${st.chimneysTotal}`, w - 72, y0 + 38 * s, 18 * s, C.gold);
     labelR(g, fmtTime(sim.time), w - 72, y0 + 60 * s, 18 * s, C.white);
   }
 
@@ -253,7 +253,7 @@ export class Hud {
     const bw = Math.min(w * 0.5, 520 * s), x = (w - bw) / 2, y = 16 * s;
     comicBox(g, x - 6 * s, y - 4 * s, bw + 12 * s, 30 * s, C.ink, 3);
     g.fillStyle = '#3a0a1a'; g.fillRect(x, y + 2 * s, bw, 18 * s);
-    g.fillStyle = b.kind === 'jesus' ? C.green : C.red; g.fillRect(x, y + 2 * s, bw * (b.hp / b.maxHp), 18 * s);
+    g.fillStyle = b.kind === 'jesus' ? C.green : b.kind === 'chad' ? C.pink : C.red; g.fillRect(x, y + 2 * s, bw * (b.hp / b.maxHp), 18 * s);
     g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(x, y + 2 * s, bw * (b.hp / b.maxHp), 5 * s);
     label(g, sim.chapter.bossName, x + 4 * s, y + 44 * s, 20 * s, C.white);
   }

@@ -71,6 +71,7 @@ CHARS = {
     'rudolph': ('rudolph', 1280, False),
     'mallsanta': ('mall_santa', 1280, False),
     'gangrene': ('lady_gangrene', 1280, False),
+    'chad': ('chad', 1280, False),
 }
 POSES = {'walk': 'walk', 'walk_left_arm_gone': 'walk_l', 'walk_right_arm_gone': 'walk_r', 'lunge': 'lunge', 'death': 'death',
          # Rudolph's pack names forelegs instead of arms

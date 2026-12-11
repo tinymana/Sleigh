@@ -1,9 +1,9 @@
 // SLEIGH rail-shooter simulation. DOM-free: the app feeds input + view size,
 // renderer/audio read state and drain `events`. A retry is a fresh Sim.
-import { TUNING, SPRITES, zcharFor, NBox, SURVIVOR_ART } from '../config';
+import { TUNING, SPRITES, zcharFor, NBox, SURVIVOR_ART, CHAD_LOOK } from '../config';
 
 import { BANTER, RECOGNISE } from './banter';
-import { CHAPTERS, ChapterDef, ShotDef, CamKey, CHURCH, LOT, BARKS, BossKind, CAST_LOT, CAST_HILL } from './chapters';
+import { CHAPTERS, ChapterDef, ChapterId, ShotDef, CamKey, CHURCH, LOT, DECK, BARKS, BossKind, CAST_LOT, CAST_HILL, CAST_GYM } from './chapters';
 import { makeView, View, Cam, billboardRect, project, inRect, toCam, SRect } from './proj';
 import type {
   FrameInput, GameEvent, SfxName, Zombie, Particle, Debris, Decal, LensSplat, Tag, Emerge,
@@ -30,7 +30,17 @@ export interface Boss {
   lane: number; cycles: number;
   /** Rudolph: 1 facing right (as painted), -1 mirrored */
   face: number;
+  /** Chad: pellets landed on the raised dumbbell this throw (enough of them knocks it onto his head) */
+  weakHits?: number;
 }
+
+/** Chad's trash talk mid-fight, with Santa's comebacks (captions only for now). */
+const CHAD_TAUNTS = [
+  { line: 'Merry CHEST-mas, bro!', reply: 'Nice pecs. Shame about the face.' },
+  { line: 'Bro, your cardio is TRASH!', reply: 'I do the whole planet in one night, bro.' },
+  { line: 'LIGHT WEIGHT, BABY!', reply: 'Heavy shells, baby.' },
+  { line: 'This is MY gym, bro!', reply: 'Your membership just expired.' },
+];
 
 export interface Mark { x: number; z: number; w: number; d: number; lane: number; row: number; state: 'warn' | 'up' | 'down'; t: number }
 
@@ -127,7 +137,7 @@ export class Sim {
   private killTimes: number[] = [];
   private timmyDone = false;
 
-  constructor(chapterId: 1 | 4, opts: SimOptions = {}) {
+  constructor(chapterId: ChapterId, opts: SimOptions = {}) {
     this.chapter = CHAPTERS[chapterId];
     this.rnd = mulberry32(opts.seed ?? 1225);
     this.reducedGore = !!opts.reducedGore;
@@ -290,6 +300,9 @@ export class Sim {
         z.enc = s.enc; z.state = 'pending'; z.t = -(2.6 + i * 0.7);
         this.zombies.push(z);
       });
+    } else if (kind === 'chad') {
+      // walks out from the stage
+      this.boss = { ...base, x: 0, z: DECK.stalkZ + 3.5, hp: TUNING.chadHp, maxHp: TUNING.chadHp, next: 'throw' };
     } else {
       this.boss = { ...base, x: LOT.wreck.x, z: LOT.wreck.z - 1.5, hp: TUNING.rudolphHp, maxHp: TUNING.rudolphHp, next: 'charge' };
     }
@@ -490,10 +503,12 @@ export class Sim {
         break;
       }
       if (!done && bossR && inRect(bossR.body, px, py) && bossR.rz < nearest) {
-        const weak = inRect(bossR.weak, px, py);
+        const wi = bossR.weaks.findIndex((w) => inRect(w, px, py));
+        const weak = wi >= 0;
         bossDmg += weak ? 2 : 1; any = true;
         const b = this.boss!;
-        if (weak) this.sparkle(b.kind === 'rudolph' ? this.rudolphNose(b).x : b.x, bossR.weakY, b.z - 0.1, b.kind === 'jesus' ? '#b6ff6a' : '#ff2340');
+        if (weak && b.kind === 'chad') this.chadWeakHit(b, bossR.weaks[wi]);
+        else if (weak) this.sparkle(b.kind === 'rudolph' ? this.rudolphNose(b).x : b.x, bossR.weakY, b.z - 0.1, b.kind === 'jesus' ? '#b6ff6a' : '#ff2340');
         else this.bleedWorld(b.x + (this.rnd() - 0.5) * 0.8, 1.2 + this.rnd() * 1.4, b.z, 3);
       }
     }
@@ -629,7 +644,16 @@ export class Sim {
       const hp = project(this.view, this.cam, b.x, 4.45, b.z)!;
       const hr = 0.75 * hp.sc;
       const weak: SRect = { x: hp.sx - hr, y: hp.sy - hr * 0.7, w: hr * 2, h: hr * 1.4 };
-      return { body: { x: Math.min(r.x, weak.x), y: weak.y, w: Math.max(r.w, weak.w), h: r.y + r.h - weak.y }, weak, weakY: 4.45, rz: r.rz, full: r };
+      return { body: { x: Math.min(r.x, weak.x), y: weak.y, w: Math.max(r.w, weak.w), h: r.y + r.h - weak.y }, weak, weaks: [weak], weakY: 4.45, rz: r.rz, full: r };
+    }
+    if (b.kind === 'chad') {
+      const m = SPRITES.chad, pose = this.chadPose(b);
+      const r = billboardRect(this.view, this.cam, b.x, b.z, m.h * m.aspect, m.h, 0);
+      if (!r) return null;
+      const box = (q: NBox): SRect => ({ x: r.x + q[0] * r.w, y: r.y + q[1] * r.h, w: (q[2] - q[0]) * r.w, h: (q[3] - q[1]) * r.h });
+      // stunned: no shakers in his hands, so the face takes the double damage
+      const weaks = (m.weak?.[pose] ?? [m.head]).map(box);
+      return { body: box(m.body), weak: weaks[0], weaks, weakY: pose === 'throw' ? 3.2 : 1.6, rz: r.rz, full: r };
     }
     // Rudolph's painted canvas; the nose (weak point) moves with his pose and facing.
     const m = SPRITES.rudolph;
@@ -641,7 +665,16 @@ export class Sim {
     const np = project(this.view, this.cam, n.x, n.y, b.z)!;
     const nr = n.r * np.sc;
     const weak: SRect = { x: np.sx - nr, y: np.sy - nr, w: nr * 2, h: nr * 2 };
-    return { body, weak, weakY: n.y, rz: r.rz, full: r };
+    return { body, weak, weaks: [weak], weakY: n.y, rz: r.rz, full: r };
+  }
+
+  /** Chad's pose on screen. After losing his arm he keeps the one-armed walk for everything but the flinch. */
+  chadPose(b: Boss): 'walk' | 'walk_r' | 'lunge' | 'throw' | 'hurt' {
+    if (b.state === 'stunned') return 'hurt';
+    if (b.phase >= 2) return 'walk_r';
+    if (b.state === 'chargeWarn' || b.state === 'charge' || b.state === 'roar') return 'lunge';
+    if (b.state === 'throw' && b.t < 0.85) return 'throw';
+    return 'walk';
   }
 
   /** Charging and roaring use the head-on lunge pose; everything else the side-on walk. */
@@ -690,7 +723,7 @@ export class Sim {
     this.killTimes.push(this.time);
     this.killTimes = this.killTimes.filter((t) => this.time - t < 3);
     if (this.killTimes.length >= 3) { this.killTimes = []; this.bark(this.pick(BARKS.streak)); }
-    if (this.phase === 'boss' && this.chapter.boss === 'jesus' && !this.spawningStopped && this.rnd() < 0.5) this.ammoDrops.push({ id: z.id, x: z.x, z: z.z, t: 0 });
+    if (this.phase === 'boss' && this.chapter.boss !== 'rudolph' && !this.spawningStopped && this.rnd() < 0.5) this.ammoDrops.push({ id: z.id, x: z.x, z: z.z, t: 0 });
   }
 
   hurt(fromX: number, fromZ: number) {
@@ -854,10 +887,11 @@ export class Sim {
       this.cam.z = 0; this.cam.yaw = 0;
     }
     if (b.kind === 'jesus') { this.updateJesus(dt, b); this.updateMarks(dt); }
+    else if (b.kind === 'chad') this.updateChad(dt, b);
     else this.updateRudolph(dt, b);
     if (this.outroT >= 0) {
       this.outroT += dt;
-      if (this.outroT > 3.4 && b.kind === 'rudolph' && this.phase !== 'done') this.finish('chapterClear');
+      if (this.outroT > 3.4 && b.kind !== 'jesus' && this.phase !== 'done') this.finish('chapterClear');
     }
   }
 
@@ -883,8 +917,9 @@ export class Sim {
     const p2 = b.kind === 'jesus' ? 2 / 3 : 0.5;
     if (!b.gates.p2 && b.hp <= b.maxHp * p2) {
       b.gates.p2 = true; b.phase = 2; b.state = 'roar'; b.t = 0; b.next = b.kind === 'jesus' ? 'grave' : 'charge';
-      this.sfx(b.kind === 'jesus' ? 'roar' : 'snort', b.x, b.z); this.emit({ t: 'shake', amt: 6 }); this.emit({ t: 'bossPhase', phase: 2 });
+      this.sfx(b.kind === 'rudolph' ? 'snort' : 'roar', b.x, b.z); this.emit({ t: 'shake', amt: 6 }); this.emit({ t: 'bossPhase', phase: 2 });
       this.projectiles = [];
+      if (b.kind === 'chad') this.ripChadArm(b);
     }
     if (b.kind === 'jesus' && !b.gates.p3 && b.hp <= b.maxHp * 0.3) {
       b.gates.p3 = true; b.phase = 3; b.state = 'roar'; b.t = 0; b.next = 'bell';
@@ -910,6 +945,13 @@ export class Sim {
       this.emit({ t: 'stamp', text: 'HALO SHATTERED', color: '#b6ff6a', sub: 'DELIVER THE FINAL PRESENT' });
       const t = CHURCH.tree;
       this.tags = [{ id: 'churchTree', label: 'DELIVER THE FINAL PRESENT', enabled: true, x: t.x, y: 3.6, z: t.z }];
+    } else if (b.kind === 'chad') {
+      this.sfx('splat'); this.sfx('roar');
+      this.emit({ t: 'flash', color: '255,46,154', a: 0.6 });
+      this.gib(b.x, 1.6, b.z, 160, false);
+      this.shakeSpray(b.x, 1.8, b.z, 70);
+      this.emit({ t: 'stamp', text: 'RIPPED', color: '#ff2e9a', sub: 'CHAPTER CLEAR' });
+      this.outroT = 0;
     } else {
       this.sfx('splat'); this.sfx('snort');
       this.emit({ t: 'flash', color: '255,40,60', a: 0.6 });
@@ -918,7 +960,7 @@ export class Sim {
       this.outroT = 0;
     }
     this.lensSplat(0.35, 0.4, 7); this.lensSplat(0.7, 0.55, 6);
-    this.addDebris({ x: b.x, y: 0, z: b.z, vx: 0, vy: 0, vz: 0, rot: 0, vr: 0, kind: 'corpse', look: b.kind === 'jesus' ? 9 : 8, life: 0, side: b.face });
+    this.addDebris({ x: b.x, y: 0, z: b.z, vx: 0, vy: 0, vz: 0, rot: 0, vr: 0, kind: 'corpse', look: b.kind === 'jesus' ? 9 : b.kind === 'chad' ? CHAD_LOOK : 8, life: 0, side: b.face });
     this.emit({ t: 'bossDefeated' });
     this.bark(this.chapter.bossOutro, undefined, true);
     let k = 0;
@@ -1034,6 +1076,116 @@ export class Sim {
     this.shatter(p.x, p.y, p.z, 20);
     this.sparkle(p.x, p.y, p.z, '#ffc83a');
     this.panel('SMASHED!', '#ffc83a');
+  }
+
+  // ---------------------------------------------------------------- Chad Thundercalves
+  private updateChad(dt: number, b: Boss) {
+    b.hitFlash = Math.max(0, b.hitFlash - dt);
+    b.t += dt;
+    if (b.state === 'dead' || this.dead) return;
+    const fast = b.phase === 2;
+    switch (b.state) {
+      case 'enter':
+        b.z += (DECK.stalkZ - b.z) * Math.min(1, dt * 1.2); b.walkT += dt;
+        if (b.t > 2.6) { b.state = 'roar'; b.t = 0; this.sfx('roar', b.x, b.z); this.emit({ t: 'shake', amt: 6 }); }
+        break;
+      case 'roar':
+        if (b.t > 1.2) { b.state = 'stalk'; b.t = 0; }
+        break;
+      case 'stalk': {
+        b.z += (DECK.stalkZ - b.z) * Math.min(1, dt * 2);
+        const w = fast ? 1.5 : 1.0;
+        b.x = Math.sin(this.time * w) * 3.0; b.walkT += dt;
+        if (b.t > (fast ? 1.7 : 2.4)) {
+          b.t = 0; b.cycles++;
+          const pat = b.next;
+          b.next = pat === 'charge' ? 'throw' : 'charge';
+          if (pat === 'charge') { b.state = 'chargeWarn'; b.lane = this.lane; this.sfx('roar', b.x, b.z, 0.5); }
+          else { b.state = 'throw'; b.weakHits = 0; }
+          if (b.cycles % (fast ? 2 : 3) === 0) for (const s of fast ? [-1, 1, 0] : [-1, 1]) this.spawn(s * 6, 10 + this.rnd() * 3, 'walk', 0, this.castLook(CAST_GYM));
+          if (!this.reply && this.barkCd <= 0 && this.rnd() < 0.45) {
+            const p = this.pick(CHAD_TAUNTS);
+            this.bark(p.line, 'CHAD', true, true);
+            this.reply = { text: p.reply, t: 1.5 + p.line.length * 0.035 };
+          }
+        }
+        break;
+      }
+      case 'chargeWarn': {
+        const tx = TUNING.laneX[b.lane];
+        b.x += (tx - b.x) * Math.min(1, dt * 6); b.walkT += dt * 2;
+        if (b.t > (fast ? 0.85 : 1.2)) { b.state = 'charge'; b.t = 0; this.sfx('charge', b.x, b.z); }
+        break;
+      }
+      case 'charge':
+        b.z -= (fast ? 16 : 13) * dt; b.walkT += dt * 3;
+        if (b.z <= DECK.hitZ) {
+          b.z = DECK.hitZ; b.state = 'stunned'; b.t = 0;
+          this.sfx('bossHit', b.x, b.z); this.sfx('glass', b.x, b.z, 0.5); this.emit({ t: 'shake', amt: 9 });
+          if (this.lane === b.lane) this.hurt(b.x, b.z);
+          else if (this.rnd() < 0.6) this.bark('Missed me, meathead!');
+        }
+        break;
+      case 'stunned':
+        if (b.t > 2.0) { b.state = 'retreat'; b.t = 0; }
+        break;
+      case 'retreat':
+        b.z += 7 * dt; b.walkT += dt;
+        if (b.z >= DECK.stalkZ) { b.state = 'stalk'; b.t = 0; }
+        break;
+      case 'throw':
+        if (b.t > 0.85 && b.t - dt <= 0.85) {
+          const lanes = [this.lane];
+          if (fast) lanes.push([0, 1, 2].filter((l) => l !== this.lane)[Math.floor(this.rnd() * 2)]);
+          for (const lane of lanes) {
+            const T = 1.7;
+            // overhead dumbbell, or (one-armed) a shaker from his cyan hand
+            const x0 = fast ? b.x + 0.9 : b.x - 0.4, y0 = fast ? 1.9 : 3.3;
+            this.projectiles.push({ id: this.nextId++, x: x0, y: y0, z: b.z - 0.5, vx: (TUNING.laneX[lane] - x0) / T, vy: y0, vz: (0.9 - (b.z - 0.5)) / T, lane, t: 0, kind: fast ? 'shaker' : 'dumbbell' });
+          }
+          this.sfx('charge', b.x, b.z, 0.5);
+        }
+        if (b.t > 1.4) { b.state = 'stalk'; b.t = 0; }
+        break;
+    }
+  }
+
+  /** A pellet on a weak point: shakers burst; enough on the raised dumbbell drops it on his head. */
+  private chadWeakHit(b: Boss, r: SRect) {
+    const cx = r.x + r.w / 2, sx = (cx - this.view.w / 2) / this.view.F;
+    const c = toCam(this.cam, b.x, b.z);
+    const wx = this.cam.x + sx * c.rz;
+    if (b.state === 'throw' && b.t < 0.85) {
+      this.sparkle(wx, 3.2, b.z - 0.1, '#ffc83a');
+      b.weakHits = (b.weakHits ?? 0) + 1;
+      if (b.weakHits >= 4) {
+        b.state = 'stunned'; b.t = 0; b.weakHits = 0;
+        b.hp = Math.max(0, b.hp - 8); b.hitFlash = 0.2;
+        this.sfx('bossHit', b.x, b.z); this.emit({ t: 'shake', amt: 7 });
+        this.panel('DUMBBELL DROP!', '#ffc83a');
+        this.bark('Spot me, bro? ...Nah.');
+        this.checkBossGates();
+      }
+      return;
+    }
+    this.shakeSpray(wx, 1.6, b.z - 0.2, 10);
+  }
+
+  /** Pink and cyan protein shake everywhere. */
+  private shakeSpray(x: number, y: number, z: number, n: number) {
+    for (let i = 0; i < n; i++) {
+      const a = this.rnd() * Math.PI * 2, s = 2 + this.rnd() * 4;
+      this.addParticle({ x, y, z, vx: Math.cos(a) * s, vy: 1.5 + this.rnd() * 5, vz: Math.sin(a) * s * 0.6 - 0.5, life: 0, max: 1.4, color: this.rnd() < 0.5 ? '#ff2e9a' : '#2ee6ff', size: 1 + Math.floor(this.rnd() * 2), kind: 'blood' });
+    }
+  }
+
+  /** Halfway: his pink-shaker arm comes off (screen left) and he fights one-armed. */
+  private ripChadArm(b: Boss) {
+    this.shakeSpray(b.x - 1.2, 2.0, b.z, 40);
+    this.gib(b.x - 1.2, 2.0, b.z, 40, true);
+    if (!this.reducedGore) this.addDebris({ x: b.x - 1.4, y: 2.0, z: b.z, vx: -4, vy: 5, vz: -1.5, rot: 0, vr: 9, kind: 'arm', look: CHAD_LOOK, life: 0, side: -1 });
+    this.emit({ t: 'stamp', text: 'ARM DAY', color: '#ff2e9a', sub: 'HE ONLY NEEDS ONE' });
+    this.bark('Bro. You dropped something.', undefined, true);
   }
 
   // ---------------------------------------------------------------- Zombie Jesus

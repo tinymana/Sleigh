@@ -28,7 +28,7 @@ export function drawTitle(g: G, w: number, h: number, t: number, img?: Img) {
 }
 
 /** Chapter splash + loader. The fill follows real readiness (art, music, fonts). */
-export function drawCard(g: G, w: number, h: number, t: number, o: { chapter: string; title: string; sub: string; progress: number; ready: boolean; boss: 'rudolph' | 'jesus'; img?: Img; track?: NRect | null; note?: string }) {
+export function drawCard(g: G, w: number, h: number, t: number, o: { chapter: string; title: string; sub: string; progress: number; ready: boolean; boss: string; img?: Img; track?: NRect | null; note?: string }) {
   let track: { x: number; y: number; w: number; h: number };
   if (o.img) {
     g.fillStyle = C.ink; g.fillRect(0, 0, w, h);

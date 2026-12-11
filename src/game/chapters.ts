@@ -2,7 +2,8 @@
 import type { Emerge } from './types';
 import type { LoaderKey } from '../config';
 
-export type SceneKind = 'blvd' | 'roof' | 'pool' | 'lot' | 'hill' | 'church';
+export type SceneKind = 'blvd' | 'roof' | 'pool' | 'lot' | 'hill' | 'church' | 'gym' | 'deck';
+export type ChapterId = 1 | 2 | 4;
 
 export interface CamKey { t: number; x: number; z: number; yaw?: number; y?: number; roll?: number; /** horizon height (fraction of screen), to match a painted plate */ hz?: number }
 /** look: 0 club kid, 1 drag queen, 2 leather daddy, 3 SantaCon Santa, 4 churchgoer, 5 gym bro,
@@ -52,17 +53,19 @@ export interface ShotDef {
   cast?: number[];
 }
 
-export type BossKind = 'rudolph' | 'jesus';
+export type BossKind = 'rudolph' | 'jesus' | 'chad';
 
 export interface ChapterDef {
-  id: 1 | 4;
+  id: ChapterId;
+  /** Chapter number on screen (the finale is the last chapter of the night). */
+  num: number;
   title: string;
   sub: string;
   loader: LoaderKey;
   gifts: number;
   shots: ShotDef[];
   boss: BossKind;
-  arena: 'lot' | 'church';
+  arena: 'lot' | 'church' | 'deck';
   /** Painted boss arena (camera at z 0; lanes slide it sideways). */
   arenaPlate?: PlateDef;
   bossName: string;
@@ -82,6 +85,9 @@ export const CAST_BLVD = [1, 1, 1, 1, 3, 3, 0, 2, 7, 10, 11, 12, 13, 15, 16, 17,
 export const CAST_POOL = [1, 1, 1, 0, 3, 7, 10, 14, 14, 15, 19, 22, 22, 25, 25, 26, 26, 27];
 export const CAST_HILL = [4, 4, 4, 6, 6, 6, 34, 34, 34, 37, 37, 44, 46, 11, 11, 1, 1, 3, 10, 12, 13];
 /** Extra zombies in the Rudolph fight: the parking lot draws from the whole town (no swimmers). */
+/** Swole Night Fitness: gym rats, pool-deck Hollywood, and the queens who came for the steam room. */
+export const CAST_GYM = [35, 35, 35, 36, 36, 36, 14, 14, 24, 24, 1, 1, 1, 17, 23, 27, 16, 12, 40, 43, 18, 22];
+export const CAST_GYMPOOL = [22, 22, 25, 25, 26, 26, 35, 35, 36, 14, 14, 1, 1, 1, 17, 27];
 export const CAST_LOT = [1, 1, 1, 0, 2, 3, 3, 7, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 20, 21, 23, 24, 27, 28, 28, 29, 30, 31, 32, 33, 35, 36, 38, 39, 39, 40, 41, 42, 43, 44, 45, 46];
 
 const crash: ShotDef = {
@@ -194,7 +200,7 @@ const pool: ShotDef = {
 };
 
 export const CHAPTER1: ChapterDef = {
-  id: 1, title: 'THE BOULEVARD', sub: 'WEST HOLLYWEIRD, 11:02 PM', loader: 'ch1', gifts: 6,
+  id: 1, num: 1, title: 'THE BOULEVARD', sub: 'WEST HOLLYWEIRD, 11:02 PM', loader: 'ch1', gifts: 6,
   // The rooftops (`ROOFTOPS` above) come back once their painted plate arrives; only roof-fg.webp exists so far.
   shots: [crash, pool], boss: 'rudolph', arena: 'lot',
   arenaPlate: { bg: 'lot-plate.webp', fg: 'lot-fg.webp', vp: [838, 384], size: PLATE, zRef: 0, match: 10 },
@@ -203,10 +209,98 @@ export const CHAPTER1: ChapterDef = {
   bossOutro: 'Nose-ectomy. Merry Christmas, buddy.',
 };
 
+
+// ---------------------------------------------------------------- chapter 2: SWOLE NIGHT
+// Chad's gym, Swole Night Fitness: the main floor, the rooftop lap pool, then the sun deck. All three are
+// painted plates; positions below are read off the paintings with the PlateDef formula.
+
+const gymFloor: ShotDef = {
+  id: 'c2-gym', kind: 'gym', enter: 'cut', cast: CAST_GYM,
+  // Main floor. Open floor x -3.5..3.5 out to the back wall at z ~18; lobby doors centre back,
+  // the rack row on the left (x ~ -5.5), treadmills on the right (x ~ 4.5, z 8..15).
+  plate: { bg: 'gym-plate.webp', vp: [836, 445], size: PLATE, zRef: 1, match: 10 },
+  keys: [
+    { t: 0, x: 0, z: 0, hz: 0.473 }, { t: 1.6, x: 0, z: 2, hz: 0.473 },
+    { t: 4.2, x: -0.4, z: 6, yaw: -0.04, hz: 0.473 }, { t: 6.8, x: 0, z: 18, hz: 0.473 },
+  ],
+  holds: [
+    { at: 1.6, until: 'clear', group: 'a', max: 32 },
+    { at: 4.2, until: 'clear', group: 'b', max: 32 },
+  ],
+  spawns: [
+    { at: 1.0, x: 0, z: 17.5, emerge: 'door', ex: 0.6, group: 'a' },
+    { at: 1.5, x: -2.4, z: 12, emerge: 'walk', group: 'a' },
+    { at: 2.0, x: 3.0, z: 13, emerge: 'walk', group: 'a', spd: 1.2 },
+    { at: 2.6, x: -0.6, z: 17.5, emerge: 'door', ex: -0.6, group: 'a', spd: 1.6 },
+    { at: 3.2, x: -5.4, z: 9, emerge: 'walk', group: 'a' },
+    { at: 3.8, x: 4.6, z: 15, emerge: 'walk', group: 'a', spd: 1.4 },
+    { at: 4.4, x: 0.8, z: 17.5, emerge: 'door', ex: 0.6, group: 'a', spd: 1.8 },
+    { at: 5.0, x: -2.0, z: 15, emerge: 'walk', group: 'a' },
+    { at: 5.6, x: 2.2, z: 11, emerge: 'walk', group: 'a' },
+    { at: 6.4, x: 0, z: 17.5, emerge: 'door', ex: -0.6, group: 'a', spd: 2.0 },
+    { at: 8.0, x: -2.8, z: 17, emerge: 'walk', group: 'b', spd: 1.3 },
+    { at: 8.5, x: 3.4, z: 16, emerge: 'walk', group: 'b' },
+    { at: 9.0, x: 0.6, z: 18, emerge: 'door', ex: 0.6, group: 'b', spd: 1.8 },
+    { at: 9.6, x: -5.6, z: 13, emerge: 'walk', group: 'b' },
+    { at: 10.2, x: 4.8, z: 18, emerge: 'walk', group: 'b', spd: 1.5 },
+    { at: 10.8, x: -1.0, z: 18, emerge: 'door', ex: -0.6, group: 'b', spd: 2.0 },
+    { at: 11.4, x: 2.0, z: 19, emerge: 'walk', group: 'b' },
+    { at: 12.0, x: -3.2, z: 20, emerge: 'walk', group: 'b', spd: 1.6 },
+    { at: 12.6, x: 0.4, z: 18, emerge: 'door', ex: 0.6, group: 'b', spd: 2.2 },
+  ],
+  chimneys: [],
+  survivors: [],
+  barks: [
+    { at: 0.4, text: 'Swole Night Fitness. Open twenty-four seven. Even for the dead.' },
+    { at: 4.6, text: 'Nobody re-racks their weights. Not even after the apocalypse.' },
+  ],
+};
+
+const gymPool: ShotDef = {
+  id: 'c2-pool', kind: 'pool', enter: 'climb', cast: CAST_GYMPOOL,
+  // Rooftop lap pool: water x -2.2..2.2 from z ~3 to the far edge at z ~12.5; cabanas and loungers on the
+  // left deck (x -3.5..-7), the Swole Shakes bar on the right (x 4..6, z 6..12).
+  plate: { bg: 'gympool-plate.webp', vp: [836, 387], size: PLATE, zRef: 0, match: 10 },
+  keys: [{ t: 0, x: 0, z: 0, hz: 0.411 }, { t: 1.4, x: 0, z: 0.8, hz: 0.411 }, { t: 4.4, x: 0.3, z: 1.6, yaw: 0.03, hz: 0.411 }],
+  holds: [{ at: 1.4, until: 'clear', group: 'a', max: 34 }],
+  spawns: [
+    { at: 0.6, x: -1.0, z: 7, emerge: 'rise', group: 'a' },
+    { at: 1.1, x: 1.2, z: 9, emerge: 'rise', group: 'a' },
+    { at: 1.7, x: -5.2, z: 11, emerge: 'walk', group: 'a' },
+    { at: 2.3, x: 0.2, z: 11.5, emerge: 'rise', group: 'a' },
+    { at: 2.9, x: 4.4, z: 10, emerge: 'walk', group: 'a', spd: 1.3 },
+    { at: 3.5, x: -1.4, z: 10, emerge: 'rise', group: 'a' },
+    { at: 4.1, x: -4.6, z: 7, emerge: 'walk', group: 'a' },
+    { at: 4.7, x: 1.6, z: 6, emerge: 'rise', group: 'a', spd: 1.2 },
+    { at: 5.3, x: 4.0, z: 13, emerge: 'walk', group: 'a', spd: 1.5 },
+    { at: 5.9, x: -0.4, z: 12, emerge: 'rise', group: 'a' },
+    { at: 6.5, x: -6.0, z: 13, emerge: 'walk', group: 'a', spd: 1.6 },
+    { at: 7.1, x: 1.0, z: 8, emerge: 'rise', group: 'a' },
+    { at: 7.7, x: 3.8, z: 7, emerge: 'walk', group: 'a' },
+    { at: 8.3, x: -1.6, z: 12, emerge: 'rise', group: 'a', spd: 1.4 },
+  ],
+  chimneys: [],
+  survivors: [],
+  barks: [
+    { at: 0.4, text: 'A rooftop lap pool. In December. Only in Hollyweird.' },
+    { at: 4.0, text: 'Pool rules: no running, no diving, no {beep} eating the lifeguard.' },
+  ],
+};
+
+export const CHAPTER2: ChapterDef = {
+  id: 2, num: 2, title: 'SWOLE NIGHT', sub: 'SWOLE NIGHT FITNESS, 11:21 PM', loader: 'gym', gifts: 4,
+  shots: [gymFloor, gymPool], boss: 'chad', arena: 'deck',
+  // The sun deck: stage at z ~14, the smashed shake cart front-left around (-3, 5.6).
+  arenaPlate: { bg: 'gym-arena.webp', vp: [836, 440], size: PLATE, zRef: 0, match: 10 },
+  bossName: 'CHAD THUNDERCALVES', bossTag: 'NEVER SKIPPED A SHAKE',
+  bossIntro: "Chad?! Bro, it's Christmas Eve. Who works out on Christmas Eve?",
+  bossOutro: 'Should have skipped leg day. Oh wait. You did.',
+};
+
 // ---------------------------------------------------------------- roadmap (not built yet)
-// Chapter 2 — CLUB TINSEL: the drag cabaret mid-show. Boss: LADY GANGRENE (weaponized wig, death-drop slams).
-// Chapter 3 — THE MALL: Santa's sack is empty after the club, so he hits the mall to restock the gifts.
-//             The gym is inside the mall. Boss: CHAD THUNDERCALVES (exploding protein shakers).
+// Chapter 3 — CLUB TINSEL: the drag cabaret mid-show. Boss: LADY GANGRENE (weaponized wig, death-drop slams).
+// Chapter 4 — THE MALL: Santa's sack is empty after the club, so he hits the mall to restock the gifts.
+//             Swole Night Fitness has a mall location too. Boss: MALL SANTA.
 
 // ---------------------------------------------------------------- chapter 4
 
@@ -253,7 +347,7 @@ const hill: ShotDef = {
 };
 
 export const CHAPTER4: ChapterDef = {
-  id: 4, title: 'MIDNIGHT MASSACRE', sub: 'ST. TINSELTOWN, 11:58 PM', loader: 'ch4', gifts: 2,
+  id: 4, num: 5, title: 'MIDNIGHT MASSACRE', sub: 'ST. TINSELTOWN, 11:58 PM', loader: 'ch4', gifts: 2,
   shots: [hill], boss: 'jesus', arena: 'church',
   arenaPlate: { bg: 'church-plate.webp', vp: [836, 560], size: PLATE, zRef: 0, match: 10 },
   bossName: 'ZOMBIE JESUS', bossTag: 'THE BIRTHDAY BOY',
@@ -261,7 +355,10 @@ export const CHAPTER4: ChapterDef = {
   bossOutro: 'Happy birthday. Sorry about the halo.',
 };
 
-export const CHAPTERS: Record<1 | 4, ChapterDef> = { 1: CHAPTER1, 4: CHAPTER4 };
+export const CHAPTERS: Record<ChapterId, ChapterDef> = { 1: CHAPTER1, 2: CHAPTER2, 4: CHAPTER4 };
+/** Play order. Club Tinsel and the Mall slot in between once they're built. */
+export const CHAPTER_ORDER: ChapterId[] = [1, 2, 4];
+export const nextChapter = (id: ChapterId): ChapterId | null => CHAPTER_ORDER[CHAPTER_ORDER.indexOf(id) + 1] ?? null;
 
 // ---------------------------------------------------------------- arena geometry
 
@@ -269,6 +366,9 @@ export const LOT = {
   // the painted sleigh sits ~9 units out
   wreck: { x: 0, z: 9.2 },
 };
+
+/** Chad's sun deck: he stalks in front of the stage and charges down a lane. */
+export const DECK = { stalkZ: 10, hitZ: 5.4 };
 
 export const CHURCH = {
   chapelZ: 30,
@@ -304,7 +404,7 @@ export const BARKS = {
 
 /** Every zombie look a chapter can put on screen (scripted spawns, casts, attackers, boss-fight extras). */
 export function chapterLooks(ch: ChapterDef): number[] {
-  const looks = new Set<number>(ch.boss === 'rudolph' ? CAST_LOT : CAST_HILL);
+  const looks = new Set<number>(ch.boss === 'rudolph' ? CAST_LOT : ch.boss === 'chad' ? CAST_GYM : CAST_HILL);
   for (const s of ch.shots) {
     for (const l of s.cast ?? s.spawns.map((sp) => sp.look ?? 0)) looks.add(l);
     for (const sv of s.survivors) looks.add(sv.attacker.look);
