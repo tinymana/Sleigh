@@ -152,6 +152,13 @@ export const BANTER: Record<number, ZombieVoice> = {
     { line: 'Santa! Rudolph says hi!', reply: 'Rudolph and I are NOT speaking.' },
     { line: 'Do you like my sweater? It LIGHTS UP!', reply: 'So will you.' },
   ] },
+  // The Gaga Guy: lines ready ahead of his art (look 45 joins the casts once his sprites land).
+  45: { name: 'GAGA GUY', lines: [
+    { line: 'Santa! Did you bring me a meat dress?', reply: 'I brought you a ham. Close enough.' },
+    { line: 'Born this way, Santa!', reply: 'Died this way, pal.' },
+    { line: 'Make Christmas GAGA again!', reply: 'Sir, this is a zombie apocalypse.' },
+    { line: "Santa, you're a little monster too!", reply: 'LITTLE? Have you SEEN my sack?' },
+  ] },
   41: { name: 'MALL COP', lines: [
     { line: "Halt! Mall's closed, sir!", reply: 'So is your casket.' },
     { line: "I'm gonna need to see a receipt.", reply: "Receipt's in the chamber." },
@@ -190,5 +197,6 @@ export const RECOGNISE: Record<number, string[]> = {
   40: ["Oh no. I gave that one her first headshot. The 8 by 10 kind."],
   43: ["Was that Crystal? She asked for a pony in '79. I got her the boots instead. Explains a lot."],
   44: ["Sharon. Every year she wrote 'Dear Santa, just some peace and quiet.' ...You got it, Sharon."],
+  45: ['Was that Randy? Asked for a bass boat every year. Last year he asked for her tour tickets. I was SO proud of him.'],
   42: ['Was that Darrell? I got him the jumpsuit in 1987. ...The King has left the building.'],
 };
