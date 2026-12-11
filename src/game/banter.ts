@@ -139,6 +139,7 @@ export const BANTER: Record<number, ZombieVoice> = {
   40: { name: 'FORMER STAR', lines: [
     { line: 'Do you know who I USED to be?', reply: 'Nope. And neither will anyone else.' },
     { line: 'I was on a SITCOM!', reply: "Now you're in a horror movie, sweetheart." },
+    { line: 'Do I look a day over forty, Santa?', reply: "With that Mar-a-Lago face? Nobody can even tell you're dead." },
   ] },
   42: { name: 'THE KING', lines: [
     { line: 'Thank you... thank you very much.', reply: "You're welcome. Very much." },
