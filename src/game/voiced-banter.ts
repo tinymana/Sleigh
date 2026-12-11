@@ -529,5 +529,57 @@ export const VOICED_BANTER: VoiceBatch[] = [
   "I pay in buckshot.",
   "Real Santa doesn't wear a name tag."
  ]
+},
+{
+ "id": "jesus-a",
+ "who": "ZOMBIE JESUS",
+ "lines": [
+  "Forty days in the desert. You think a shotgun scares me?",
+  "It's MY birthday, and I'll rise if I want to.",
+  "Rise, my children! ...Brunch is on me.",
+  "Ring the bells! Everybody UP!",
+  "Let's give the dead a HAND!",
+  "Watch your step. My people are coming up.",
+  "Bless you, my CHILD!",
+  "Turn the other cheek. ...Now the other one.",
+  "Ow! That is NOT myrrh!",
+  "I died for your sins, not your buckshot!",
+  "Fine. Second coming.",
+  "I've come back from worse. Three days, tops.",
+  "See you at Easter, fat man."
+ ]
+},
+{
+ "id": "elf-a",
+ "who": "ELF",
+ "lines": [
+  "Union break's over, big guy!",
+  "Santa's Little Helper, reporting for duty. Hazard pay's double.",
+  "Six shots. Make 'em naughty.",
+  "Reloading! Cover my tiny {beep}!",
+  "Hold on, hold on, my hands are small!",
+  "I'm dry! Somebody throw me some bullets!",
+  "Headshot! Put it on the nice list!",
+  "That one's for the reindeer.",
+  "Stay dead, ya stocking stuffer!",
+  "Ho ho holy {beep}, I'm good at this.",
+  "Big guy's bleeding! Somebody get the cookies!",
+  "Hey! Nobody touches the boss but me!",
+  "Oh, he's big. Why are they always big?",
+  "I am NOT paid enough for this.",
+  "Sleighed it! Drinks are on the fat man.",
+  "Remind me why we're in West Hollywood?",
+  "Is this covered by the North Pole dental plan?",
+  "Love the zombie in the sequins. Very you."
+ ]
+},
+{
+ "id": "santa-elf",
+ "who": "SANTA",
+ "lines": [
+  "The sleigh had other plans.",
+  "Nothing's covered, kid.",
+  "Watch it, shorty."
+ ]
 }
 ];

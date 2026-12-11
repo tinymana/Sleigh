@@ -5,6 +5,7 @@ import { billboardRect } from '../src/game/proj';
 import { TUNING, CHAD_LOOK } from '../src/config';
 import { CHAPTER1, BARKS, CHAPTERS, chapterLooks, BOSS_LOOKALIKES } from '../src/game/chapters';
 import { BANTER, RECOGNISE } from '../src/game/banter';
+import { JESUS, JESUS_WHO, ELF, ELF_WHO } from '../src/game/lines';
 
 const tick = (s: Sim, secs: number, input: Partial<FrameInput> = {}) => {
   const n = Math.round(secs * 60);
@@ -403,5 +404,46 @@ describe('Chapter 5: Midnight Massacre', () => {
     s.update(1 / 60, { ...NO_INPUT, interact: true });
     expect(s.treeLit).toBe(false);
     expect(s.present).toBe(true);
+  });
+});
+
+describe('Voices: Zombie Jesus and the elf', () => {
+  type Bark = { t: string; text?: string; who?: string };
+  it('Zombie Jesus taunts on entry, at both phase changes and gets the last word before Santa', () => {
+    const s = new Sim(5, { seed: 11 });
+    s.begin();
+    bot(s, () => s.phase === 'done', 500);
+    const barks = (s.events as Bark[]).filter((e) => e.t === 'bark');
+    const his = barks.filter((e) => e.who === JESUS_WHO).map((e) => e.text!);
+    const all = [...JESUS.enter, ...JESUS.bell, ...JESUS.grave, ...JESUS.hit, ...JESUS.hurt, JESUS.p2, JESUS.p3, JESUS.dead];
+    expect(his.every((t) => all.includes(t))).toBe(true);
+    expect(his.some((t) => JESUS.enter.includes(t))).toBe(true);
+    for (const t of [JESUS.p2, JESUS.p3, JESUS.dead]) expect(his.filter((x) => x === t)).toHaveLength(1);
+    const i = barks.findIndex((e) => e.text === JESUS.dead);
+    expect(barks.slice(i + 1).some((e) => e.text === CHAPTERS[5].bossOutro && !e.who)).toBe(true);
+  });
+
+  it('the elf says hello once when the second phone joins, quips, and banters with Santa', () => {
+    const s = new Sim(1, { seed: 4 });
+    s.begin();
+    s.elf.on = true; tick(s, 0.1); s.elf.on = false; tick(s, 0.1); // clear any earlier greeting
+    s.elf.on = true;
+    let t = 0;
+    while (s.phase !== 'done' && !s.dead && t < 300) {
+      // the elf plinks at whatever is closest while the bot plays Santa
+      const z = s.zombies.filter((q) => q.state === 'walk' || q.state === 'attack').map((q) => s.zombieRects(q)).filter((r) => r).sort((a, b) => a!.rz - b!.rz)[0];
+      const inp = z ? { fire2: true, ax2: z.head.x + z.head.w / 2, ay2: z.head.y + z.head.h / 2 } : {};
+      bot(s, () => true, 0); s.update(1 / 60, { ...NO_INPUT, ...inp }); t += 1 / 60;
+    }
+    const barks = (s.events as Bark[]).filter((e) => e.t === 'bark');
+    const elf = barks.filter((e) => e.who === ELF_WHO).map((e) => e.text!);
+    expect(elf.filter((x) => ELF.join.includes(x))).toHaveLength(1);
+    const known = [...ELF.join, ...ELF.reload, ELF.dry, ELF.headshot, ...ELF.kill, ...ELF.santaHurt, ...ELF.boss, ELF.clear, ...ELF.banter.map((b) => b.line)];
+    expect(elf.every((x) => known.includes(x))).toBe(true);
+    expect(elf.length).toBeGreaterThan(2);
+    for (const b of ELF.banter) {
+      const i = barks.findIndex((e) => e.text === b.line);
+      if (i >= 0) expect(barks.slice(i + 1, i + 3).some((e) => e.text === b.reply)).toBe(true);
+    }
   });
 });

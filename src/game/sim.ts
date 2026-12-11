@@ -1,5 +1,6 @@
 // SLEIGH rail-shooter simulation. DOM-free: the app feeds input + view size,
 // renderer/audio read state and drain `events`. A retry is a fresh Sim.
+import { JESUS, JESUS_WHO, ELF, ELF_WHO } from './lines';
 import { TUNING, SPRITES, zcharFor, NBox, SURVIVOR_ART } from '../config';
 import { BRAWLERS, BrawlerDef, BrawlerPose, PROJ_ART, isBrawler } from './bosses';
 
@@ -74,6 +75,9 @@ type HitBody =
   | { kind: 'z'; z: Zombie; r: { body: SRect; head: SRect; armL: SRect; armR: SRect; rz: number }; rz: number }
   | { kind: 's'; s: Survivor; r: SRect; rz: number }
   | { kind: 'p'; p: Projectile; r: SRect; rz: number };
+
+/** The elf says hello once per connection, not at the start of every chapter. */
+let elfGreeted = false;
 
 export class Sim {
   readonly chapter: ChapterDef;
@@ -191,7 +195,7 @@ export class Sim {
 
   // zombie trash talk: one heckle at a time, Santa answers a beat later
   private tauntCd = 5;
-  private reply: { text: string; t: number } | null = null;
+  private reply: { text: string; t: number; who?: string } | null = null;
   private heckle(z: Zombie) {
     const v = BANTER[z.look];
     if (!v || this.tauntCd > 0 || this.reply || this.barkCd > 0) return; // busy: this zombie gets another chance
@@ -203,6 +207,45 @@ export class Sim {
     this.tauntCd = 8;
   }
   private pick<T>(a: T[]): T { return a[Math.floor(this.rnd() * a.length)]; }
+
+  // ---- Zombie Jesus and the elf talk
+  private jesusCd = 0;
+  private elfCd = 0;
+  private elfSeen = false;
+  private elfBanterCd = 30;
+  private elfBanterUsed = new Set<number>();
+  /** Zombie Jesus talks over everyone, but not too often. */
+  private jesusSay(lines: string | string[], chance = 1, cd = 5) {
+    if (this.jesusCd > 0 || this.rnd() > chance) return false;
+    this.jesusCd = cd; this.reply = null;
+    this.bark(typeof lines === 'string' ? lines : this.pick(lines), JESUS_WHO, true, true);
+    return true;
+  }
+  /** The elf only pipes up when nobody else is talking. */
+  private elfSay(lines: string | string[], chance = 1, cd = 8) {
+    if (!this.elf.on || this.elfCd > 0 || this.barkCd > 0 || this.reply || this.rnd() > chance) return false;
+    this.elfCd = cd;
+    this.bark(typeof lines === 'string' ? lines : this.pick(lines), ELF_WHO, true);
+    return true;
+  }
+  private updateElfVoice(dt: number) {
+    const on = this.elf.on;
+    if (on !== this.elfSeen) {
+      this.elfSeen = on;
+      if (on && !elfGreeted) { elfGreeted = true; this.elfCd = 6; this.reply = { text: this.pick(ELF.join), t: 0.4, who: ELF_WHO }; }
+      if (!on) elfGreeted = false;
+    }
+    // now and then, between fights, the elf needles Santa and gets an answer
+    if (!on || this.phase !== 'shot' || this.transition) return;
+    if ((this.elfBanterCd -= dt) > 0 || this.reply || this.barkCd > 0 || this.elfBanterUsed.size >= ELF.banter.length) return;
+    const free = ELF.banter.map((_, i) => i).filter((i) => !this.elfBanterUsed.has(i));
+    const i = this.pick(free);
+    this.elfBanterUsed.add(i);
+    const b = ELF.banter[i];
+    this.bark(b.line, ELF_WHO, true);
+    this.reply = { text: b.reply, t: 1.5 + b.line.length * 0.035 };
+    this.elfCd = 10; this.elfBanterCd = 40 + this.rnd() * 20;
+  }
   private lastLooks: number[] = [];
   /** A random look from a weighted cast, avoiding the last few picks so a wave reads as a crowd. */
   private castLook(cast: number[]): number {
@@ -308,6 +351,7 @@ export class Sim {
     }
     this.emit({ t: 'bossIntro', name: this.chapter.bossName, tag: this.chapter.bossTag });
     this.bark(this.chapter.bossIntro, undefined, true);
+    if (this.elf.on && kind !== 'jesus') { this.reply = { text: this.pick(ELF.boss), t: 1.2 + this.chapter.bossIntro.length * 0.06, who: ELF_WHO }; this.elfCd = 8; }
   }
 
   // ---------------------------------------------------------------- update
@@ -326,7 +370,9 @@ export class Sim {
     this.barkCd = Math.max(0, this.barkCd - dt);
     this.tauntCd = Math.max(0, this.tauntCd - dt);
     this.recogCd = Math.max(0, this.recogCd - dt);
-    if (this.reply && (this.reply.t -= dt) <= 0) { this.bark(this.reply.text, undefined, true); this.reply = null; this.barkCd = 3.5; }
+    if (this.reply && (this.reply.t -= dt) <= 0) { this.bark(this.reply.text, this.reply.who, true); this.reply = null; this.barkCd = 3.5; }
+    this.jesusCd = Math.max(0, this.jesusCd - dt); this.elfCd = Math.max(0, this.elfCd - dt);
+    this.updateElfVoice(dt);
     this.panelCd = Math.max(0, this.panelCd - dt);
     this.recoil = Math.max(0, this.recoil - dt * 5);
     this.lob = Math.max(0, this.lob - dt * 3);
@@ -467,6 +513,7 @@ export class Sim {
     if (e.reloadT > 0 || e.loaded >= TUNING.elfCylinder || this.dead) return;
     e.reloadT = TUNING.elfReload;
     this.sfx('reload', undefined, undefined, 0.3);
+    this.elfSay(e.loaded === 0 && this.rnd() < 0.4 ? ELF.dry : ELF.reload, 0.3, 9);
   }
 
   elfTrigger(ax: number, ay: number) {
@@ -478,7 +525,8 @@ export class Sim {
     this.stats.shots++;
     this.sfx('pistol');
     // one heavy, accurate bullet
-    this.blast(ax, ay, 1, TUNING.spread * this.view.h, TUNING.elfDamage);
+    const r = this.blast(ax, ay, 1, TUNING.spread * this.view.h, TUNING.elfDamage);
+    if (!(r.heads && this.elfSay(ELF.headshot, 0.3, 8)) && r.kills) this.elfSay(ELF.kill, 0.12, 10);
     if (e.loaded === 0) this.elfReload();
   }
 
@@ -547,8 +595,8 @@ export class Sim {
       }
     }
     if (any) this.stats.hits++;
-    let kills = 0;
-    for (const [z, h] of zHits) if (this.damageZombie(z, h)) kills++;
+    let kills = 0, heads = 0;
+    for (const [z, h] of zHits) if (this.damageZombie(z, h)) { kills++; if (h.head) heads++; }
     if (kills >= 2) this.panel(kills >= 3 ? 'TRIPLE SLEIGH!' : 'DOUBLE TAP!', '#ffc83a');
     for (const s of sHit) this.shootSurvivor(s);
     for (const p of pHit) this.popProjectile(p);
@@ -558,6 +606,7 @@ export class Sim {
       if (r && inRect({ x: r.x - 10, y: r.y - 10, w: r.w + 20, h: r.h + 20 }, ax, ay)) { this.spare += 4; a.t = 99; this.sfx('pickup'); this.emit({ t: 'toast', text: '+4 SHELLS' }); }
     }
     this.ammoDrops = this.ammoDrops.filter((a) => a.t < 30);
+    return { kills, heads };
   }
 
   /** Gift cannon: lob a present at the pointer. Chimneys score; anything else goes boom. */
@@ -772,11 +821,15 @@ export class Sim {
     this.sfx('hurt', fromX, fromZ);
     this.emit({ t: 'shake', amt: 6 });
     this.emit({ t: 'flash', color: '255,0,40', a: 0.4 });
-    if (this.rnd() < 0.5) this.bark(this.pick(BARKS.hurt));
+    const jb = this.boss;
+    const gloat = !!jb && jb.kind === 'jesus' && jb.state !== 'dead' && this.jesusSay(JESUS.hit, 0.7);
+    if (!gloat && this.rnd() < 0.5) this.bark(this.pick(BARKS.hurt));
     if (this.hp <= 0) {
       this.hp = 0; this.dead = true; this.outcome = 'dead';
       this.sfx('death');
       this.emit({ t: 'dead' });
+    } else if (this.elf.on && !this.reply && this.elfCd <= 0 && this.rnd() < 0.35) {
+      this.reply = { text: this.pick(ELF.santaHurt), t: 1.8, who: ELF_WHO }; this.elfCd = 10;
     }
   }
 
@@ -938,6 +991,7 @@ export class Sim {
   private finish(kind: 'chapterClear' | 'finaleDone') {
     this.phase = 'done'; this.outcome = 'clear';
     this.stats.time = this.time;
+    if (this.elf.on) this.bark(ELF.clear, ELF_WHO, true);
     this.emit({ t: kind, stats: { ...this.stats } });
   }
 
@@ -948,6 +1002,7 @@ export class Sim {
     b.hp = Math.max(0, b.hp - dmg * (vulnerable ? 1.4 : 1)); b.hitFlash = 0.1;
     if (b.kind === 'jesus' && b.state === 'stalk') b.z += 0.15 * dmg;
     this.sfx('bossHit', b.x, b.z);
+    if (b.kind === 'jesus') this.jesusSay(JESUS.hurt, 0.08, 9);
     this.checkBossGates();
   }
 
@@ -960,10 +1015,12 @@ export class Sim {
       this.sfx(b.kind === 'rudolph' ? 'snort' : 'roar', b.x, b.z); this.emit({ t: 'shake', amt: 6 }); this.emit({ t: 'bossPhase', phase: 2 });
       this.projectiles = [];
       if (isBrawler(b.kind)) this.ripArm(b, BRAWLERS[b.kind]);
+      if (b.kind === 'jesus') { this.jesusCd = 0; this.jesusSay(JESUS.p2); }
     }
     if (b.kind === 'jesus' && !b.gates.p3 && b.hp <= b.maxHp * 0.3) {
       b.gates.p3 = true; b.phase = 3; b.state = 'roar'; b.t = 0; b.next = 'bell';
       this.sfx('roar', b.x, b.z); this.emit({ t: 'shake', amt: 7 }); this.emit({ t: 'bossPhase', phase: 3 });
+      this.jesusCd = 0; this.jesusSay(JESUS.p3);
     }
     if (!b.gates.dead && b.hp <= 0) { b.gates.dead = true; this.defeatBoss(); }
   }
@@ -1003,7 +1060,8 @@ export class Sim {
     this.lensSplat(0.35, 0.4, 7); this.lensSplat(0.7, 0.55, 6);
     this.addDebris({ x: b.x, y: 0, z: b.z, vx: 0, vy: 0, vz: 0, rot: 0, vr: 0, kind: 'corpse', look: b.kind === 'jesus' ? 9 : isBrawler(b.kind) ? BRAWLERS[b.kind].look : 8, life: 0, side: b.face });
     this.emit({ t: 'bossDefeated' });
-    this.bark(this.chapter.bossOutro, undefined, true);
+    if (b.kind === 'jesus') { this.jesusCd = 0; this.jesusSay(JESUS.dead); this.reply = { text: this.chapter.bossOutro, t: 2.6 }; }
+    else this.bark(this.chapter.bossOutro, undefined, true);
     let k = 0;
     for (const z of this.zombies) {
       if (z.state === 'dead' || z.state === 'pending') continue;
@@ -1278,7 +1336,7 @@ export class Sim {
     switch (b.state) {
       case 'enter':
         if (b.z > 15) { b.z -= 4.5 * dt; b.walkT += dt; }
-        if (b.t > 3.0) { b.state = 'roar'; b.t = 0; this.sfx('roar', b.x, b.z); this.emit({ t: 'shake', amt: 6 }); this.emit({ t: 'bossPhase', phase: 1 }); }
+        if (b.t > 3.0) { b.state = 'roar'; b.t = 0; this.sfx('roar', b.x, b.z); this.emit({ t: 'shake', amt: 6 }); this.emit({ t: 'bossPhase', phase: 1 }); this.jesusSay(JESUS.enter, 1, 4); }
         break;
       case 'roar':
         if (b.t > 1.3) { b.state = 'stalk'; b.t = 0; }
@@ -1291,8 +1349,8 @@ export class Sim {
           const pat = b.phase === 1 ? 'bell' : b.phase === 2 ? 'grave' : b.next;
           b.next = pat === 'bell' ? 'grave' : 'bell';
           b.t = 0;
-          if (pat === 'bell') { b.state = 'bellWindup'; this.sfx('bellCreak'); }
-          else { b.state = 'graveWindup'; this.markGraves(); }
+          if (pat === 'bell') { b.state = 'bellWindup'; this.sfx('bellCreak'); this.jesusSay(JESUS.bell, 0.6); }
+          else { b.state = 'graveWindup'; this.markGraves(); this.jesusSay(JESUS.grave, 0.6); }
         }
         break;
       }
