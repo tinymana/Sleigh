@@ -1,0 +1,211 @@
+// Chapter scripts: rail shots (camera path, holds, spawns, chimneys, survivors, barks) + boss arenas.
+import type { Emerge } from './types';
+import type { LoaderKey } from '../config';
+
+export type SceneKind = 'blvd' | 'roof' | 'pool' | 'lot' | 'hill' | 'church';
+
+export interface CamKey { t: number; x: number; z: number; yaw?: number; y?: number; roll?: number }
+/** look: 0 clubber, 1 drag queen, 2 leather daddy, 3 SantaCon reveller, 4 churchgoer */
+export interface SpawnDef { at: number; x: number; z: number; emerge: Emerge; group?: string; ex?: number; look?: number }
+export interface HoldDef { at: number; until: 'clear' | 'chimneys'; group?: string; max?: number }
+export interface ChimneyDef { id: string; x: number; y: number; z: number }
+export interface SurvivorDef {
+  id: string; at: number; x: number; z: number; name: string; look: number;
+  thanks: string; reward: 'shells' | 'life';
+  attacker: { x: number; z: number; look: number; emerge: Emerge; ex?: number };
+}
+export interface BarkDef { at: number; text: string }
+
+export interface ShotDef {
+  id: string;
+  kind: SceneKind;
+  enter: 'cut' | 'whoosh' | 'climb' | 'splash';
+  keys: CamKey[];
+  holds: HoldDef[];
+  spawns: SpawnDef[];
+  chimneys: ChimneyDef[];
+  survivors: SurvivorDef[];
+  barks: BarkDef[];
+}
+
+export type BossKind = 'rudolph' | 'jesus';
+
+export interface ChapterDef {
+  id: 1 | 4;
+  title: string;
+  sub: string;
+  loader: LoaderKey;
+  gifts: number;
+  shots: ShotDef[];
+  boss: BossKind;
+  arena: 'lot' | 'church';
+  bossName: string;
+  bossTag: string;
+  bossIntro: string;
+  bossOutro: string;
+}
+
+// ---------------------------------------------------------------- chapter 1
+
+const crash: ShotDef = {
+  id: 'c1-crash', kind: 'blvd', enter: 'cut',
+  keys: [
+    { t: 0, x: 0.4, z: 0, y: 0.5, roll: 0.25, yaw: 0.2 }, { t: 1.4, x: 0.2, z: 0.6, y: 1.6, roll: 0, yaw: 0.05 },
+    { t: 2.2, x: 0, z: 1.2 }, { t: 5.0, x: 0, z: 12 }, { t: 8.2, x: 0, z: 24 },
+  ],
+  holds: [
+    { at: 2.2, until: 'clear', group: 'a', max: 12 },
+    { at: 5.0, until: 'clear', group: 'b', max: 12 },
+  ],
+  spawns: [
+    { at: 1.6, x: -4.2, z: 9, emerge: 'door', ex: -1.6, group: 'a', look: 0 },
+    { at: 2.4, x: 3.0, z: 11, emerge: 'bush', ex: 1.5, group: 'a', look: 1 },
+    { at: 3.4, x: -1.5, z: 14, emerge: 'walk', group: 'a', look: 3 },
+    { at: 4.4, x: 4.2, z: 8, emerge: 'door', ex: 1.6, group: 'a', look: 2 },
+    { at: 6.2, x: -3.6, z: 20, emerge: 'door', ex: -1.6, group: 'b', look: 1 },
+    { at: 6.8, x: 2.5, z: 22, emerge: 'walk', group: 'b', look: 0 },
+    { at: 7.6, x: 0, z: 25, emerge: 'rise', group: 'b', look: 3 },
+  ],
+  chimneys: [],
+  survivors: [
+    {
+      id: 'holly', at: 5.6, x: 5.4, z: 18, name: 'HOLLY WOOD', look: 1,
+      thanks: 'Saved by a big red bear! Here, Daddy Christmas, take my shells!', reward: 'shells',
+      attacker: { x: 6.6, z: 21, look: 2, emerge: 'door', ex: 1.2 },
+    },
+  ],
+  barks: [
+    { at: 0.4, text: 'Crash-landed in West Hollywood. On Christmas Eve. {beep} me.' },
+    { at: 2.6, text: 'Is that a zombie in a sequin dress? ...Respect.' },
+  ],
+};
+
+const rooftops: ShotDef = {
+  id: 'c1-roof', kind: 'roof', enter: 'climb',
+  keys: [{ t: 0, x: 0, z: 0 }, { t: 1.5, x: 0, z: 3 }, { t: 4.0, x: 0, z: 10 }, { t: 7.0, x: 0, z: 19 }],
+  holds: [
+    { at: 1.5, until: 'chimneys', max: 9 },
+    { at: 4.0, until: 'clear', group: 'a', max: 12 },
+  ],
+  spawns: [
+    { at: 2.4, x: -4.6, z: 9, emerge: 'climb', ex: -1, group: 'a', look: 0 },
+    { at: 3.2, x: 4.6, z: 11, emerge: 'climb', ex: 1, group: 'a', look: 2 },
+    { at: 4.6, x: -4.4, z: 14, emerge: 'climb', ex: -1, group: 'a', look: 1 },
+    { at: 5.2, x: 4.4, z: 15, emerge: 'climb', ex: 1, group: 'a', look: 3 },
+  ],
+  chimneys: [{ id: 'r1', x: -2.8, y: 1.6, z: 9.5 }, { id: 'r2', x: 3.2, y: 1.6, z: 13 }],
+  survivors: [],
+  barks: [
+    { at: 0.6, text: 'Who the {beep} puts a chimney in L.A.? ...Gift cannon time.' },
+    { at: 4.2, text: "They climb walls now? Oh that's just {beep} great." },
+  ],
+};
+
+const pool: ShotDef = {
+  id: 'c1-pool', kind: 'pool', enter: 'splash',
+  keys: [{ t: 0, x: 0, z: 0 }, { t: 1.6, x: 0, z: 2.5 }, { t: 4.6, x: 0.6, z: 9, yaw: 0.08 }],
+  holds: [{ at: 1.6, until: 'clear', group: 'a', max: 14 }],
+  spawns: [
+    { at: 0.8, x: -1.8, z: 8, emerge: 'rise', group: 'a', look: 0 },
+    { at: 1.6, x: 1.4, z: 9.5, emerge: 'rise', group: 'a', look: 2 },
+    { at: 2.4, x: 0, z: 11, emerge: 'rise', group: 'a', look: 1 },
+    { at: 3.8, x: -4.6, z: 6, emerge: 'door', ex: -1.4, group: 'a', look: 3 },
+  ],
+  chimneys: [{ id: 'p1', x: 4.2, y: 3.1, z: 12.5 }],
+  survivors: [
+    {
+      id: 'mary', at: 1.2, x: -4.2, z: 10.5, name: 'MARY CHRISTMESS', look: 1,
+      thanks: 'You saved my lace front AND my life. Have a heart, honey!', reward: 'life',
+      attacker: { x: -5.2, z: 13, look: 0, emerge: 'walk' },
+    },
+  ],
+  barks: [{ at: 0.4, text: 'Pool party. Zombie edition. Nobody brought towels.' }],
+};
+
+export const CHAPTER1: ChapterDef = {
+  id: 1, title: 'THE BOULEVARD', sub: 'WEST HOLLYWEIRD, 11:02 PM', loader: 'ch1', gifts: 6,
+  shots: [crash, rooftops, pool], boss: 'rudolph', arena: 'lot',
+  bossName: 'RUDOLPH', bossTag: 'THE RED-NOSED ROADKILL',
+  bossIntro: 'Rudolph?! You were supposed to be the {beep} designated driver!',
+  bossOutro: 'Nose-ectomy. Merry Christmas, buddy.',
+};
+
+// ---------------------------------------------------------------- roadmap (not built yet)
+// Chapter 2 — CLUB TINSEL: the drag cabaret mid-show. Boss: LADY GANGRENE (weaponized wig, death-drop slams).
+// Chapter 3 — THE MALL: Santa's sack is empty after the club, so he hits the mall to restock the gifts.
+//             The gym is inside the mall. Boss: CHAD THUNDERCALVES (exploding protein shakers).
+
+// ---------------------------------------------------------------- chapter 4
+
+const hill: ShotDef = {
+  id: 'c4-hill', kind: 'hill', enter: 'cut',
+  keys: [{ t: 0, x: 0, z: 0 }, { t: 1.8, x: 0, z: 4 }, { t: 4.8, x: 0, z: 13 }, { t: 7.4, x: 0, z: 22 }],
+  holds: [
+    { at: 1.8, until: 'clear', group: 'a', max: 12 },
+    { at: 4.8, until: 'clear', group: 'b', max: 12 },
+  ],
+  spawns: [
+    { at: 0.9, x: -3.4, z: 9, emerge: 'rise', group: 'a', look: 4 },
+    { at: 1.5, x: 3.2, z: 10, emerge: 'rise', group: 'a', look: 3 },
+    { at: 2.6, x: 0.8, z: 12, emerge: 'rise', group: 'a', look: 4 },
+    { at: 5.2, x: -3, z: 18, emerge: 'rise', group: 'b', look: 1 },
+    { at: 5.8, x: 3.4, z: 19, emerge: 'rise', group: 'b', look: 4 },
+  ],
+  chimneys: [{ id: 'h1', x: 5.2, y: 3.6, z: 17 }],
+  survivors: [
+    {
+      id: 'anita', at: 4.9, x: -5, z: 16, name: 'ANITA NOG', look: 1,
+      thanks: 'Choir practice is CANCELLED. Go get him, Santa!', reward: 'shells',
+      attacker: { x: -6.2, z: 19, look: 4, emerge: 'rise' },
+    },
+  ],
+  barks: [
+    { at: 0.5, text: "Bells at midnight. That's never good news." },
+    { at: 5.0, text: 'Rectory has a chimney. Finally, some {beep} tradition.' },
+  ],
+};
+
+export const CHAPTER4: ChapterDef = {
+  id: 4, title: 'MIDNIGHT MASSACRE', sub: 'ST. TINSELTOWN, 11:58 PM', loader: 'ch4', gifts: 2,
+  shots: [hill], boss: 'jesus', arena: 'church',
+  bossName: 'ZOMBIE JESUS', bossTag: 'THE BIRTHDAY BOY',
+  bossIntro: "Oh, come ON. It's YOUR {beep} birthday!",
+  bossOutro: 'Happy birthday. Sorry about the halo.',
+};
+
+export const CHAPTERS: Record<1 | 4, ChapterDef> = { 1: CHAPTER1, 4: CHAPTER4 };
+
+// ---------------------------------------------------------------- arena geometry
+
+export const LOT = {
+  wreck: { x: 0, z: 18 },
+};
+
+export const CHURCH = {
+  chapelZ: 30,
+  doorZ: 27,
+  tree: { x: 5.2, z: 26.5 },
+  plots: [
+    { x: -6, z: 8 }, { x: -9, z: 13 }, { x: -6, z: 18 }, { x: -9, z: 23 },
+    { x: 6, z: 8 }, { x: 9, z: 13 }, { x: 6, z: 18 }, { x: 9, z: 23 },
+    { x: -12, z: 9 }, { x: 12, z: 10 }, { x: -12, z: 19 }, { x: 12, z: 20 },
+  ],
+  spawns: [
+    { enc: 'g1', x: -6, z: 8 }, { enc: 'g2', x: 6, z: 9 }, { enc: 'g3', x: -9, z: 13.5 },
+    { enc: 'g4', x: 9, z: 13 }, { enc: 'g5', x: -6, z: 18 }, { enc: 'g6', x: 6, z: 18.5 },
+  ],
+  rows: [1.2, 4, 7, 10],
+};
+
+/** Santa's random one-liners. {beep} renders as a bleeped grawlix. */
+export const BARKS = {
+  reload: ['Hold your {beep} reindeer.', 'Two shells. Like my two ex-wives.', 'Reloading. Nobody touch my nog.'],
+  streak: ['Ho. Ho. Headshot.', 'Naughty list. Permanently.', 'Sleigh, queen. Literally.', "That's a coal-in-the-stocking situation."],
+  chimney: ['Special delivery, {beep}!', 'Right down the hole. Like a pro.', 'Nailed it. Tip your Santa.'],
+  timmy: 'Sorry Timmy... no PS6 this year. {beep}!',
+  gift: ["Sorry Kayleigh. That was your pony. {beep}.", "There goes little Jayden's drone. Merry {beep} Christmas.", 'Return to sender!', 'Some assembly required.', "It's the thought that counts."],
+  hurt: ['My {beep} candy cane!', 'Ow! That was my good side!', 'Watch the beard, {beep}!'],
+  shotSurvivor: ['Watch the wig, Saint {beep}!', 'Rude! I am ALIVE, sweetie!'],
+  bitten: ['Nooo! My lace front!', "Ugh. I'm turning. And not in a fun way."],
+  empty: ["I'm out. Like everybody else in this town."],
+};

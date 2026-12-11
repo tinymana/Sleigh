@@ -1,0 +1,352 @@
+// App shell: canvas, game loop, screens, DOM menus, events -> audio/HUD.
+import { Sim } from './game/sim';
+import type { ChapterStats, GameEvent } from './game/types';
+import { CHAPTERS } from './game/chapters';
+import { Assets } from './core/assets';
+import { Sfx, Theme } from './core/audio';
+import { Input } from './core/input';
+import { loadSettings, saveSettings, Settings, recordBest, loadBest, fmtTime } from './core/settings';
+import { LOADERS, TITLE_FILE } from './config';
+import { View3D } from './render/view';
+import { Hud } from './render/hud';
+import { drawTitle, drawCard, drawDown } from './render/screens';
+
+type Mode = 'title' | 'card' | 'play' | 'down' | 'results';
+
+export class App {
+  canvas: HTMLCanvasElement;
+  g: CanvasRenderingContext2D;
+  ui: HTMLElement;
+  w = 960; h = 540; dpr = 1;
+  assets = new Assets();
+  sfx = new Sfx();
+  input: Input;
+  settings: Settings = loadSettings();
+  hud = new Hud();
+  view = new View3D();
+  mode: Mode = 'title';
+  sim: Sim | null = null;
+  chapter: 1 | 4 = 1;
+  paused = false;
+  run: Partial<Record<1 | 4, ChapterStats>> = {};
+  private card = { t: 0, ready: false, progress: 0, tasks: [] as Promise<unknown>[], done: 0, note: '' };
+  private shake = 0;
+  private time = 0;
+  private last = 0;
+  private downT = 0;
+  private fontsReady: Promise<unknown>;
+  god = new URLSearchParams(location.search).has('god');
+  /** Dev/test shortcut: ?chapter=1&boss jumps straight to the boss arena. */
+  bossJump = new URLSearchParams(location.search).has('boss');
+
+  constructor(root: HTMLElement) {
+    this.canvas = document.createElement('canvas');
+    this.canvas.id = 'game';
+    root.appendChild(this.canvas);
+    this.ui = document.createElement('div');
+    this.ui.id = 'ui';
+    root.appendChild(this.ui);
+    this.g = this.canvas.getContext('2d')!;
+    this.input = new Input(this.canvas);
+    this.input.onAny = () => this.onAnyInput();
+    this.input.onPause = () => this.togglePause();
+    this.sfx.setVolume(this.settings.volume);
+    this.sfx.setMusicVolume(this.settings.music);
+    this.fontsReady = Promise.all([
+      document.fonts?.load('40px "Bangers"'), document.fonts?.load('bold 20px "Comic Neue"'),
+    ].filter(Boolean)).catch(() => {});
+    this.assets.load(TITLE_FILE);
+    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('blur', () => { if (this.mode === 'play' && !this.paused) this.togglePause(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && this.mode === 'play' && !this.paused) this.togglePause(); });
+    window.addEventListener('keydown', (e) => this.onKey(e));
+    this.resize();
+    this.showTitle();
+    const p = new URLSearchParams(location.search).get('chapter');
+    if (p === '1' || p === '4') this.startCard(Number(p) as 1 | 4);
+    requestAnimationFrame((t) => this.loop(t));
+    (window as any).__sleigh = this;
+  }
+
+  resize() {
+    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.w = window.innerWidth; this.h = window.innerHeight;
+    this.canvas.width = Math.round(this.w * this.dpr); this.canvas.height = Math.round(this.h * this.dpr);
+    this.canvas.style.width = `${this.w}px`; this.canvas.style.height = `${this.h}px`;
+    this.sim?.setView(this.w, this.h);
+  }
+
+  // ---------------------------------------------------------------- loop
+  private loop(now: number) {
+    const dt = Math.min(0.05, (now - (this.last || now)) / 1000);
+    this.last = now;
+    this.time += dt;
+    const g = this.g;
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    g.imageSmoothingEnabled = true;
+    if (this.mode === 'title') {
+      drawTitle(g, this.w, this.h, this.time, this.assets.get(TITLE_FILE));
+    } else if (this.mode === 'card') {
+      this.card.t += dt;
+      const art = LOADERS[this.chapter === 1 ? 'ch1' : 'ch4'];
+      const imgP = this.assets.progress(art.file);
+      this.card.progress = Math.min(1, (this.card.done + imgP) / (this.card.tasks.length + 1));
+      const def = CHAPTERS[this.chapter];
+      drawCard(g, this.w, this.h, this.time, {
+        chapter: art.chapter, title: def.title, sub: def.sub, progress: this.card.progress, ready: this.card.ready, boss: def.boss,
+        img: this.assets.get(art.file), track: this.assets.get(art.file) ? this.assets.trackFor(art.key) : null, note: this.card.note,
+      });
+    } else if (this.sim) {
+      const sim = this.sim;
+      if (this.mode === 'play' && !this.paused) {
+        if (this.god) { sim.hp = Math.max(sim.hp, 3); }
+        const f = this.input.frame((x, y) => sim.tags.some((t) => t.rect && t.enabled && x >= t.rect.x && x <= t.rect.x + t.rect.w && y >= t.rect.y && y <= t.rect.y + t.rect.h));
+        if (this.input.consumeSwap()) { this.sfx.play('ui'); this.hud.toast(this.input.weapon === 'gift' ? 'GIFT CANNON' : 'SHOTGUN'); }
+        sim.update(dt, f);
+        this.drain(sim.events);
+        sim.events = [];
+        this.hud.update(dt);
+        this.sfx.setIntensity(sim.phase === 'boss' ? 1 : sim.inCombat ? 1 : 0.12);
+      }
+      if (this.mode === 'down') this.downT += dt;
+      this.shake = Math.max(0, this.shake - dt * 30);
+      g.save();
+      if (this.shake > 0 && !this.paused) g.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
+      this.view.render(g, sim, this.time);
+      g.restore();
+      this.input.layoutButtons(this.w, this.h, sim.phase === 'boss', sim.tags.find((t) => t.enabled)?.label.split(' ')[0] ?? null);
+      this.hud.draw(g, sim, this.input, this.w, this.h, this.time);
+      if (this.mode === 'down') drawDown(g, this.w, this.h, this.time, sim.phase === 'boss');
+    }
+    requestAnimationFrame((t) => this.loop(t));
+  }
+
+  private drain(events: GameEvent[]) {
+    for (const e of events) {
+      switch (e.t) {
+        case 'sfx': this.sfx.play(e.name, e.vol ?? 1, e.pan ?? 0); break;
+        case 'shake': this.shake = Math.min(24, this.shake + e.amt * 2.2 * this.settings.shake); break;
+        case 'stamp': this.hud.stamp(e.text, e.color, e.sub); break;
+        case 'panel': this.hud.panel(e.text, e.color, this.w, this.h); if (e.text.includes('HEAD') || e.text === 'POP!') this.sfx.stinger('hit'); break;
+        case 'bark': this.hud.bark(e.text, e.who); break;
+        case 'toast': this.hud.toast(e.text); break;
+        case 'flash': this.hud.flash = { color: e.color, a: e.a }; break;
+        case 'bossIntro': this.hud.bossBanner = { name: e.name, tag: e.tag, t: 0 }; this.music(this.chapter === 1 ? 'boss1' : 'boss4'); break;
+        case 'dead': this.mode = 'down'; this.downT = 0; this.music('gameover'); break;
+        case 'chapterClear': this.finishChapter(e.stats, false); break;
+        case 'finaleDone': this.finishChapter(e.stats, true); break;
+        default: break;
+      }
+    }
+  }
+
+  private music(theme: Theme) { this.sfx.startMusic(theme); }
+
+  // ---------------------------------------------------------------- flow
+  private onAnyInput() {
+    this.sfx.unlock();
+    if (this.mode === 'title') this.music('title');
+    if (this.mode === 'card' && this.card.ready && this.card.t > 0.3) this.beginChapter();
+    else if (this.mode === 'down' && this.downT > 0.5 && !this.ui.querySelector('.menu')) this.retry();
+  }
+
+  private onKey(e: KeyboardEvent) {
+    // arrow-key navigation inside menus
+    const btns = [...this.ui.querySelectorAll<HTMLButtonElement>('button:not([disabled])')];
+    if (!btns.length) return;
+    const i = btns.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.code === 'ArrowDown' || e.code === 'ArrowUp') {
+      const n = e.code === 'ArrowDown' ? (i + 1) % btns.length : (i - 1 + btns.length) % btns.length;
+      btns[n].focus(); this.sfx.play('uiMove'); e.preventDefault();
+    }
+  }
+
+  showTitle() {
+    this.mode = 'title'; this.sim = null; this.paused = false;
+    this.canvas.classList.remove('playing');
+    this.input.enabled = false;
+    if (this.sfx.ready) this.music('title');
+    const best = loadBest();
+    this.menu(`
+      <div class="menu title-menu">
+        <button data-a="ch1" autofocus>START GAME</button>
+        <button data-a="ch4">MIDNIGHT MASS <small>FINALE</small></button>
+        <button data-a="options">OPTIONS</button>
+        <button data-a="credits">CREDITS</button>
+        ${best.fullClear ? `<p class="best">BEST FULL CLEAR ${fmtTime(best.fullClear)}</p>` : ''}
+      </div>`, {
+      ch1: () => { this.run = {}; this.startCard(1); },
+      ch4: () => { this.run = {}; this.startCard(4); },
+      options: () => this.showOptions(() => this.showTitle()),
+      credits: () => this.showCredits(),
+    });
+  }
+
+  private menu(html: string, actions: Record<string, () => void>) {
+    this.ui.innerHTML = html;
+    this.ui.querySelectorAll<HTMLElement>('[data-a]').forEach((el) => {
+      el.addEventListener('click', (ev) => { ev.stopPropagation(); this.sfx.unlock(); this.sfx.play('ui'); actions[el.dataset.a!]?.(); });
+    });
+    const first = this.ui.querySelector<HTMLElement>('[autofocus], button');
+    first?.focus({ preventScroll: true });
+  }
+
+  private clearMenu() { this.ui.innerHTML = ''; }
+
+  showOptions(back: () => void) {
+    const s = this.settings;
+    this.menu(`
+      <div class="menu panel">
+        <h2>OPTIONS</h2>
+        <label>VOLUME <input type="range" min="0" max="100" value="${Math.round(s.volume * 100)}" data-k="volume"></label>
+        <label>MUSIC <input type="range" min="0" max="100" value="${Math.round(s.music * 100)}" data-k="music"></label>
+        <label>SCREEN SHAKE <input type="range" min="0" max="100" value="${Math.round(s.shake * 100)}" data-k="shake"></label>
+        <label class="check"><input type="checkbox" data-k="reducedGore" ${s.reducedGore ? 'checked' : ''}> REDUCED GORE <small>(visuals only: confetti instead of blood)</small></label>
+        <p class="hint">CONTROLS: aim with the mouse, click to shoot. Right-click, Q or the wheel swaps between shotgun and gift cannon. R or Space reloads. A/D side-steps in boss fights. E delivers. Esc pauses.<br>TOUCH: tap to shoot, GIFT toggles the cannon, RELOAD button, arrows to dodge.</p>
+        <button data-a="back" autofocus>BACK</button>
+      </div>`, { back });
+    this.ui.querySelectorAll<HTMLInputElement>('input').forEach((el) => {
+      el.addEventListener('input', () => {
+        const k = el.dataset.k as keyof Settings;
+        if (k === 'reducedGore') s.reducedGore = el.checked;
+        else (s as any)[k] = Number(el.value) / 100;
+        this.sfx.setVolume(s.volume); this.sfx.setMusicVolume(s.music);
+        if (this.sim) this.sim.reducedGore = s.reducedGore;
+        saveSettings(s);
+      });
+    });
+  }
+
+  showCredits() {
+    this.menu(`
+      <div class="menu panel">
+        <h2>CREDITS</h2>
+        <p><b>SLEIGH: WEST HOLLYWEIRD</b><br>A Tiny Mana Studios production.</p>
+        <p>Design, code, art and generated score built with Claude.<br>Fonts: Bangers and Comic Neue (SIL Open Font License).</p>
+        <p>All characters, venues and signage are fictional. No real drag performers, clubs or Santas were harmed.</p>
+        <button data-a="back" autofocus>BACK</button>
+      </div>`, { back: () => this.showTitle() });
+  }
+
+  startCard(chapter: 1 | 4) {
+    this.chapter = chapter;
+    this.mode = 'card';
+    this.clearMenu();
+    this.input.enabled = false;
+    this.sim = null;
+    this.card = { t: 0, ready: false, progress: 0, tasks: [], done: 0, note: chapter === 4 && this.run[1] ? 'CHAPTERS 2 & 3 ARE STILL IN THE OVEN. SKIPPING TO MIDNIGHT.' : '' };
+    const art = LOADERS[chapter === 1 ? 'ch1' : 'ch4'];
+    const theme: Theme = chapter === 1 ? 'ch1' : 'ch4';
+    const boss: Theme = chapter === 1 ? 'boss1' : 'boss4';
+    const tasks = [this.fontsReady, this.sfx.preloadTheme(theme), this.sfx.preloadTheme(boss), this.assets.load(art.file)];
+    this.card.tasks = tasks;
+    for (const t of tasks) Promise.resolve(t).finally(() => { this.card.done++; });
+    Promise.allSettled(tasks).then(() => { if (this.mode === 'card') { this.card.ready = true; this.music(theme); } });
+  }
+
+  beginChapter() {
+    this.sim = new Sim(this.chapter, { reducedGore: this.settings.reducedGore, seed: (Date.now() & 0xffff), atBoss: this.bossJump });
+    this.sim.setView(this.w, this.h);
+    this.hud.reset();
+    this.mode = 'play'; this.paused = false;
+    this.input.enabled = true; this.input.clear(); this.input.weapon = 'shotgun';
+    this.canvas.classList.add('playing');
+    this.clearMenu();
+    this.sim.begin();
+    this.music(this.chapter === 1 ? 'ch1' : 'ch4');
+  }
+
+  /** One-input retry: rails restart the chapter, a boss death restarts the boss (checkpoint). */
+  retry() {
+    if (!this.sim) return;
+    const atBoss = this.sim.phase === 'boss';
+    this.sim = new Sim(this.chapter, { reducedGore: this.settings.reducedGore, seed: (Date.now() & 0xffff), atBoss });
+    this.sim.setView(this.w, this.h);
+    this.hud.reset();
+    this.mode = 'play'; this.paused = false;
+    this.input.enabled = true; this.input.clear();
+    this.clearMenu();
+    this.sim.begin();
+    if (!atBoss) this.music(this.chapter === 1 ? 'ch1' : 'ch4');
+  }
+
+  togglePause() {
+    if (this.mode !== 'play') return;
+    this.paused = !this.paused;
+    this.input.enabled = !this.paused;
+    if (this.paused) {
+      this.sfx.suspend();
+      this.menu(`
+        <div class="menu panel">
+          <h2>PAUSED</h2>
+          <button data-a="resume" autofocus>RESUME</button>
+          <button data-a="restart">RESTART CHAPTER</button>
+          <button data-a="options">OPTIONS</button>
+          <button data-a="title">QUIT TO TITLE</button>
+        </div>`, {
+        resume: () => this.togglePause(),
+        restart: () => { this.sfx.resume(); this.paused = false; this.beginChapter(); },
+        options: () => this.showOptions(() => { this.paused = false; this.togglePause(); }),
+        title: () => { this.sfx.resume(); this.showTitle(); },
+      });
+    } else {
+      this.sfx.resume();
+      this.clearMenu();
+      this.input.clear();
+    }
+  }
+
+  private finishChapter(stats: ChapterStats, finale: boolean) {
+    this.run[this.chapter] = stats;
+    this.input.enabled = false;
+    this.music('victory');
+    const rec = recordBest(this.chapter === 1 ? 'ch1' : 'ch4', stats.time);
+    const acc = stats.shots ? Math.round((stats.hits / stats.shots) * 100) : 0;
+    const rank = gradeOf(stats, acc);
+    let perfectLine = '';
+    let fullRec = false;
+    if (finale && this.run[1] && this.run[4]) {
+      const a = this.run[1], b = this.run[4];
+      const perfect = a.chimneys === a.chimneysTotal && b.chimneys === b.chimneysTotal;
+      const total = a.time + b.time;
+      fullRec = recordBest('fullClear', total);
+      perfectLine = perfect ? `<h3 class="perfect">PERFECT CHRISTMAS!</h3><p>Every chimney in West Hollyweird got its gift.</p>` : `<h3>CHRISTMAS-ISH</h3><p>${a.chimneys + b.chimneys} of ${a.chimneysTotal + b.chimneysTotal} chimneys got gifts.</p>`;
+      perfectLine += `<p>TOTAL TIME ${fmtTime(total)}${fullRec ? ' <b class="new">NEW BEST</b>' : ''}</p>`;
+    } else if (finale) perfectLine = '<p>Play from Chapter 1 to go for a Perfect Christmas.</p>';
+    setTimeout(() => {
+      this.mode = 'results';
+      this.menu(`
+        <div class="menu panel results">
+          <h2>${finale ? 'MIDNIGHT MASSACRE SURVIVED' : `${CHAPTERS[this.chapter].title}: CLEAR`}</h2>
+          <div class="rank">${rank}</div>
+          <table>
+            <tr><td>TIME</td><td>${fmtTime(stats.time)}${rec ? ' <b class="new">NEW BEST</b>' : ''}</td></tr>
+            <tr><td>KILLS</td><td>${stats.kills}</td></tr>
+            <tr><td>HEADSHOTS</td><td>${stats.headshots}</td></tr>
+            <tr><td>ACCURACY</td><td>${acc}%</td></tr>
+            <tr><td>CHIMNEYS</td><td>${stats.chimneys} / ${stats.chimneysTotal}</td></tr>
+            <tr><td>QUEENS SAVED</td><td>${stats.saved} / ${stats.survivorsTotal}</td></tr>
+          </table>
+          ${perfectLine}
+          ${finale ? '' : '<button data-a="next" autofocus>CONTINUE</button>'}
+          <button data-a="retry" ${finale ? 'autofocus' : ''}>RETRY CHAPTER</button>
+          ${finale ? '<button data-a="again">PLAY FROM CHAPTER 1</button>' : ''}
+          <button data-a="title">TITLE SCREEN</button>
+        </div>`, {
+        next: () => this.startCard(4),
+        retry: () => this.startCard(this.chapter),
+        again: () => { this.run = {}; this.startCard(1); },
+        title: () => this.showTitle(),
+      });
+    }, 900);
+  }
+}
+
+function gradeOf(s: ChapterStats, acc: number) {
+  let score = 0;
+  score += Math.min(40, acc * 0.5);
+  score += s.chimneysTotal ? (s.chimneys / s.chimneysTotal) * 30 : 30;
+  score += s.survivorsTotal ? (s.saved / s.survivorsTotal) * 20 : 20;
+  score += Math.min(10, s.headshots);
+  return score >= 90 ? 'S' : score >= 75 ? 'A' : score >= 60 ? 'B' : score >= 45 ? 'C' : 'D';
+}
