@@ -388,6 +388,7 @@ export class App {
   }
 
   showCredits() {
+    if (this.sfx.ready) this.music('songSantaDown');
     this.menu(`
       <div class="menu panel">
         <h2>CREDITS</h2>
@@ -414,6 +415,9 @@ export class App {
     const cast: SpriteChar[] = [...new Set<SpriteChar>([...chapterLooks(ch).map(zcharFor), ch.boss, ...survivors])];
     // the painted loader comes first so it's on screen right away; everything else queues behind it
     const artP = this.assets.load(art.file);
+    // the chapter's song starts as soon as the card is up, and plays until the player starts
+    const song = CARD_SONG_OF[chapter];
+    void this.sfx.preloadTheme(song).then(() => { if (this.mode === 'card' && this.chapter === chapter) this.music(song); });
     const after = (f: string) => artP.then(() => this.assets.load(f));
     const tasks = [this.fontsReady, artP.then(() => this.sfx.preloadTheme(theme)), artP.then(() => this.sfx.preloadTheme(boss)), artP.then(() => this.sfx.preloadVoices(VOICE_FILES)), artP, after(BOSS_CARDS[CHAPTERS[chapter].boss].file),
       ...cast.flatMap((c) => spriteFiles(c).map((f) => after(f))),
@@ -422,7 +426,7 @@ export class App {
       ...[...FP_FILES, ...PROP_FILES].map((f) => after(f))];
     this.card.tasks = tasks;
     for (const t of tasks) Promise.resolve(t).finally(() => { this.card.done++; });
-    Promise.allSettled(tasks).then(() => { if (this.mode === 'card') { this.card.ready = true; this.music(theme); } });
+    Promise.allSettled(tasks).then(() => { if (this.mode === 'card') this.card.ready = true; });
   }
 
   beginChapter() {
@@ -556,6 +560,8 @@ export class App {
 }
 
 const THEME_OF: Record<ChapterId, Theme> = { 1: 'ch1', 2: 'gym', 3: 'club', 4: 'mall', 5: 'ch4' };
+/** Each chapter's sung number, played over its loading card. */
+const CARD_SONG_OF: Record<ChapterId, Theme> = { 1: 'songKing', 2: 'songChest', 3: 'songDeath', 4: 'song4999', 5: 'songSilent' };
 const BOSS_THEME_OF: Record<ChapterId, Theme> = { 1: 'boss1', 2: 'boss2', 3: 'boss3', 4: 'bossMall', 5: 'boss4' };
 /** Score boards. The finale keeps its old 'ch4' board so saved scores survive the renumbering. */
 const BOARD_OF: Record<ChapterId, Board> = { 1: 'ch1', 2: 'ch2', 3: 'club', 4: 'mall', 5: 'ch4' };

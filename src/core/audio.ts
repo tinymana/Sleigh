@@ -5,7 +5,8 @@ import type { SfxName } from '../game/types';
 import { assetUrl } from '../config';
 
 type Name = SfxName | 'ui' | 'uiMove' | 'start';
-export type Theme = 'title' | 'ch1' | 'pool' | 'boss1' | 'gym' | 'boss2' | 'club' | 'boss3' | 'mall' | 'bossMall' | 'ch4' | 'boss4' | 'victory' | 'gameover';
+export type Theme = 'title' | 'ch1' | 'pool' | 'boss1' | 'gym' | 'boss2' | 'club' | 'boss3' | 'mall' | 'bossMall' | 'ch4' | 'boss4' | 'victory' | 'gameover'
+  | 'songKing' | 'songChest' | 'songDeath' | 'song4999' | 'songSilent' | 'songSantaDown';
 
 interface ThemeDef {
   bpm: number; root: number;
@@ -43,21 +44,28 @@ const THEMES: Record<Theme, ThemeDef> = {
   // Soundtrack: Sleigh Main Title, Cruise/combat (ch1), Sleigh Queen (pool party), Red Nose Road Kill (Rudolph),
   // Midnight Mass (ch4), The Bday Boy (Jesus), Perfect Xmas (victory), Santa Down (game over).
   // Swole Night (ch2): The Gym + Chad's theme. Stored for later chapters: ch2-club-tinsel, boss-gangrene.
-  title: { bpm: 118, root: 50, chords: [[0, 3, 7], [-2, 2, 5], [-5, -2, 2], [-3, 1, 4]], bass: 'disco', lead: [4, R, 3, R, 2, R, 0, R, 2, 3, 4, R, 6, R, 4, R, 3, R, 2, R, 0, R, -1, R, 0, R, 2, R, 1, R, R, R], files: { cruise: 'title.mp3' } },
+  title: { bpm: 118, root: 50, chords: [[0, 3, 7], [-2, 2, 5], [-5, -2, 2], [-3, 1, 4]], bass: 'disco', lead: [4, R, 3, R, 2, R, 0, R, 2, 3, 4, R, 6, R, 4, R, 3, R, 2, R, 0, R, -1, R, 0, R, 2, R, 1, R, R, R], files: { cruise: 'song-christmas-eve.mp3' } },
   ch1: { bpm: 124, root: 45, chords: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], bass: 'disco', lead: [7, R, 9, 7, R, 4, R, R, 7, R, 9, 11, R, 9, R, R, 7, R, 9, 7, R, 4, R, 2, 4, R, 2, 0, R, R, R, R], files: { cruise: 'ch1-cruise.mp3', combat: 'ch1-combat.mp3' } },
   pool: { bpm: 124, root: 45, chords: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], bass: 'disco', lead: [7, R, 9, 7, R, 4, R, R, 7, R, 9, 11, R, 9, R, R, 7, R, 9, 7, R, 4, R, 2, 4, R, 2, 0, R, R, R, R], files: { cruise: 'pool.mp3' } },
   gym: { bpm: 128, root: 45, chords: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], bass: 'pulse', lead: [7, R, 9, 7, R, 4, R, R, 7, R, 9, 11, R, 9, R, R, 7, R, 9, 7, R, 4, R, 2, 4, R, 2, 0, R, R, R, R], files: { cruise: 'ch3-the-gym.mp3' } },
   boss2: { bpm: 140, root: 40, chords: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -1, 2]], bass: 'gallop', guitar: true, lead: [7, 7, 6, 4, R, 4, 6, 7, 9, R, 7, R, 6, R, 4, R, 7, 7, 6, 4, R, 4, 6, 7, 11, R, 9, R, 7, R, R, R], files: { cruise: 'boss-chad.mp3' } },
   club: { bpm: 124, root: 45, chords: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], bass: 'disco', lead: [7, R, 9, 7, R, 4, R, R, 7, R, 9, 11, R, 9, R, R, 7, R, 9, 7, R, 4, R, 2, 4, R, 2, 0, R, R, R, R], files: { cruise: 'ch2-club-tinsel.mp3' } },
   boss3: { bpm: 140, root: 40, chords: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -1, 2]], bass: 'gallop', guitar: true, lead: [7, 7, 6, 4, R, 4, 6, 7, 9, R, 7, R, 6, R, 4, R, 7, 7, 6, 4, R, 4, 6, 7, 11, R, 9, R, 7, R, R, R], files: { cruise: 'boss-gangrene.mp3' } },
-  // No Mall tracks yet: the Boulevard score and Rudolph's theme stand in.
+  // No Mall level track yet (the Boulevard score stands in); Mall Santa fights to his villain song.
   mall: { bpm: 124, root: 45, chords: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], bass: 'disco', lead: [7, R, 9, 7, R, 4, R, R, 7, R, 9, 11, R, 9, R, R, 7, R, 9, 7, R, 4, R, 2, 4, R, 2, 0, R, R, R, R], files: { cruise: 'ch1-cruise.mp3', combat: 'ch1-combat.mp3' } },
-  bossMall: { bpm: 140, root: 40, chords: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -1, 2]], bass: 'gallop', guitar: true, lead: [7, 7, 6, 4, R, 4, 6, 7, 9, R, 7, R, 6, R, 4, R, 7, 7, 6, 4, R, 4, 6, 7, 11, R, 9, R, 7, R, R, R], files: { cruise: 'boss-rudolph.mp3' } },
+  bossMall: { bpm: 140, root: 40, chords: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -1, 2]], bass: 'gallop', guitar: true, lead: [7, 7, 6, 4, R, 4, 6, 7, 9, R, 7, R, 6, R, 4, R, 7, 7, 6, 4, R, 4, 6, 7, 11, R, 9, R, 7, R, R, R], files: { cruise: 'song-4999.mp3' } },
   boss1: { bpm: 140, root: 40, chords: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -1, 2]], bass: 'gallop', guitar: true, lead: [7, 7, 6, 4, R, 4, 6, 7, 9, R, 7, R, 6, R, 4, R, 7, 7, 6, 4, R, 4, 6, 7, 11, R, 9, R, 7, R, R, R], files: { cruise: 'boss-rudolph.mp3' } },
   ch4: { bpm: 110, root: 48, chords: [[0, 3, 7], [-4, 0, 3], [-7, -4, 0], [-5, -1, 2]], bass: 'pulse', organ: true, choir: true, lead: [7, R, R, R, 8, R, 7, R, 5, R, R, R, 3, R, 2, R, 0, R, R, R, 2, R, 3, R, 2, R, -1, R, 0, R, R, R], files: { cruise: 'ch4.mp3' } },
   boss4: { bpm: 150, root: 36, chords: [[0, 3, 7], [1, 5, 8], [0, 3, 7], [-5, -1, 2]], bass: 'gallop', organ: true, choir: true, guitar: true, lead: [7, 8, 7, R, 3, R, 7, 8, 10, R, 8, 7, R, 3, R, R, 7, 8, 7, R, 3, R, 1, R, 0, R, -1, R, 0, R, R, R], files: { cruise: 'boss-jesus.mp3' } },
+  // The musical: sung numbers play where nobody is talking (title, chapter cards, game over, credits).
+  songKing: { bpm: 120, root: 53, chords: [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]], bass: 'disco', lead: [4, R, 4, 5, 7, R, 9, R, 7, R, 5, R, 4, R, 2, R, 4, R, 4, 5, 7, R, 11, R, 9, R, 7, R, 7, R, R, R], files: { cruise: 'song-king.mp3' } },
+  songChest: { bpm: 120, root: 53, chords: [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]], bass: 'disco', lead: [4, R, 4, 5, 7, R, 9, R, 7, R, 5, R, 4, R, 2, R, 4, R, 4, 5, 7, R, 11, R, 9, R, 7, R, 7, R, R, R], files: { cruise: 'song-chestmas.mp3' } },
+  songDeath: { bpm: 120, root: 53, chords: [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]], bass: 'disco', lead: [4, R, 4, 5, 7, R, 9, R, 7, R, 5, R, 4, R, 2, R, 4, R, 4, 5, 7, R, 11, R, 9, R, 7, R, 7, R, R, R], files: { cruise: 'song-death-drop.mp3' } },
+  song4999: { bpm: 120, root: 53, chords: [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]], bass: 'disco', lead: [4, R, 4, 5, 7, R, 9, R, 7, R, 5, R, 4, R, 2, R, 4, R, 4, 5, 7, R, 11, R, 9, R, 7, R, 7, R, R, R], files: { cruise: 'song-4999.mp3' } },
+  songSilent: { bpm: 120, root: 53, chords: [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]], bass: 'disco', lead: [4, R, 4, 5, 7, R, 9, R, 7, R, 5, R, 4, R, 2, R, 4, R, 4, 5, 7, R, 11, R, 9, R, 7, R, 7, R, R, R], files: { cruise: 'song-silent-night.mp3' } },
+  songSantaDown: { bpm: 120, root: 53, chords: [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]], bass: 'disco', lead: [4, R, 4, 5, 7, R, 9, R, 7, R, 5, R, 4, R, 2, R, 4, R, 4, 5, 7, R, 11, R, 9, R, 7, R, 7, R, R, R], files: { cruise: 'song-santa-down.mp3' } },
   victory: { bpm: 120, root: 53, chords: [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]], bass: 'disco', choir: true, lead: [4, R, 4, 5, 7, R, 9, R, 7, R, 5, R, 4, R, 2, R, 4, R, 4, 5, 7, R, 11, R, 9, R, 7, R, 7, R, R, R], files: { cruise: 'victory.mp3' } },
-  gameover: { bpm: 72, root: 50, chords: [[0, 3, 7, 10], [5, 9, 12, 15], [0, 3, 7, 10], [-2, 2, 5, 8]], bass: 'walk', swing: true, lead: [4, R, R, 3, R, R, 2, R, 0, R, R, R, R, R, R, R, 2, R, R, 3, R, R, 4, R, 2, R, R, R, R, R, R, R], files: { cruise: 'gameover.mp3' } },
+  gameover: { bpm: 72, root: 50, chords: [[0, 3, 7, 10], [5, 9, 12, 15], [0, 3, 7, 10], [-2, 2, 5, 8]], bass: 'walk', swing: true, lead: [4, R, R, 3, R, R, 2, R, 0, R, R, R, R, R, R, R, 2, R, R, 3, R, R, 4, R, 2, R, R, R, R, R, R, R], files: { cruise: 'song-santa-down.mp3' } },
 };
 
 export class Sfx {
