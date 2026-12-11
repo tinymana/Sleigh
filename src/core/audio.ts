@@ -16,6 +16,26 @@ interface ThemeDef {
   files?: { cruise: string; combat?: string };
 }
 
+/** Recorded SFX (public/assets/sfx/). A random take plays, slightly re-pitched; the synth version is the fallback. */
+const SAMPLES: Partial<Record<Name, { files: string[]; vol: number; pitch?: number }>> = {
+  shot: { files: ['shot-1', 'shot-2', 'shot-3'], vol: 0.95 },
+  reload: { files: ['reload-1', 'reload-2'], vol: 0.8 },
+  empty: { files: ['empty'], vol: 0.7 },
+  hit: { files: ['hit-1', 'hit-2'], vol: 0.7 },
+  splat: { files: ['splat-1', 'splat-2', 'splat-3'], vol: 0.85 },
+  groan: { files: ['groan-1', 'groan-2', 'groan-3', 'groan-4'], vol: 0.55, pitch: 0.12 },
+  bite: { files: ['bite'], vol: 0.85 },
+  glass: { files: ['glass'], vol: 0.8 },
+  crash: { files: ['crash'], vol: 0.9 },
+  giftBoom: { files: ['gift'], vol: 0.9 },
+  splash: { files: ['splash'], vol: 0.8 },
+  roar: { files: ['roar'], vol: 1 },
+  bell: { files: ['bell'], vol: 0.8, pitch: 0 },
+  bossHit: { files: ['punch'], vol: 0.8 },
+  scream: { files: ['scream'], vol: 0.6 },
+};
+export const SFX_FILES = [...new Set(Object.values(SAMPLES).flatMap((d) => d!.files))];
+
 const MIN = [0, 2, 3, 5, 7, 8, 10], MAJ = [0, 2, 4, 5, 7, 9, 11];
 const R = -99;
 
@@ -81,6 +101,7 @@ export class Sfx {
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    this.preloadSfx();
   }
 
   get ready() { return !!this.ctx && this.ctx.state === 'running'; }
@@ -150,6 +171,18 @@ export class Sfx {
     this.last.set(name, now);
     const o = this.out(vol, pan);
     const t = now + 0.005;
+    const smp = SAMPLES[name];
+    if (smp) {
+      const pick = smp.files[Math.floor(Math.random() * smp.files.length)];
+      const buf = this.bufCache.get(`sfx:${pick}`);
+      if (buf) {
+        const src = this.ctx.createBufferSource(); src.buffer = buf;
+        const pr = smp.pitch ?? 0.06; src.playbackRate.value = 1 + (Math.random() * 2 - 1) * pr;
+        const g = this.ctx.createGain(); g.gain.value = smp.vol;
+        src.connect(g).connect(o); src.start(t);
+        return;
+      }
+    }
     switch (name) {
       case 'shot': this.burst(o, t, 0.4, 1.2, 'lowpass', 4200, 260, 0.7); this.tone(o, 'sine', 140, 38, t, 0.28, 1.0); this.burst(o, t, 0.06, 0.8, 'highpass', 3000); break;
       case 'reload': this.burst(o, t, 0.04, 0.5, 'bandpass', 2400, 2400, 4); this.burst(o, t + 0.12, 0.05, 0.6, 'bandpass', 1500, 1500, 4); this.burst(o, t + 0.22, 0.09, 0.6, 'bandpass', 900, 600, 2); break;
@@ -211,6 +244,23 @@ export class Sfx {
     return p;
   }
   /** Warm the cache so lines play the instant they're triggered. */
+  /** Decode the recorded SFX; until one is ready its synth version plays. */
+  preloadSfx() {
+    if (!this.ctx) return;
+    for (const f of SFX_FILES) {
+      const key = `sfx:${f}`;
+      if (this.bufCache.has(key)) continue;
+      this.bufCache.set(key, null);
+      void (async () => {
+        try {
+          const res = await fetch(assetUrl(`sfx/${f}.mp3`));
+          const type = res.headers.get('content-type') || '';
+          if (res.ok && !type.includes('text/html')) this.bufCache.set(key, await this.ctx!.decodeAudioData(await res.arrayBuffer()));
+        } catch { /* keep the synth fallback */ }
+      })();
+    }
+  }
+
   preloadVoices(files: string[]) { if (this.ctx) for (const f of files) void this.loadVoice(f); }
   /** Speak a line: cuts off the previous one and ducks the music under it. */
   async speak(file: string) {
