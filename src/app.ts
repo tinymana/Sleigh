@@ -371,7 +371,7 @@ export class App {
     const boss: Theme = chapter === 1 ? 'boss1' : 'boss4';
     const cast: SpriteChar[] = chapter === 4
       ? ['church', 'churchman', 'sweater', 'santa', 'queen', 'jesus', 'anita']
-      : ['queen', 'gym', 'leather', 'santa', 'clubkid', 'teen', 'pumpkin', 'sweater', 'rudolph', 'holly', 'mary'];
+      : ['queen', 'gym', 'leather', 'santa', 'clubkid', 'teen', 'pumpkin', 'sweater', 'scio', 'mormon', 'influencer', 'rocker', 'rudolph', 'holly', 'mary'];
     // the painted loader comes first so it's on screen right away; everything else queues behind it
     const artP = this.assets.load(art.file);
     const after = (f: string) => artP.then(() => this.assets.load(f));

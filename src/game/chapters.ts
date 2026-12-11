@@ -6,7 +6,8 @@ export type SceneKind = 'blvd' | 'roof' | 'pool' | 'lot' | 'hill' | 'church';
 
 export interface CamKey { t: number; x: number; z: number; yaw?: number; y?: number; roll?: number; /** horizon height (fraction of screen), to match a painted plate */ hz?: number }
 /** look: 0 club kid, 1 drag queen, 2 leather daddy, 3 SantaCon Santa, 4 churchgoer, 5 gym bro,
- *  6 male churchgoer, 7 mall teen, 10 pumpkin spice mom, 11 Christmas sweater (8 and 9 are boss corpses) */
+ *  6 male churchgoer, 7 mall teen, 10 pumpkin spice mom, 11 Christmas sweater,
+ *  12 Scientology guy, 13 Mormon on a bike, 14 influencer, 15 hair band singer (8 and 9 are boss corpses) */
 export interface SpawnDef { at: number; x: number; z: number; emerge: Emerge; group?: string; ex?: number; look?: number; /** walk speed multiplier (zombies from far doorways) */ spd?: number }
 export interface HoldDef { at: number; until: 'clear' | 'chimneys'; group?: string; max?: number }
 export interface ChimneyDef { id: string; x: number; y: number; z: number }
@@ -77,25 +78,25 @@ const crash: ShotDef = {
   ],
   spawns: [
     { at: 1.6, x: -2.0, z: 13.3, emerge: 'rise', group: 'a', look: 1 },
-    { at: 2.0, x: 2.0, z: 24, emerge: 'walk', group: 'a', look: 5 },
+    { at: 2.0, x: 2.0, z: 24, emerge: 'walk', group: 'a', look: 12 },
     { at: 2.4, x: -12.4, z: 19.5, emerge: 'door', ex: -1.2, group: 'a', look: 5, spd: 1.9 },
     { at: 2.9, x: -4.5, z: 22, emerge: 'walk', group: 'a', look: 10 },
-    { at: 3.4, x: 1.2, z: 21, emerge: 'walk', group: 'a', look: 3 },
+    { at: 3.4, x: 1.2, z: 21, emerge: 'walk', group: 'a', look: 13 },
     { at: 3.9, x: 5.5, z: 26, emerge: 'walk', group: 'a', look: 2, spd: 1.6 },
     { at: 4.4, x: 12.0, z: 19.5, emerge: 'door', ex: 1.2, group: 'a', look: 2, spd: 1.9 },
     { at: 5.0, x: -2.0, z: 13.3, emerge: 'rise', group: 'a', look: 7 },
     { at: 5.6, x: -1.0, z: 28, emerge: 'walk', group: 'a', look: 5, spd: 2.2 },
     { at: 6.3, x: -12.4, z: 19.5, emerge: 'door', ex: -1.2, group: 'a', look: 11, spd: 1.9 },
-    { at: 7.0, x: 3.5, z: 23, emerge: 'walk', group: 'a', look: 3 },
+    { at: 7.0, x: 3.5, z: 23, emerge: 'walk', group: 'a', look: 15 },
     { at: 7.8, x: 12.0, z: 19.5, emerge: 'door', ex: 1.2, group: 'a', look: 5, spd: 1.9 },
     { at: 9.5, x: -5.6, z: 19, emerge: 'walk', group: 'b', look: 10, spd: 1.2 },
-    { at: 10.0, x: 3.0, z: 24, emerge: 'walk', group: 'b', look: 5 },
+    { at: 10.0, x: 3.0, z: 24, emerge: 'walk', group: 'b', look: 12 },
     { at: 10.5, x: 0.6, z: 16, emerge: 'rise', group: 'b', look: 3 },
     { at: 11.0, x: -2.5, z: 26, emerge: 'walk', group: 'b', look: 2, spd: 2.0 },
-    { at: 11.6, x: 12.0, z: 19.5, emerge: 'door', ex: 1.2, group: 'b', look: 7, spd: 1.9 },
+    { at: 11.6, x: 12.0, z: 19.5, emerge: 'door', ex: 1.2, group: 'b', look: 13, spd: 1.9 },
     { at: 12.2, x: 5.0, z: 21, emerge: 'walk', group: 'b', look: 5 },
     { at: 12.8, x: -2.0, z: 13.3, emerge: 'rise', group: 'b', look: 2 },
-    { at: 13.4, x: -4.0, z: 27, emerge: 'walk', group: 'b', look: 11 },
+    { at: 13.4, x: -4.0, z: 27, emerge: 'walk', group: 'b', look: 15 },
     { at: 14.0, x: 1.5, z: 30, emerge: 'walk', group: 'b', look: 5, spd: 2.2 },
   ],
   chimneys: [],
@@ -153,7 +154,7 @@ const pool: ShotDef = {
     { at: 2.4, x: -4.6, z: 6, emerge: 'door', ex: -1.4, group: 'a', look: 7 },
     { at: 3.0, x: -2.6, z: 13, emerge: 'rise', group: 'a', look: 1 },
     { at: 3.5, x: 2.6, z: 12, emerge: 'rise', group: 'a', look: 10 },
-    { at: 4.1, x: 6.5, z: 14, emerge: 'walk', group: 'a', look: 0 },
+    { at: 4.1, x: 6.5, z: 14, emerge: 'walk', group: 'a', look: 14 },
     { at: 4.7, x: -0.8, z: 15, emerge: 'rise', group: 'a', look: 3, spd: 1.3 },
     { at: 5.3, x: -7.5, z: 16, emerge: 'walk', group: 'a', look: 11 },
     { at: 5.9, x: 1.8, z: 16.5, emerge: 'rise', group: 'a', look: 1 },

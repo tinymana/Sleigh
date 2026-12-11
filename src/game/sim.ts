@@ -929,7 +929,7 @@ export class Sim {
           b.next = pat === 'charge' ? 'throw' : 'charge';
           if (pat === 'charge') { b.state = 'chargeWarn'; b.lane = this.lane; this.sfx('snort', b.x, b.z); }
           else b.state = 'throw';
-          if (b.cycles % (fast ? 2 : 3) === 0) for (const s of fast ? [-1, 1, 0] : [-1, 1]) this.spawn(s * 6, 10 + this.rnd() * 3, 'walk', 0, [0, 1, 2, 3, 7, 10, 11][Math.floor(this.rnd() * 7)]);
+          if (b.cycles % (fast ? 2 : 3) === 0) for (const s of fast ? [-1, 1, 0] : [-1, 1]) this.spawn(s * 6, 10 + this.rnd() * 3, 'walk', 0, [0, 1, 2, 3, 7, 10, 11, 12, 13, 14, 15][Math.floor(this.rnd() * 11)]);
         }
         break;
       }

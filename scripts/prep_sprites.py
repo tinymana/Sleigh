@@ -32,6 +32,10 @@ CHARS = {
     'teen': ('mall_teen', 800, False),
     'pumpkin': ('pumpkin_spice_mom', 800, False),
     'sweater': ('christmas_sweater_zombie', 800, False),
+    'scio': ('scientology_guy', 800, False),
+    'mormon': ('mormon_bike_helmet', 800, False),
+    'influencer': ('female_influencer', 800, False),
+    'rocker': ('hair_band_lead_singer', 800, False),
     'jesus': ('jesus', 1280, False),
     'rudolph': ('rudolph', 1280, False),
 }
