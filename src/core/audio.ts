@@ -38,6 +38,9 @@ export class Sfx {
   private master!: GainNode;
   private sfxBus!: GainNode;
   private musicBus!: GainNode;
+  private voiceBus!: GainNode;
+  private duck!: GainNode;
+  private voiceSrc: AudioBufferSourceNode | null = null;
   private comp!: DynamicsCompressorNode;
   private noise!: AudioBuffer;
   private last = new Map<string, number>();
@@ -68,7 +71,9 @@ export class Sfx {
       this.master = this.ctx.createGain(); this.master.gain.value = this.volume * this.volume;
       this.sfxBus = this.ctx.createGain();
       this.musicBus = this.ctx.createGain(); this.musicBus.gain.value = this.musicVol * this.musicVol;
-      this.sfxBus.connect(this.master); this.musicBus.connect(this.master);
+      this.voiceBus = this.ctx.createGain(); this.voiceBus.gain.value = 1.15;
+      this.duck = this.ctx.createGain();
+      this.sfxBus.connect(this.master); this.musicBus.connect(this.duck).connect(this.master); this.voiceBus.connect(this.master);
       this.master.connect(this.comp).connect(this.ctx.destination);
       const len = this.ctx.sampleRate * 1.5;
       this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -186,6 +191,40 @@ export class Sfx {
       case 'uiMove': this.tone(o, 'square', 660, 660, t, 0.04, 0.05); break;
       case 'start': [523, 659, 784, 1047].forEach((f, i) => this.tone(o, 'square', f, f, t + i * 0.07, 0.1, 0.07)); break;
     }
+  }
+
+  // ---------------------------------------------------------------- voice
+  private voiceCache = new Map<string, Promise<AudioBuffer | null>>();
+  private loadVoice(file: string) {
+    let p = this.voiceCache.get(file);
+    if (!p) {
+      p = (async () => {
+        try {
+          const res = await fetch(assetUrl(`voices/${file}`));
+          const type = res.headers.get('content-type') || '';
+          if (!res.ok || type.includes('text/html')) return null;
+          return await this.ctx!.decodeAudioData(await res.arrayBuffer());
+        } catch { return null; }
+      })();
+      this.voiceCache.set(file, p);
+    }
+    return p;
+  }
+  /** Warm the cache so lines play the instant they're triggered. */
+  preloadVoices(files: string[]) { if (this.ctx) for (const f of files) void this.loadVoice(f); }
+  /** Speak a line: cuts off the previous one and ducks the music under it. */
+  async speak(file: string) {
+    if (!this.ctx) return;
+    const buf = await this.loadVoice(file);
+    if (!buf || !this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    try { this.voiceSrc?.stop(); } catch { /* already stopped */ }
+    const s = ctx.createBufferSource(); s.buffer = buf; s.connect(this.voiceBus); s.start(t);
+    this.voiceSrc = s;
+    this.duck.gain.cancelScheduledValues(t);
+    this.duck.gain.setTargetAtTime(0.45, t, 0.05);
+    this.duck.gain.setTargetAtTime(1, t + buf.duration, 0.25);
+    s.onended = () => { if (this.voiceSrc === s) this.voiceSrc = null; };
   }
 
   // ---------------------------------------------------------------- music

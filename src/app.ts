@@ -13,6 +13,7 @@ import { View3D } from './render/view';
 import { Hud, FP_FILES } from './render/hud';
 import { setPropArt, PROP_FILES } from './render/ink';
 import { drawTitle, drawCard, drawDown, contain, drawBossCard } from './render/screens';
+import { voiceFile, VOICE_FILES } from './game/voices';
 
 type Mode = 'title' | 'card' | 'play' | 'down' | 'results';
 
@@ -162,7 +163,7 @@ export class App {
         case 'shake': this.shake = Math.min(24, this.shake + e.amt * 2.2 * this.settings.shake); break;
         case 'stamp': this.hud.stamp(e.text, e.color, e.sub); break;
         case 'panel': this.hud.panel(e.text, e.color, this.w, this.h); this.phone.say(e.text); if (e.text.includes('HEAD') || e.text === 'POP!') this.sfx.stinger('hit'); break;
-        case 'bark': this.hud.bark(e.text, e.who); break;
+        case 'bark': { this.hud.bark(e.text, e.who); const vf = voiceFile(e.text, e.who); if (vf) void this.sfx.speak(vf); break; }
         case 'toast': this.hud.toast(e.text); break;
         case 'flash': this.hud.flash = { color: e.color, a: e.a }; break;
         case 'bossIntro': {
@@ -374,7 +375,7 @@ export class App {
     // the painted loader comes first so it's on screen right away; everything else queues behind it
     const artP = this.assets.load(art.file);
     const after = (f: string) => artP.then(() => this.assets.load(f));
-    const tasks = [this.fontsReady, artP.then(() => this.sfx.preloadTheme(theme)), artP.then(() => this.sfx.preloadTheme(boss)), artP, after(BOSS_CARDS[CHAPTERS[chapter].boss].file),
+    const tasks = [this.fontsReady, artP.then(() => this.sfx.preloadTheme(theme)), artP.then(() => this.sfx.preloadTheme(boss)), artP.then(() => this.sfx.preloadVoices(VOICE_FILES)), artP, after(BOSS_CARDS[CHAPTERS[chapter].boss].file),
       ...cast.flatMap((c) => spriteFiles(c).map((f) => after(f))),
       ...[...CHAPTERS[chapter].shots.map((s) => s.plate), CHAPTERS[chapter].arenaPlate].flatMap((p) => (p ? [p.bg, p.fg].filter((f): f is string => !!f) : [])).map((f) => after(f)),
       ...(chapter === 4 ? ['sprites/tree/unlit.webp', 'sprites/tree/lit.webp', 'sprites/bell.webp'].map((f) => after(f)) : []),
