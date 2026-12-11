@@ -46,6 +46,7 @@ const THEMES: Record<Theme, ThemeDef> = {
   // Soundtrack: Sleigh Main Title, Cruise/combat (ch1), Sleigh Queen (pool party), Red Nose Road Kill (Rudolph),
   // Midnight Mass (ch4), The Bday Boy (Jesus), Perfect Xmas (victory), Santa Down (game over).
   // Swole Night (ch2): The Gym + Chad's theme. Stored for later chapters: ch2-club-tinsel, boss-gangrene.
+  // The Mall (ch4): Last Minute Shopping, cut to a seamless 1:51 loop.
   title: { bpm: 118, root: 50, chords: [[0, 3, 7], [-2, 2, 5], [-5, -2, 2], [-3, 1, 4]], bass: 'disco', lead: [4, R, 3, R, 2, R, 0, R, 2, 3, 4, R, 6, R, 4, R, 3, R, 2, R, 0, R, -1, R, 0, R, 2, R, 1, R, R, R], files: { cruise: 'song-christmas-eve.mp3' } },
   ch1: { bpm: 124, root: 45, chords: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], bass: 'disco', lead: [7, R, 9, 7, R, 4, R, R, 7, R, 9, 11, R, 9, R, R, 7, R, 9, 7, R, 4, R, 2, 4, R, 2, 0, R, R, R, R], files: { cruise: 'ch1-cruise.mp3', combat: 'ch1-combat.mp3' } },
   pool: { bpm: 124, root: 45, chords: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], bass: 'disco', lead: [7, R, 9, 7, R, 4, R, R, 7, R, 9, 11, R, 9, R, R, 7, R, 9, 7, R, 4, R, 2, 4, R, 2, 0, R, R, R, R], files: { cruise: 'pool.mp3' } },
@@ -54,7 +55,7 @@ const THEMES: Record<Theme, ThemeDef> = {
   club: { bpm: 124, root: 45, chords: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], bass: 'disco', lead: [7, R, 9, 7, R, 4, R, R, 7, R, 9, 11, R, 9, R, R, 7, R, 9, 7, R, 4, R, 2, 4, R, 2, 0, R, R, R, R], files: { cruise: 'ch2-club-tinsel.mp3' } },
   boss3: { bpm: 140, root: 40, chords: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -1, 2]], bass: 'gallop', guitar: true, lead: [7, 7, 6, 4, R, 4, 6, 7, 9, R, 7, R, 6, R, 4, R, 7, 7, 6, 4, R, 4, 6, 7, 11, R, 9, R, 7, R, R, R], files: { cruise: 'boss-gangrene.mp3' } },
   // No Mall level track yet (the Boulevard score stands in); Mall Santa fights to his villain song.
-  mall: { bpm: 124, root: 45, chords: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], bass: 'disco', lead: [7, R, 9, 7, R, 4, R, R, 7, R, 9, 11, R, 9, R, R, 7, R, 9, 7, R, 4, R, 2, 4, R, 2, 0, R, R, R, R], files: { cruise: 'ch1-cruise.mp3', combat: 'ch1-combat.mp3' } },
+  mall: { bpm: 124, root: 45, chords: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], bass: 'disco', lead: [7, R, 9, 7, R, 4, R, R, 7, R, 9, 11, R, 9, R, R, 7, R, 9, 7, R, 4, R, 2, 4, R, 2, 0, R, R, R, R], files: { cruise: 'mall-last-minute.mp3' } },
   bossMall: { bpm: 140, root: 40, chords: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -1, 2]], bass: 'gallop', guitar: true, lead: [7, 7, 6, 4, R, 4, 6, 7, 9, R, 7, R, 6, R, 4, R, 7, 7, 6, 4, R, 4, 6, 7, 11, R, 9, R, 7, R, R, R], files: { cruise: 'song-4999.mp3' } },
   boss1: { bpm: 140, root: 40, chords: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -1, 2]], bass: 'gallop', guitar: true, lead: [7, 7, 6, 4, R, 4, 6, 7, 9, R, 7, R, 6, R, 4, R, 7, 7, 6, 4, R, 4, 6, 7, 11, R, 9, R, 7, R, R, R], files: { cruise: 'boss-rudolph.mp3' } },
   ch4: { bpm: 110, root: 48, chords: [[0, 3, 7], [-4, 0, 3], [-7, -4, 0], [-5, -1, 2]], bass: 'pulse', organ: true, choir: true, lead: [7, R, R, R, 8, R, 7, R, 5, R, R, R, 3, R, 2, R, 0, R, R, R, 2, R, 3, R, 2, R, -1, R, 0, R, R, R], files: { cruise: 'ch4.mp3' } },
