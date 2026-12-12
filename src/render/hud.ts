@@ -438,8 +438,8 @@ export class Hud {
     const r = TUNING.spread * sim.view.h;
     const ret = this.art(UI.reticle);
     if (ret) {
-      // the painted reticle's inner ring matches the pellet spread
-      const d = r * 2.9;
+      // painted reticle: about 7.5% of the screen height, never bigger than 66 px (it was 13%: too big on laptops)
+      const d = Math.min(Math.max(r * 1.7, 38), 66);
       g.save(); g.translate(x, y); g.rotate(t * 0.4);
       g.drawImage(ret as CanvasImageSource, -d / 2, -d / 2, d, d);
       g.restore();
