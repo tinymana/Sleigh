@@ -604,7 +604,7 @@ export class Sim {
       if (!done && bossR && inRect(bossR.body, px, py) && bossR.rz < nearest) {
         const wi = bossR.weaks.findIndex((w) => inRect(w, px, py));
         const weak = wi >= 0;
-        bossDmg += (weak ? 2 : 1) * power; any = true;
+        bossDmg += (weak ? 2 : 1) * power * TUNING.bossPellet; any = true;
         const b = this.boss!;
         if (weak && isBrawler(b.kind)) this.brawlerWeakHit(b, bossR.weaks[wi]);
         else if (weak) this.sparkle(b.kind === 'rudolph' ? this.rudolphNose(b).x : b.x, bossR.weakY, b.z - 0.1, b.kind === 'jesus' ? '#b6ff6a' : '#ff2340');

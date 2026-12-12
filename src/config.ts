@@ -94,17 +94,20 @@ export const TUNING = {
   survivorGrace: 6, // seconds before an unsaved survivor gets bitten
 
   finaleSpare: 60,
-  bossHp: 130,
-  rudolphHp: 90,
+  /** Damage each pellet (or elf bullet) does to a boss. Bosses soak most of a blast, so a pellet counts for
+   *  half: fights last long enough for their attacks to matter (the shotgun buff for zombies left them melting). */
+  bossPellet: 0.5,
+  bossHp: 190,
+  rudolphHp: 140,
   /** Santa's Little Helper (player 2): a six-shot revolver, one heavy bullet per pull, spare ammo never runs out. */
   elfCylinder: 6, elfReload: 1.1, elfCooldown: 0.2, elfDamage: 3,
   /** chance a kill drops a speedloader in two-player (hot loads: next cylinder hits twice as hard) */
   speedloaderChance: 0.07,
   /** seconds a kill chain stays alive without another kill */
   comboWindow: 2.6,
-  chadHp: 110,
-  gangreneHp: 120,
-  mallsantaHp: 130,
+  chadHp: 160,
+  gangreneHp: 170,
+  mallsantaHp: 180,
   hordeCap: 10,
   laneX: [-3, 0, 3] as const,
 };
