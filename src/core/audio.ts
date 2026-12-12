@@ -129,7 +129,11 @@ export class Sfx {
       const d = this.noise.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); // also 'interrupted' (a call, another app)
+    if (this.ctx.state !== 'running') {
+      this.ctx.resume().catch(() => {}); // also 'interrupted' (a call, another app)
+      // iOS: some versions only open the audio once a sound has actually started inside the tap
+      try { const b = this.ctx.createBuffer(1, 1, 22050), src = this.ctx.createBufferSource(); src.buffer = b; src.connect(this.ctx.destination); src.start(0); } catch { /* ignore */ }
+    }
     this.preloadSfx();
   }
 
