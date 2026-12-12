@@ -82,12 +82,13 @@ export interface ChapterDef {
 /** Looks that would pass for a boss (5, the gym bro, is Chad Thundercalves' double). Kept out of every cast. */
 export const BOSS_LOOKALIKES = [5];
 export const CAST_BLVD = [1, 1, 1, 1, 3, 3, 0, 2, 7, 10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 23, 24, 27, 28, 29, 30, 31, 32, 33, 35, 36, 37, 39, 40, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46];
-export const CAST_POOL = [1, 1, 1, 0, 3, 7, 10, 14, 14, 15, 19, 22, 22, 25, 25, 26, 26, 27];
+/** pool levels are pool zombies only: the lifeguard and the two swimmers */
+export const CAST_POOL = [22, 22, 25, 25, 25, 26, 26, 26];
 export const CAST_HILL = [4, 4, 4, 6, 6, 6, 34, 34, 34, 37, 37, 44, 46, 11, 11, 1, 1, 3, 10, 12, 13];
 /** Extra zombies in the Rudolph fight: the parking lot draws from the whole town (no swimmers). */
 /** Swole Night Fitness: gym rats, pool-deck Hollywood, and the queens who came for the steam room. */
 export const CAST_GYM = [35, 35, 35, 36, 36, 36, 14, 14, 24, 24, 1, 1, 1, 17, 23, 27, 16, 12, 40, 43, 18, 22];
-export const CAST_GYMPOOL = [22, 22, 25, 25, 26, 26, 35, 35, 36, 14, 14, 1, 1, 1, 17, 27];
+export const CAST_GYMPOOL = CAST_POOL;
 /** Club Tinsel: the queens own the night; the party crowd and the door staff fill in. */
 export const CAST_CLUB = [1, 1, 1, 1, 1, 0, 0, 2, 2, 3, 23, 23, 27, 27, 18, 15, 16, 17, 43, 45, 40, 14, 19];
 /** The Mall: shoppers, staff, mall cops, and the Swole Night mall-location regulars. */
@@ -197,7 +198,7 @@ const pool: ShotDef = {
     {
       id: 'mary', at: 1.2, x: -6.5, z: 11, name: 'MARY CHRISTMESS', look: 1,
       thanks: 'You saved my lace front AND my life. Have a heart, honey!', reward: 'life',
-      attacker: { x: -9.5, z: 14.5, look: 0, emerge: 'walk' },
+      attacker: { x: -9.5, z: 14.5, look: 25, emerge: 'walk' }, // a swimmer: pool zombies only at the pool
     },
   ],
   barks: [{ at: 0.4, text: 'Pool party. Zombie edition. Nobody brought towels.' }],
