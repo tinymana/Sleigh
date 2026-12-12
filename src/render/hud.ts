@@ -28,11 +28,15 @@ const BODY = '"Comic Neue", "Trebuchet MS", sans-serif';
 
 interface Caption { text: string; who?: string; zombie?: boolean; t: number; dur: number }
 interface Panel { text: string; color: string; t: number; x: number; y: number; rot: number }
+interface Multi { n: number; heads: number; pts: number; x: number; y: number; t: number; rot: number }
 interface Stamp { text: string; sub?: string; color: string; t: number }
 
 export class Hud {
   captions: Caption[] = [];
   panels: Panel[] = [];
+  multis: Multi[] = [];
+  /** combo meter pop: grows on each new kill in the chain */
+  private comboShown = 0; private comboPop = 0;
   stamps: Stamp[] = [];
   toasts: { text: string; t: number }[] = [];
   bossBanner: { name: string; tag: string; t: number } | null = null;
@@ -52,15 +56,24 @@ export class Hud {
     this.panels.push({ text, color, t: 0, x: w * (0.3 + this.rnd * 0.4), y: h * (0.22 + ((this.rnd * 7) % 1) * 0.2), rot: (this.rnd - 0.5) * 0.3 });
     if (this.panels.length > 3) this.panels.shift();
   }
+  /** A multi-kill callout, drawn where the bodies fell. */
+  multi(n: number, heads: number, pts: number, x: number, y: number) {
+    this.rnd = (this.rnd + 0.37) % 1;
+    this.multis = [{ n, heads, pts, x, y, t: 0, rot: (this.rnd - 0.5) * 0.22 }];
+    this.panels = [];
+  }
   stamp(text: string, color: string, sub?: string) { this.stamps = [{ text, sub, color, t: 0 }]; }
   toast(text: string) { this.toasts.push({ text, t: 0 }); if (this.toasts.length > 3) this.toasts.shift(); }
-  reset() { this.captions = []; this.panels = []; this.stamps = []; this.toasts = []; this.bossBanner = null; this.flash = null; }
+  reset() { this.captions = []; this.panels = []; this.multis = []; this.comboShown = 0; this.stamps = []; this.toasts = []; this.bossBanner = null; this.flash = null; }
 
   update(dt: number) {
     for (const c of this.captions) c.t += dt;
     this.captions = this.captions.filter((c) => c.t < c.dur);
     for (const p of this.panels) p.t += dt;
     this.panels = this.panels.filter((p) => p.t < 1.1);
+    for (const m of this.multis) m.t += dt;
+    this.multis = this.multis.filter((m) => m.t < 1.5);
+    this.comboPop = Math.max(0, this.comboPop - dt * 4);
     for (const s of this.stamps) s.t += dt;
     this.stamps = this.stamps.filter((s) => s.t < 1.8);
     for (const t of this.toasts) t.t += dt;
@@ -85,6 +98,7 @@ export class Hud {
     this.stats(g, sim, w, h, s, t);
     if (sim.boss && sim.phase === 'boss') this.bossBar(g, sim, w, s);
     this.drawPanels(g, s);
+    this.drawMultis(g, w, h, s, t);
     this.drawStamps(g, w, h, s);
     this.drawCaptions(g, sim, w, h, s);
     this.drawToasts(g, w, h, s);
@@ -299,6 +313,62 @@ export class Hud {
     labelR(g, `${sim.chapter.title}`, w - 72, y0 + 16 * s, 16 * s, C.cyan);
     if (st.chimneysTotal) labelR(g, `CHIMNEYS ${st.chimneys}/${st.chimneysTotal}`, w - 72, y0 + 38 * s, 18 * s, C.gold);
     labelR(g, fmtTime(sim.time), w - 72, y0 + 60 * s, 18 * s, C.white);
+    this.comboMeter(g, sim, w - 72, y0 + 92 * s, s, t);
+  }
+
+  /** COMBO xN under the timer once a chain gets going, with the time it has left draining underneath. */
+  private comboMeter(g: G, sim: Sim, xr: number, y: number, s: number, t: number) {
+    if (sim.combo !== this.comboShown) { if (sim.combo > this.comboShown) this.comboPop = 1; this.comboShown = sim.combo; }
+    if (sim.combo < 3) return;
+    const n = sim.combo, hot = n >= 10, k = 1 + this.comboPop * 0.35;
+    const color = hot ? (Math.floor(t * 8) % 2 ? C.gold : C.red) : n >= 6 ? C.pink : C.gold;
+    g.save(); g.translate(xr, y); g.scale(k, k);
+    labelR(g, `COMBO x${n}`, 0, 0, 24 * s, color);
+    const bw = 104 * s, left = Math.max(0, Math.min(1, sim.comboT / TUNING.comboWindow));
+    g.fillStyle = C.ink; g.fillRect(-bw - 2 * s, 6 * s, bw + 4 * s, 9 * s);
+    g.fillStyle = left < 0.3 ? C.red : color; g.fillRect(-bw, 8 * s, bw * left, 5 * s);
+    g.restore();
+  }
+
+  private drawMultis(g: G, w: number, h: number, s: number, t: number) {
+    const NAMES = ['', '', 'DOUBLE TAP!', 'TRIPLE SLEIGH!', 'QUAD SQUAD!', 'FIVE GOLDEN KILLS!'];
+    for (const m of this.multis) {
+      const name = NAMES[m.n] ?? 'SLEIGHAUGHTER!';
+      const fill = m.n >= 5 ? C.red : m.n === 4 ? C.pink : m.n === 3 ? '#ff8c1e' : C.gold;
+      const pop = m.t < 0.1 ? 0.4 + m.t * 9 : m.t < 0.2 ? 1.3 - (m.t - 0.1) * 3 : 1;
+      const a = m.t > 1.15 ? 1 - (m.t - 1.15) / 0.35 : 1;
+      const fs = Math.round((m.n >= 4 ? 52 : 44) * s);
+      g.font = `${fs}px ${FONT}`;
+      const tw = g.measureText(name).width;
+      const R = tw / 2 + 34 * s, Ry = fs * 1.25;
+      // keep the whole burst on screen, and rising a touch as it hangs there
+      const x = Math.max(R + 8 * s, Math.min(w - R - 8 * s, m.x));
+      // the burst floats just above the fallen heads (so it never sits under the sight), rising as it hangs
+      const y = Math.max(Ry * 1.2 + 70 * s, Math.min(h - Ry - 90 * s, m.y - Ry * 1.25)) - m.t * 18 * s;
+      g.save(); g.translate(x, y); g.rotate(m.rot); g.scale(pop, pop); g.globalAlpha = Math.max(0, a);
+      // starburst: ink shadow, then the colour, spikes wobbling a little
+      const spikes = 18;
+      const burst = (ox: number, oy: number, grow: number) => {
+        g.beginPath();
+        for (let i = 0; i <= spikes * 2; i++) {
+          const ang = (i / (spikes * 2)) * Math.PI * 2, out = i % 2 === 0 ? 1.18 + Math.sin(i * 2.3 + t * 9) * 0.05 : 0.88;
+          const px = ox + Math.cos(ang) * R * out * grow, py = oy + Math.sin(ang) * Ry * out * grow;
+          if (i) g.lineTo(px, py); else g.moveTo(px, py);
+        }
+        g.closePath();
+      };
+      burst(6 * s, 7 * s, 1); g.fillStyle = C.ink; g.fill();
+      burst(0, 0, 1); g.fillStyle = fill; g.fill(); g.lineWidth = 5 * s; g.strokeStyle = C.ink; g.lineJoin = 'round'; g.stroke();
+      g.save(); burst(0, 0, 0.98); g.clip(); halftone(g, -R * 1.3, -Ry * 1.3, R * 2.6, Ry * 2.6, 'rgba(0,0,0,0.16)', 7 * s); g.restore();
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 8 * s; g.strokeStyle = C.ink; g.strokeText(name, 0, -4 * s);
+      g.fillStyle = C.white; g.fillText(name, 0, -4 * s);
+      const sub = `${m.n} IN ONE SHOT${m.heads >= 2 ? ` · ${m.heads} HEADS` : ''}  +${m.pts}`;
+      g.font = `${Math.round(19 * s)}px ${FONT}`;
+      g.lineWidth = 5 * s; g.strokeText(sub, 0, fs * 0.62); g.fillStyle = C.gold; g.fillText(sub, 0, fs * 0.62);
+      g.restore();
+    }
+    g.globalAlpha = 1;
   }
 
   private bossBar(g: G, sim: Sim, w: number, s: number) {

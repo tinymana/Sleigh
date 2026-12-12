@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Sim, MAX_PARTICLES, MAX_DECALS, MAX_DEBRIS } from '../src/game/sim';
-import { NO_INPUT, FrameInput } from '../src/game/types';
+import { NO_INPUT, FrameInput, GameEvent } from '../src/game/types';
 import { billboardRect } from '../src/game/proj';
 import { TUNING, CHAD_LOOK } from '../src/config';
 import { CHAPTER1, BARKS, CHAPTERS, chapterLooks, BOSS_LOOKALIKES } from '../src/game/chapters';
@@ -496,5 +496,68 @@ describe('Fair attacks', () => {
     expect((s as any).onScreen(z)).toBe(true);
     for (let i = 0; i < 60 * 4; i++) (s as any).updateZombies(1 / 60);
     expect(s.hp).toBeLessThan(hp);
+  });
+});
+
+describe('Combos', () => {
+  const setup = () => {
+    const s = new Sim(1, { seed: 2 }); s.begin();
+    tick(s, 0.5);
+    s.zombies = []; (s as any).survivors = []; (s as any).spawningStopped = true; s.events = [];
+    return s;
+  };
+  const pack = (s: Sim, n: number, dz = 3.2) => {
+    const zs = [];
+    for (let i = 0; i < n; i++) {
+      const z = (s as any).spawn(s.cam.x + (i - (n - 1) / 2) * 0.45, s.cam.z + dz + i * 0.05, 'walk', 0, 1);
+      z.state = 'walk'; z.speed = 0; z.t = 5; z.hp = 1; zs.push(z);
+    }
+    return zs;
+  };
+  const fireAt = (s: Sim, x: number, z: number) => {
+    const r = billboardRect(s.view, s.cam, x, z, 0.9, 1.9, 0)!;
+    s.update(1 / 60, { ...NO_INPUT, fire: true, ax: r.x + r.w / 2, ay: r.y + r.h * 0.55 });
+  };
+
+  it('one blast that drops several zombies calls out a multi-kill with points, not a pile of HEADSHOT panels', () => {
+    const s = setup();
+    const zs = pack(s, 3);
+    fireAt(s, s.cam.x, zs[1].z);
+    const kills = zs.filter((z) => z.state === 'dead').length;
+    expect(kills).toBeGreaterThanOrEqual(2);
+    const m = s.events.find((e) => e.t === 'multi') as Extract<GameEvent, { t: 'multi' }> | undefined;
+    expect(m?.n).toBe(kills);
+    expect(m!.pts).toBe(kills * (kills - 1) * 50);
+    expect(s.events.some((e) => e.t === 'panel')).toBe(false);
+    expect(s.stats.bestMulti).toBe(kills);
+    expect(s.combo).toBe(kills);
+  });
+
+  it('a kill chain grows while kills keep coming and lapses after the window', () => {
+    const s = setup();
+    for (let i = 0; i < 4; i++) {
+      const [z] = pack(s, 1); (s as any).killZombie(z, false);
+      tick(s, 1);
+    }
+    expect(s.combo).toBe(4);
+    expect(s.stats.bestCombo).toBe(4);
+    tick(s, TUNING.comboWindow + 0.2);
+    expect(s.combo).toBe(0);
+    expect(s.stats.bestCombo).toBe(4);
+  });
+
+  it('getting hurt, or a shotgun blast that hits nothing with zombies about, breaks the chain', () => {
+    const s = setup();
+    for (let i = 0; i < 6; i++) { const [z] = pack(s, 1); (s as any).killZombie(z, false); }
+    expect(s.combo).toBe(6);
+    s.events = [];
+    s.hurt(s.cam.x, s.cam.z + 1);
+    expect(s.combo).toBe(0);
+    expect(s.events.some((e) => e.t === 'toast' && e.text.includes('BROKEN'))).toBe(true);
+
+    for (let i = 0; i < 3; i++) { const [z] = pack(s, 1); (s as any).killZombie(z, false); }
+    pack(s, 1, 6);          // one still standing, off to the side of where we shoot
+    s.update(1 / 60, { ...NO_INPUT, fire: true, ax: 4, ay: 4 });
+    expect(s.combo).toBe(0);
   });
 });

@@ -218,6 +218,18 @@ export class Sfx {
     for (const [r, v] of [[0.5, 0.5], [1, 1], [1.19, 0.5], [1.5, 0.35], [2, 0.4], [2.74, 0.25]] as const) this.tone(dest, 'sine', f * r, f * r * 0.998, t0, dur * (1.2 - r * 0.12), vol * v, 0.003);
   }
 
+  /** Multi-kill sting: a shake of sleigh bells and a bell run that climbs one note per extra body. */
+  combo(n: number, pan = 0) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const o = this.out(1, pan), t = this.ctx.currentTime + 0.01;
+    const run = [1047, 1175, 1319, 1568, 1760, 2093, 2349];      // C major, up from C6
+    const notes = Math.min(n, run.length);
+    for (let i = 0; i < 4 + notes * 2; i++) this.burst(o, t + i * 0.045, 0.06, 0.3, 'highpass', 7000);
+    for (let i = 0; i < notes; i++) this.bell(o, t + i * 0.075, run[i], 0.7, 0.1);
+    if (n >= 3) this.tone(o, 'sine', 110, 40, t, 0.35, 0.5);   // a thump under the big ones
+    if (n >= 3) this.pendingStinger = 'chime';
+  }
+
   // ---------------------------------------------------------------- sfx
   play(name: Name, vol = 1, pan = 0) {
     if (!this.ctx || this.ctx.state !== 'running') return;

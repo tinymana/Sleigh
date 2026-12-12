@@ -26,6 +26,8 @@ export interface ChapterStats {
   chimneys: number; chimneysTotal: number;
   saved: number; survivorsTotal: number;
   time: number;
+  /** longest kill chain, most kills from one blast, and the points they earned */
+  bestCombo: number; bestMulti: number; comboPts: number;
 }
 
 export type GameEvent =
@@ -33,6 +35,7 @@ export type GameEvent =
   | { t: 'shake'; amt: number }
   | { t: 'stamp'; text: string; color: string; sub?: string }
   | { t: 'panel'; text: string; color: string } // comic pop-up (HEADSHOT!, SPLAT!)
+  | { t: 'multi'; n: number; heads: number; x: number; y: number; pts: number } // several kills from one blast, at their screen spot
   | { t: 'bark'; text: string; who?: string; zombie?: boolean } // speech caption, {beep} = bleep; zombie = trash talk
   | { t: 'toast'; text: string }
   | { t: 'dead' }

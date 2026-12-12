@@ -100,6 +100,8 @@ export const TUNING = {
   elfCylinder: 6, elfReload: 1.1, elfCooldown: 0.2, elfDamage: 3,
   /** chance a kill drops a speedloader in two-player (hot loads: next cylinder hits twice as hard) */
   speedloaderChance: 0.07,
+  /** seconds a kill chain stays alive without another kill */
+  comboWindow: 2.6,
   chadHp: 110,
   gangreneHp: 120,
   mallsantaHp: 130,

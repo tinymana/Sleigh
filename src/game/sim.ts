@@ -137,6 +137,10 @@ export class Sim {
   private groanT = 2.5;
   private barkCd = 0;
   private panelCd = 0;
+  /** current kill chain and how long it has left */
+  combo = 0; comboT = 0;
+  /** kills landed by the blast being resolved (their headshot panels wait for the blast's own callout) */
+  private blastKills: { x: number; z: number; head: boolean }[] | null = null;
   private killTimes: number[] = [];
   private timmyDone = false;
 
@@ -149,7 +153,7 @@ export class Sim {
     this.present = this.chapter.boss === 'jesus';
     const ch = this.chapter.shots.reduce((n, s) => n + s.chimneys.length, 0);
     const sv = this.chapter.shots.reduce((n, s) => n + s.survivors.length, 0);
-    this.stats = { kills: 0, shots: 0, hits: 0, headshots: 0, chimneys: 0, chimneysTotal: ch, saved: 0, survivorsTotal: sv, time: 0 };
+    this.stats = { kills: 0, shots: 0, hits: 0, headshots: 0, chimneys: 0, chimneysTotal: ch, saved: 0, survivorsTotal: sv, time: 0, bestCombo: 0, bestMulti: 0, comboPts: 0 };
     this.scene = this.chapter.shots[0]?.kind ?? this.chapter.arena;
     if (opts.atBoss) {
       this.spare = this.chapter.boss === 'jesus' ? TUNING.finaleSpare : TUNING.startSpare;
@@ -374,6 +378,7 @@ export class Sim {
     this.jesusCd = Math.max(0, this.jesusCd - dt); this.elfCd = Math.max(0, this.elfCd - dt);
     this.updateElfVoice(dt);
     this.panelCd = Math.max(0, this.panelCd - dt);
+    if (this.combo && (this.comboT -= dt) <= 0) this.endCombo(false);
     this.recoil = Math.max(0, this.recoil - dt * 5);
     this.lob = Math.max(0, this.lob - dt * 3);
     this.muzzle = Math.max(0, this.muzzle - dt);
@@ -608,8 +613,13 @@ export class Sim {
     }
     if (any) this.stats.hits++;
     let kills = 0, heads = 0;
+    this.blastKills = [];
     for (const [z, h] of zHits) if (this.damageZombie(z, h)) { kills++; if (h.head) heads++; }
-    if (kills >= 2) this.panel(kills >= 3 ? 'TRIPLE SLEIGH!' : 'DOUBLE TAP!', '#ffc83a');
+    const landed = this.blastKills; this.blastKills = null;
+    if (landed.length >= 2) this.multiKill(landed);
+    else if (landed.length === 1 && landed[0].head) this.headshotPanel();
+    // Santa's shotgun hitting nothing at all, with zombies about, breaks the chain (the elf's misses don't)
+    if (!any && pellets > 1 && this.combo && this.activeHorde() > 0) this.endCombo(true);
     for (const s of sHit) this.shootSurvivor(s);
     for (const p of pHit) this.popProjectile(p);
     if (bossDmg) this.damageBoss(bossDmg);
@@ -821,7 +831,12 @@ export class Sim {
     this.recognise(z);
     this.sfx('splat', z.x, z.z);
     this.gib(z.x, 1.1 + z.y, z.z, popHead ? 55 : 40);
-    if (popHead) { this.stats.headshots++; z.headless = true; this.fling(z, 'head', 0, 1.2); this.panel(this.pick(['HEADSHOT!', 'POP!', 'SPLAT!', 'NOGGIN NOG!']), '#ff2340'); }
+    if (popHead) { this.stats.headshots++; z.headless = true; this.fling(z, 'head', 0, 1.2); }
+    if (this.blastKills) this.blastKills.push({ x: z.x, z: z.z, head: popHead });
+    else if (popHead) this.headshotPanel();
+    this.combo++; this.comboT = TUNING.comboWindow;
+    this.stats.bestCombo = Math.max(this.stats.bestCombo, this.combo);
+    this.stats.comboPts += Math.min(this.combo - 1, 10) * 10;
     const corpse: Debris = { x: z.x, y: z.y, z: z.z + 0.05, vx: 0, vy: 0, vz: 0, rot: 0, vr: 0, kind: 'corpse', look: z.look, life: 0, arms: this.reducedGore ? 0 : z.armsLost, firstArm: z.firstArm, headless: !this.reducedGore && z.headless };
     this.addDebris(corpse);
     z.corpse = corpse;
@@ -837,9 +852,33 @@ export class Sim {
       this.ammoDrops.push({ id: z.id, x: z.x, z: z.z, t: 0, kind: 'speedloader' });
   }
 
+  private headshotPanel() { this.panel(this.pick(['HEADSHOT!', 'POP!', 'SPLAT!', 'NOGGIN NOG!']), '#ff2340'); }
+
+  /** One blast, several bodies: a big callout where they fell, and points that climb fast. */
+  private multiKill(landed: { x: number; z: number; head: boolean }[]) {
+    const n = landed.length, heads = landed.filter((k) => k.head).length;
+    let sx = 0, sy = 0, m = 0;
+    for (const k of landed) {
+      const r = billboardRect(this.view, this.cam, k.x, k.z, 0.9, 1.9, 0);
+      if (r) { sx += r.x + r.w / 2; sy += r.y; m++; }   // over their heads, clear of the sight
+    }
+    const pts = n * (n - 1) * 50;
+    this.stats.bestMulti = Math.max(this.stats.bestMulti, n);
+    this.stats.comboPts += pts;
+    this.panelCd = 0.9;   // the callout replaces this blast's HEADSHOT panels
+    this.emit({ t: 'multi', n, heads, pts, x: m ? sx / m : this.view.w / 2, y: m ? sy / m : this.view.h * 0.4 });
+  }
+
+  /** The chain ends: run out of time quietly, or get broken (hurt, or a clean miss) with a note if it was a good one. */
+  private endCombo(broken: boolean) {
+    if (broken && this.combo >= 5) this.emit({ t: 'toast', text: `COMBO x${this.combo} BROKEN` });
+    this.combo = 0; this.comboT = 0;
+  }
+
   hurt(fromX: number, fromZ: number) {
     if (this.invuln > 0 || this.dead || this.phase === 'done' || this.transition) return;
     this.hp--; this.invuln = TUNING.hurtInvuln;
+    this.endCombo(true);
     this.sfx('hurt', fromX, fromZ);
     this.emit({ t: 'shake', amt: 6 });
     this.emit({ t: 'flash', color: '255,0,40', a: 0.4 });

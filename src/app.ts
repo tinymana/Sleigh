@@ -49,6 +49,8 @@ export class App {
   mode: Mode = 'title';
   sim: Sim | null = null;
   chapter: ChapterId = 1;
+  /** seconds of slow-mo left after a big multi-kill */
+  private hitStop = 0;
   paused = false;
   run: Partial<Record<ChapterId, ChapterStats>> = {};
   private card = { t: 0, ready: false, progress: 0, tasks: [] as Promise<unknown>[], done: 0, note: '' };
@@ -148,7 +150,10 @@ export class App {
         if (this.god) { sim.hp = Math.max(sim.hp, 3); }
         const f = this.input.frame((x, y) => sim.tags.some((t) => t.rect && t.enabled && x >= t.rect.x && x <= t.rect.x + t.rect.w && y >= t.rect.y && y <= t.rect.y + t.rect.h));
         if (this.input.consumeSwap()) { this.sfx.play('ui'); this.hud.toast(this.input.weapon === 'gift' ? 'GIFT CANNON' : 'SHOTGUN'); }
-        sim.update(dt, f);
+        // hit-stop after a big multi-kill: the world crawls for a beat, the HUD keeps real time
+        const sdt = this.hitStop > 0 ? dt * 0.25 : dt;
+        this.hitStop = Math.max(0, this.hitStop - dt);
+        sim.update(sdt, f);
         this.drain(sim.events);
         sim.events = [];
         this.hud.update(dt);
@@ -183,6 +188,14 @@ export class App {
         case 'panel': this.hud.panel(e.text, e.color, this.w, this.h); this.phone.say(e.text); if (e.text.includes('HEAD') || e.text === 'POP!') this.sfx.stinger('hit'); break;
         case 'bark': { this.hud.bark(e.text, e.who, e.zombie); const vf = voiceFile(e.text, e.who); if (vf) void this.sfx.speak(vf); else if (e.text.includes('{beep}')) this.sfx.play('bleep'); break; }
         case 'toast': this.hud.toast(e.text); break;
+        case 'multi': {
+          this.hud.multi(e.n, e.heads, e.pts, e.x, e.y);
+          this.sfx.combo(e.n, (e.x / this.w) * 2 - 1);
+          this.phone.say(e.n >= 3 ? `${e.n} IN ONE!` : 'DOUBLE TAP!');
+          this.shake = Math.min(24, this.shake + (4 + e.n * 2) * this.settings.shake);
+          if (e.n >= 3) this.hitStop = Math.min(0.22, 0.1 + (e.n - 3) * 0.04);   // a beat of slow-mo on the big ones
+          break;
+        }
         case 'flash': this.hud.flash = { color: e.color, a: e.a }; break;
         case 'bossIntro': {
           this.music(BOSS_THEME_OF[this.chapter]);
@@ -556,6 +569,7 @@ export class App {
             <tr><td>TIME</td><td>${fmtTime(stats.time)}${rec ? ' <b class="new">NEW BEST</b>' : ''}</td></tr>
             <tr><td>KILLS</td><td>${stats.kills}</td></tr>
             <tr><td>HEADSHOTS</td><td>${stats.headshots}</td></tr>
+            <tr><td>BEST COMBO</td><td>x${stats.bestCombo ?? 0}${(stats.bestMulti ?? 0) >= 2 ? ` · ${stats.bestMulti} IN ONE SHOT` : ''}</td></tr>
             <tr><td>ACCURACY</td><td>${acc}%</td></tr>
             <tr><td>CHIMNEYS</td><td>${stats.chimneys} / ${stats.chimneysTotal}</td></tr>
             <tr><td>QUEENS SAVED</td><td>${stats.saved} / ${stats.survivorsTotal}</td></tr>
@@ -609,7 +623,7 @@ const accOf = (s: ChapterStats) => (s.shots ? Math.round((s.hits / s.shots) * 10
 /** Arcade points: kills and headshots, big bonuses for gifts and saves, plus accuracy and speed. */
 function scoreOf(s: ChapterStats, acc: number, chapter: number) {
   const par = chapter === 1 ? 240 : chapter === 2 ? 220 : 300;
-  return Math.round(s.kills * 100 + s.headshots * 50 + s.chimneys * 1000 + s.saved * 1500 + acc * 25 + Math.max(0, par - s.time) * 10);
+  return Math.round(s.kills * 100 + s.headshots * 50 + s.chimneys * 1000 + s.saved * 1500 + acc * 25 + Math.max(0, par - s.time) * 10 + (s.comboPts ?? 0));
 }
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
