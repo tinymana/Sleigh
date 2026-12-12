@@ -581,5 +581,19 @@ export const VOICED_BANTER: VoiceBatch[] = [
   "Nothing's covered, kid.",
   "Watch it, shorty."
  ]
+},
+{
+ "id": "santa-combo",
+ "who": "SANTA",
+ "lines": [
+  "Two for one!",
+  "Double tap, baby!",
+  "Triple sleigh!",
+  "Three wise men... down!",
+  "Quad squad!",
+  "Five golden KILLS!",
+  "SLEIGHAUGHTER!",
+  "Aw, I was on a roll!"
+ ]
 }
 ];

@@ -31,3 +31,13 @@ export const ELF = {
     { line: 'Love the zombie in the sequins. Very you.', reply: 'Watch it, shorty.' },
   ],
 };
+
+/** Santa calling out his own combo shots (batch santa-combo). Index = kills in one blast; 2 and 3 have two takes. */
+export const COMBO = {
+  two: ['Two for one!', 'Double tap, baby!'],
+  three: ['Triple sleigh!', 'Three wise men... down!'],
+  four: 'Quad squad!',
+  five: 'Five golden KILLS!',
+  more: 'SLEIGHAUGHTER!',
+  broken: 'Aw, I was on a roll!',
+};

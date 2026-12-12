@@ -1,6 +1,6 @@
 // SLEIGH rail-shooter simulation. DOM-free: the app feeds input + view size,
 // renderer/audio read state and drain `events`. A retry is a fresh Sim.
-import { JESUS, JESUS_WHO, ELF, ELF_WHO } from './lines';
+import { JESUS, JESUS_WHO, ELF, ELF_WHO, COMBO } from './lines';
 import { TUNING, SPRITES, zcharFor, NBox, SURVIVOR_ART } from '../config';
 import { BRAWLERS, BrawlerDef, BrawlerPose, PROJ_ART, isBrawler } from './bosses';
 
@@ -867,11 +867,14 @@ export class Sim {
     this.stats.comboPts += pts;
     this.panelCd = 0.9;   // the callout replaces this blast's HEADSHOT panels
     this.emit({ t: 'multi', n, heads, pts, x: m ? sx / m : this.view.w / 2, y: m ? sy / m : this.view.h * 0.4 });
+    // Santa calls it: always on the big ones, now and then on a double (so it doesn't wear thin)
+    const line = n === 2 ? this.pick(COMBO.two) : n === 3 ? this.pick(COMBO.three) : n === 4 ? COMBO.four : n === 5 ? COMBO.five : COMBO.more;
+    if (n >= 3 || this.rnd() < 0.4) this.bark(line, undefined, n >= 3);
   }
 
   /** The chain ends: run out of time quietly, or get broken (hurt, or a clean miss) with a note if it was a good one. */
   private endCombo(broken: boolean) {
-    if (broken && this.combo >= 5) this.emit({ t: 'toast', text: `COMBO x${this.combo} BROKEN` });
+    if (broken && this.combo >= 5) { this.emit({ t: 'toast', text: `COMBO x${this.combo} BROKEN` }); if (this.combo >= 8) this.bark(COMBO.broken, undefined, true); }
     this.combo = 0; this.comboT = 0;
   }
 
