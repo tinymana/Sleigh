@@ -8,6 +8,7 @@ import { BRAWLERS, PROJ_ART, isBrawler } from '../game/bosses';
 import { Sprites, drawSprite, drawPart, drawCollapse, walkPose } from './sprites';
 import type { Img } from '../core/assets';
 import type { PlateDef } from '../game/chapters';
+import { TipRenderer } from './tip';
 import * as I from './ink';
 
 type V3 = [number, number, number];
@@ -269,8 +270,23 @@ export class View3D {
     g.restore();
   }
 
+  /** 2.5D painted levels (WebGL); null until first needed, stays off where WebGL isn't available */
+  private tip: TipRenderer | null = null;
+  /** Draw a plate in 2.5D if it has a TipDef and everything it needs is loaded. */
+  private plateTip(p: PlateDef, mode: 'bg' | 'fg'): boolean {
+    if (!p.tip) return false;
+    const base = mode === 'bg' ? this.art(p.tip.clean) : p.fg ? this.art(p.fg) : undefined;
+    const c = p.tip.cut?.[0], cut = c ? this.art(c.file) : undefined;
+    if (!base || (mode === 'bg' && c && !cut)) return false;
+    this.tip ??= new TipRenderer();
+    if (!this.tip.ok) return false;
+    this.tip.draw(this.g, p, this.v, this.cam, mode, base, cut);
+    return true;
+  }
+
   private plateBg(sim: Sim): boolean {
     const p = this.plateFor(sim);
+    if (p && this.plateTip(p, 'bg')) return true;
     const img = p && this.art(p.bg);
     if (!p || !img) return false;
     const dz = Math.max(0, this.cam.z - p.zRef);
@@ -282,6 +298,7 @@ export class View3D {
   /** The foreground frame is a few steps away: it rushes past and fades as Santa moves up the street. */
   private plateFg(sim: Sim) {
     const p = this.plateFor(sim);
+    if (p?.tip && p.fg && this.tip?.ok && this.art(p.tip.clean)) { this.plateTip(p, 'fg'); return; }
     const img = p?.fg && this.art(p.fg);
     if (!p || !img) return;
     const near = 4, dz = Math.max(0, this.cam.z - p.zRef);

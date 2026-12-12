@@ -34,7 +34,20 @@ export interface BarkDef { at: number; text: string }
  * rushes past and fades as the camera advances.
  * Ground pixel -> world: x = 1.6*(px - vpx)/(py - vpy), z = zRef + 1.6*0.95*plateHeight/(py - vpy).
  */
-export interface PlateDef { bg: string; fg?: string; vp: [number, number]; size: [number, number]; zRef: number; match: number }
+/** 2.5D: the painting as a box of a place (see render/tip.ts). Distances in metres, painting camera at x 0. */
+export interface TipDef {
+  /** the painting with its hanging cut-outs lifted off and the gaps filled */
+  clean: string;
+  /** side walls (shopfronts): x of the left and right wall */
+  walls: [number, number];
+  /** distance of the backdrop (hills, sky) */
+  far: number;
+  /** hanging cut-outs: file, its box in painting pixels, and how far down the street it hangs */
+  cut?: { file: string; box: [number, number, number, number]; z: number }[];
+  /** the foreground frame's distance (default zRef + 3.2) */
+  fgZ?: number;
+}
+export interface PlateDef { bg: string; fg?: string; vp: [number, number]; size: [number, number]; zRef: number; match: number; tip?: TipDef }
 const PLATE: [number, number] = [1672, 941];
 
 export interface ShotDef {
@@ -99,7 +112,11 @@ const crash: ShotDef = {
   id: 'c1-crash', kind: 'blvd', enter: 'cut', cast: CAST_BLVD,
   // Painted boulevard. Positions below are read off the painting (see plate): the manhole is at (-2, 13.3),
   // the Glitter Box and Santa's Lap Lounge doors at x = -13.6 / +13.2, z = 19.5.
-  plate: { bg: 'blvd-plate.webp', fg: 'blvd-fg.webp', vp: [836, 562], size: PLATE, zRef: 1.2, match: 12 },
+  plate: {
+    bg: 'blvd-plate.webp', fg: 'blvd-fg.webp', vp: [836, 562], size: PLATE, zRef: 1.2, match: 12,
+    // 2.5D: shopfronts ~14 m either side, hills far off, the MERRY XXXMAS banner hanging 28 m down the street
+    tip: { clean: 'blvd-clean.webp', walls: [-14, 14.5], far: 150, cut: [{ file: 'blvd-banner.webp', box: [494, 180, 1173, 293], z: 28 }] },
+  },
   keys: [
     { t: 0, x: 0.4, z: 0, y: 0.5, roll: 0.25, yaw: 0.2, hz: 0.597 }, { t: 1.4, x: 0.2, z: 0.6, y: 1.6, roll: 0, yaw: 0.05, hz: 0.597 },
     { t: 2.2, x: 0, z: 1.2, hz: 0.597 }, { t: 4.0, x: 0, z: 4.5, hz: 0.597 }, { t: 6.6, x: 0, z: 24, hz: 0.597 },

@@ -459,7 +459,7 @@ export class App {
     const after = (f: string) => artP.then(() => this.assets.load(f));
     const tasks = [this.fontsReady, artP.then(() => this.sfx.preloadTheme(theme)), artP.then(() => this.sfx.preloadTheme(boss)), artP.then(() => this.sfx.preloadVoices(VOICE_FILES)), artP, after(BOSS_CARDS[CHAPTERS[chapter].boss].file),
       ...cast.flatMap((c) => spriteFiles(c).map((f) => after(f))),
-      ...[...CHAPTERS[chapter].shots.map((s) => s.plate), CHAPTERS[chapter].arenaPlate].flatMap((p) => (p ? [p.bg, p.fg].filter((f): f is string => !!f) : [])).map((f) => after(f)),
+      ...[...CHAPTERS[chapter].shots.map((s) => s.plate), CHAPTERS[chapter].arenaPlate].flatMap((p) => (p ? [p.bg, p.fg, p.tip?.clean, ...(p.tip?.cut ?? []).map((c) => c.file)].filter((f): f is string => !!f) : [])).map((f) => after(f)),
       ...(ch.boss === 'jesus' ? ['sprites/tree/unlit.webp', 'sprites/tree/lit.webp', 'sprites/bell.webp'].map((f) => after(f)) : []),
       ...[...FP_FILES, ...PROP_FILES].map((f) => after(f))];
     this.card.tasks = tasks;
