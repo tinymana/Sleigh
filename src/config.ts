@@ -97,7 +97,7 @@ export const TUNING = {
   /** Damage each pellet (or elf bullet) does to a boss. Bosses soak most of a blast, so a pellet counts for
    *  half: fights last long enough for their attacks to matter (the shotgun buff for zombies left them melting). */
   bossPellet: 0.5,
-  bossHp: 190,
+  bossHp: 200,
   rudolphHp: 140,
   /** Santa's Little Helper (player 2): a six-shot revolver, one heavy bullet per pull, spare ammo never runs out. */
   elfCylinder: 6, elfReload: 1.1, elfCooldown: 0.2, elfDamage: 3,
