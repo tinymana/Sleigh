@@ -102,8 +102,28 @@ export class Sfx {
   setMusicVolume(v: number) { this.musicVol = v; if (this.musicBus) this.musicBus.gain.setTargetAtTime(v * v, this.ctx!.currentTime, 0.05); }
 
   private silentEl: HTMLAudioElement | null = null;
+  /** true while the game itself has paused the audio (pause menu): taps then don't wake it */
+  private held = false;
+  private lastTry = 0;
+  private restartTheme: Theme | null = null;
+
+  /** The audio never came back (iOS after switching apps, especially Chrome): drop it and start fresh. */
+  private rebuildAudio() {
+    const theme = this.theme;
+    try { this.stopMusic(0); } catch { /* ignore */ }
+    try { this.voiceSrc?.stop(); } catch { /* ignore */ }
+    const old = this.ctx;
+    this.ctx = null; this.theme = null; this.tracks = null; this.layers = null; this.voiceSrc = null;
+    try { void old?.close(); } catch { /* ignore */ }
+    this.restartTheme = theme; // decoded sounds and music are kept: they work in the new audio too
+  }
+
   /** Must be called from a user gesture at least once. */
   unlock() {
+    if (this.held) return;
+    // a tap finds the audio still off although an earlier tap (a moment ago) asked it to start: it's stuck
+    const now = performance.now();
+    if (this.ctx && this.ctx.state !== 'running' && this.lastTry && now - this.lastTry > 600) this.rebuildAudio();
     // iPhone/iPad: Web Audio obeys the ring/silent switch unless the page counts as a media player.
     // iOS 17+ lets us say so; older iOS needs a silent looping <audio> playing to switch the session over.
     try { const as = (navigator as any).audioSession; if (as && as.type !== 'playback') as.type = 'playback'; } catch { /* not supported */ }
@@ -130,16 +150,19 @@ export class Sfx {
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
     if (this.ctx.state !== 'running') {
-      this.ctx.resume().catch(() => {}); // also 'interrupted' (a call, another app)
+      this.lastTry = now;
+      this.ctx.resume().then(() => { if (this.ctx?.state === 'running') this.lastTry = 0; }).catch(() => {}); // also 'interrupted' (a call, another app)
       // iOS: some versions only open the audio once a sound has actually started inside the tap
       try { const b = this.ctx.createBuffer(1, 1, 22050), src = this.ctx.createBufferSource(); src.buffer = b; src.connect(this.ctx.destination); src.start(0); } catch { /* ignore */ }
     }
+    else this.lastTry = 0;
     this.preloadSfx();
+    if (this.restartTheme) { const t = this.restartTheme; this.restartTheme = null; void this.startMusic(t); }
   }
 
   get ready() { return !!this.ctx && this.ctx.state === 'running'; }
-  suspend() { this.ctx?.suspend().catch(() => {}); }
-  resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); if (this.silentEl?.paused) this.silentEl.play().catch(() => {}); }
+  suspend() { this.held = true; this.ctx?.suspend().catch(() => {}); }
+  resume() { this.held = false; if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); if (this.silentEl?.paused) this.silentEl.play().catch(() => {}); }
 
   // ---------------------------------------------------------------- blocks
   private out(vol: number, pan: number): AudioNode {

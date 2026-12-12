@@ -88,8 +88,8 @@ export class App {
     this.assets.load(TITLE_FILE).then(() => [LOADERS.ch1.file, LOADERS.ch4.file, BOSS_CARDS.rudolph.file, BOSS_CARDS.chad.file, BOSS_CARDS.jesus.file, DOWN_FILE, CLEAR_FILE].forEach((f) => this.assets.load(f)));
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('blur', () => { if (this.mode === 'play' && !this.paused) this.togglePause(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden && this.mode === 'play' && !this.paused) this.togglePause(); if (!document.hidden) this.sfx.resume(); });
-    window.addEventListener('focus', () => this.sfx.resume());
+    document.addEventListener('visibilitychange', () => { if (document.hidden && this.mode === 'play' && !this.paused) this.togglePause(); if (!document.hidden && !this.paused) this.sfx.resume(); });
+    window.addEventListener('focus', () => { if (!this.paused) this.sfx.resume(); });
     // Browsers keep audio locked until this page itself is clicked, tapped or typed on (a phone trigger
     // doesn't count), so any interaction anywhere on the TV page switches sound on.
     for (const ev of ['pointerdown', 'touchend', 'keydown', 'click'] as const) document.addEventListener(ev, () => this.sfx.unlock(), { capture: true, passive: true });
@@ -120,7 +120,7 @@ export class App {
     const dt = Math.min(0.05, (now - (this.last || now)) / 1000);
     this.last = now;
     // the browser is holding the sound back: say so on the TV instead of playing silently
-    this.soundHint.classList.toggle('on', !this.sfx.ready && this.time > 1.5);
+    this.soundHint.classList.toggle('on', !this.sfx.ready && !this.paused && this.time > 1.5);
     this.time += dt;
     const g = this.g;
     this.syncPhone(dt);
