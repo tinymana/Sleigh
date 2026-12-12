@@ -36,16 +36,21 @@ export interface BarkDef { at: number; text: string }
  */
 /** 2.5D: the painting as a box of a place (see render/tip.ts). Distances in metres, painting camera at x 0. */
 export interface TipDef {
-  /** the painting with its hanging cut-outs lifted off and the gaps filled */
-  clean: string;
+  /** the painting with its hanging cut-outs lifted off and the gaps filled (default: the plate itself) */
+  clean?: string;
   /** side walls (shopfronts): x of the left and right wall */
   walls: [number, number];
-  /** distance of the backdrop (hills, sky) */
+  /** distance of the backdrop (hills, sky, back wall) */
   far: number;
+  /** indoor levels: ceiling height in metres */
+  ceiling?: number;
   /** hanging cut-outs: file, its box in painting pixels, and how far down the street it hangs */
   cut?: { file: string; box: [number, number, number, number]; z: number }[];
   /** the foreground frame's distance (default zRef + 3.2) */
   fgZ?: number;
+  /** share of the camera's walk the painting follows (default 1): a long walk into a shallow painting is
+   *  shortened so it never stretches past what the painting shows */
+  travel?: number;
 }
 export interface PlateDef { bg: string; fg?: string; vp: [number, number]; size: [number, number]; zRef: number; match: number; tip?: TipDef }
 const PLATE: [number, number] = [1672, 941];
@@ -193,7 +198,7 @@ export const ROOFTOPS: ShotDef = {
 const pool: ShotDef = {
   id: 'c1-pool', kind: 'pool', enter: 'splash', cast: CAST_POOL,
   // Painted pool: water spans x -4.6..4.0 from z 6.6 out; the cabana chimney top is at (17.1, 10, 28.5).
-  plate: { bg: 'pool-plate.webp', fg: 'pool-fg.webp', vp: [836, 505], size: PLATE, zRef: 2.5, match: 10 },
+  plate: { bg: 'pool-plate.webp', fg: 'pool-fg.webp', vp: [836, 505], size: PLATE, zRef: 2.5, match: 10, tip: { walls: [-12, 12], far: 45 } },
   keys: [{ t: 0, x: 0, z: 0 }, { t: 1.6, x: 0, z: 2.5 }, { t: 4.6, x: 0.6, z: 9, yaw: 0.08 }],
   holds: [{ at: 1.6, until: 'clear', group: 'a', max: 32 }],
   spawns: [
@@ -225,7 +230,7 @@ export const CHAPTER1: ChapterDef = {
   id: 1, num: 1, title: 'THE BOULEVARD', sub: 'WEST HOLLYWEIRD, 11:02 PM', loader: 'ch1', gifts: 6,
   // The rooftops (`ROOFTOPS` above) come back once their painted plate arrives; only roof-fg.webp exists so far.
   shots: [crash, pool], boss: 'rudolph', arena: 'lot',
-  arenaPlate: { bg: 'lot-plate.webp', fg: 'lot-fg.webp', vp: [838, 384], size: PLATE, zRef: 0, match: 10 },
+  arenaPlate: { bg: 'lot-plate.webp', fg: 'lot-fg.webp', vp: [838, 384], size: PLATE, zRef: 0, match: 10, tip: { walls: [-10, 10], far: 15 } },
   bossName: 'RUDOLPH', bossTag: 'THE RED-NOSED ROADKILL',
   bossIntro: 'Rudolph?! You were supposed to be the {beep} designated driver!',
   bossOutro: 'Nose-ectomy. Merry Christmas, buddy.',
@@ -240,7 +245,7 @@ const gymFloor: ShotDef = {
   id: 'c2-gym', kind: 'gym', enter: 'cut', cast: CAST_GYM,
   // Main floor. Open floor x -3.5..3.5 out to the back wall at z ~18; lobby doors centre back,
   // the rack row on the left (x ~ -5.5), treadmills on the right (x ~ 4.5, z 8..15).
-  plate: { bg: 'gym-plate.webp', vp: [836, 445], size: PLATE, zRef: 1, match: 10 },
+  plate: { bg: 'gym-plate.webp', vp: [836, 445], size: PLATE, zRef: 1, match: 10, tip: { walls: [-5.6, 6], far: 20, ceiling: 4.3 } },
   keys: [
     { t: 0, x: 0, z: 0, hz: 0.473 }, { t: 1.6, x: 0, z: 2, hz: 0.473 },
     { t: 4.2, x: -0.4, z: 6, yaw: -0.04, hz: 0.473 }, { t: 6.8, x: 0, z: 18, hz: 0.473 },
@@ -288,7 +293,7 @@ const gymPool: ShotDef = {
   id: 'c2-pool', kind: 'pool', enter: 'climb', cast: CAST_GYMPOOL,
   // Rooftop lap pool: water x -2.2..2.2 from z ~3 to the far edge at z ~12.5; cabanas and loungers on the
   // left deck (x -3.5..-7), the Swole Shakes bar on the right (x 4..6, z 6..12).
-  plate: { bg: 'gympool-plate.webp', vp: [836, 387], size: PLATE, zRef: 0, match: 10 },
+  plate: { bg: 'gympool-plate.webp', vp: [836, 387], size: PLATE, zRef: 0, match: 10, tip: { walls: [-3.6, 4.8], far: 20 } },
   keys: [{ t: 0, x: 0, z: 0, hz: 0.411 }, { t: 1.4, x: 0, z: 0.8, hz: 0.411 }, { t: 4.4, x: 0.3, z: 1.6, yaw: 0.03, hz: 0.411 }],
   holds: [{ at: 1.4, until: 'clear', group: 'a', max: 34 }],
   spawns: [
@@ -319,7 +324,7 @@ export const CHAPTER2: ChapterDef = {
   id: 2, num: 2, title: 'SWOLE NIGHT', sub: 'SWOLE NIGHT FITNESS, 11:21 PM', loader: 'gym', gifts: 4,
   shots: [gymFloor, gymPool], boss: 'chad', arena: 'deck',
   // The sun deck: stage at z ~14, the smashed shake cart front-left around (-3, 5.6).
-  arenaPlate: { bg: 'gym-arena.webp', vp: [836, 440], size: PLATE, zRef: 0, match: 10 },
+  arenaPlate: { bg: 'gym-arena.webp', vp: [836, 440], size: PLATE, zRef: 0, match: 10, tip: { walls: [-7, 7], far: 17 } },
   bossName: 'CHAD THUNDERCALVES', bossTag: 'NEVER SKIPPED A SHAKE',
   bossIntro: "Chad?! Bro, it's Christmas Eve. Who works out on Christmas Eve?",
   bossOutro: 'Should have skipped leg day. Oh wait. You did.',
@@ -333,7 +338,7 @@ const clubFloor: ShotDef = {
   id: 'c3-floor', kind: 'club', enter: 'cut', cast: CAST_CLUB,
   // The light-up dance floor: open x -4..4 out to the stage steps at z ~13; booths on the left (x ~ -6),
   // the DJ rig and bar on the right (x ~ 5.5).
-  plate: { bg: 'club-plate.webp', vp: [836, 474], size: PLATE, zRef: 1, match: 10 },
+  plate: { bg: 'club-plate.webp', vp: [836, 474], size: PLATE, zRef: 1, match: 10, tip: { walls: [-5.5, 4.8], far: 16, ceiling: 6 } },
   keys: [
     { t: 0, x: 0, z: 0, hz: 0.504 }, { t: 1.4, x: 0, z: 1.5, hz: 0.504 },
     { t: 4.0, x: 0.4, z: 4.5, yaw: 0.04, hz: 0.504 }, { t: 6.6, x: 0, z: 14, hz: 0.504 },
@@ -381,7 +386,7 @@ const clubBar: ShotDef = {
   id: 'c3-bar', kind: 'club', enter: 'whoosh', cast: CAST_CLUB,
   // The VIP lounge: the bar runs down the left (x ~ -3.5), booths and the wig wall on the right (x 3..6),
   // the neon VIP hallway straight ahead (x 0, z ~17).
-  plate: { bg: 'club-bar.webp', vp: [839, 466], size: PLATE, zRef: 0, match: 10 },
+  plate: { bg: 'club-bar.webp', vp: [839, 466], size: PLATE, zRef: 0, match: 10, tip: { walls: [-3, 3.5], far: 15, ceiling: 5 } },
   keys: [{ t: 0, x: 0, z: 0, hz: 0.495 }, { t: 1.4, x: 0, z: 1.0, hz: 0.495 }, { t: 4.4, x: -0.3, z: 2.0, yaw: -0.03, hz: 0.495 }],
   holds: [{ at: 1.4, until: 'clear', group: 'a', max: 34 }],
   spawns: [
@@ -412,7 +417,7 @@ export const CHAPTER3: ChapterDef = {
   id: 3, num: 3, title: 'CLUB TINSEL', sub: 'CLUB TINSEL, 11:34 PM', loader: 'club', gifts: 4,
   shots: [clubFloor, clubBar], boss: 'gangrene', arena: 'runway',
   // The main stage: the runway runs from the stage (z ~17) straight at the camera, x -1.6..1.6.
-  arenaPlate: { bg: 'club-arena.webp', vp: [836, 517], size: PLATE, zRef: 0, match: 10 },
+  arenaPlate: { bg: 'club-arena.webp', vp: [836, 517], size: PLATE, zRef: 0, match: 10, tip: { walls: [-6.5, 6.5], far: 19, ceiling: 10 } },
   bossName: 'LADY GANGRENE', bossTag: 'QUEEN OF THE DEATH DROP',
   bossIntro: 'Lady Gangrene?! Honey, your show ended an hour ago.',
   bossOutro: 'Sashay away, sweetheart. Permanently.',
@@ -424,7 +429,7 @@ const concourse: ShotDef = {
   id: 'c4-concourse', kind: 'mall', enter: 'cut', cast: CAST_MALL,
   // Two-storey concourse: the fountain sits dead ahead (x -1.6..1.6, z ~9.5), the escalators behind it
   // (z ~13), shutters down both sides (x ~ -5.5 / 5.5, z 6..12). Swole Night's mall location is upstairs.
-  plate: { bg: 'mall-plate.webp', vp: [838, 565], size: PLATE, zRef: 1, match: 10 },
+  plate: { bg: 'mall-plate.webp', vp: [838, 565], size: PLATE, zRef: 1, match: 10, tip: { walls: [-5.7, 5.7], far: 16, ceiling: 9 } },
   keys: [
     { t: 0, x: 0, z: 0, hz: 0.6 }, { t: 1.4, x: 0, z: 1.5, hz: 0.6 },
     { t: 4.0, x: 0.3, z: 3.5, yaw: 0.03, hz: 0.6 }, { t: 6.6, x: -2.5, z: 13, yaw: -0.1, hz: 0.6 },
@@ -471,7 +476,7 @@ const concourse: ShotDef = {
 const foodCourt: ShotDef = {
   id: 'c4-food', kind: 'mall', enter: 'whoosh', cast: CAST_MALL,
   // Food court: counters along the back (z ~19), tables both sides (x ~ -5 / 5, z 6..13), open aisle down the middle.
-  plate: { bg: 'mall-food.webp', vp: [836, 400], size: PLATE, zRef: 0, match: 10 },
+  plate: { bg: 'mall-food.webp', vp: [836, 400], size: PLATE, zRef: 0, match: 10, tip: { walls: [-9, 9], far: 14, ceiling: 5.5 } },
   keys: [{ t: 0, x: 0, z: 0, hz: 0.425 }, { t: 1.4, x: 0, z: 1.0, hz: 0.425 }, { t: 4.4, x: 0.3, z: 2.0, yaw: 0.03, hz: 0.425 }],
   holds: [{ at: 1.4, until: 'clear', group: 'a', max: 34 }],
   spawns: [
@@ -502,7 +507,7 @@ export const CHAPTER4: ChapterDef = {
   id: 4, num: 4, title: 'THE MALL', sub: 'WEST HOLLYWEIRD GALLERIA, 11:47 PM', loader: 'mall', gifts: 4,
   shots: [concourse, foodCourt], boss: 'mallsanta', arena: 'village',
   // Santa's Village: the throne stage sits at z ~9; candy canes and the queue rope frame the floor.
-  arenaPlate: { bg: 'mall-arena.webp', vp: [836, 400], size: PLATE, zRef: 0, match: 10 },
+  arenaPlate: { bg: 'mall-arena.webp', vp: [836, 400], size: PLATE, zRef: 0, match: 10, tip: { walls: [-5, 5], far: 9.5, ceiling: 9 } },
   bossName: 'MALL SANTA', bossTag: 'FORTY-NINE NINETY-NINE A PHOTO',
   bossIntro: 'A mall Santa?! Buddy, you are giving us ALL a bad name.',
   bossOutro: 'Nobody pays fifty bucks for a photo with a fake.',
@@ -517,7 +522,7 @@ const hill: ShotDef = {
   id: 'c4-hill', kind: 'hill', enter: 'cut', cast: CAST_HILL,
   // Painted graveyard hill. The ground climbs toward the church, so the rectory chimney is placed by its
   // screen position at `match` distance: (14.2, 7.5, 26).
-  plate: { bg: 'hill-plate.webp', fg: 'hill-fg.webp', vp: [802, 438], size: PLATE, zRef: 4, match: 22 },
+  plate: { bg: 'hill-plate.webp', fg: 'hill-fg.webp', vp: [802, 438], size: PLATE, zRef: 4, match: 22, tip: { walls: [-3.5, 3.5], far: 40, travel: 0.35 } },
   keys: [{ t: 0, x: 0, z: 0 }, { t: 1.8, x: 0, z: 4 }, { t: 4.8, x: 0, z: 13 }, { t: 7.4, x: 0, z: 22 }],
   holds: [
     { at: 1.8, until: 'clear', group: 'a', max: 32 },
@@ -558,7 +563,7 @@ const hill: ShotDef = {
 export const CHAPTER5: ChapterDef = {
   id: 5, num: 5, title: 'MIDNIGHT MASSACRE', sub: 'ST. TINSELTOWN, 11:58 PM', loader: 'ch4', gifts: 2,
   shots: [hill], boss: 'jesus', arena: 'church',
-  arenaPlate: { bg: 'church-plate.webp', vp: [836, 560], size: PLATE, zRef: 0, match: 10 },
+  arenaPlate: { bg: 'church-plate.webp', vp: [836, 560], size: PLATE, zRef: 0, match: 10, tip: { walls: [-5.5, 5.5], far: 13 } },
   bossName: 'ZOMBIE JESUS', bossTag: 'THE BIRTHDAY BOY',
   bossIntro: "Oh, come ON. It's YOUR {beep} birthday!",
   bossOutro: 'Happy birthday. Sorry about the halo.',

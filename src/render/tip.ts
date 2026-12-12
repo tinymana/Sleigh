@@ -10,6 +10,9 @@ import type { Cam, View } from '../game/proj';
 import type { PlateDef } from '../game/chapters';
 import type { Img } from '../core/assets';
 
+/** share of a sideways camera move the painted plate follows (see draw) */
+const LATERAL = 0.25;
+
 const VS = `attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
 
 const FS = `precision highp float;
@@ -19,7 +22,7 @@ uniform vec2 uOrigin;   // CSS position of the output's top-left corner
 uniform float uW, uF, uHy;      // screen width, focal length, horizon (CSS px)
 uniform vec3 uCam; uniform float uYaw;
 uniform vec2 uVp, uSize; uniform float uFp, uZRef, uEye;   // the painting's own camera
-uniform float uXL, uXR, uFar;
+uniform float uXL, uXR, uFar, uCeil;   // uCeil: ceiling height (0 = open sky)
 uniform sampler2D uTex;         // background painting (or the foreground frame in mode 1)
 uniform sampler2D uCut; uniform vec4 uCutBox; uniform float uCutZ, uHasCut;
 uniform float uMode, uFgZ;
@@ -45,6 +48,7 @@ void main() {
   }
   float big = 1e9, t = d.z > 0.0 ? (uFar - uCam.z) / d.z : big;
   if (d.y < -1e-5) t = min(t, -uCam.y / d.y);
+  if (uCeil > 0.0 && d.y > 1e-5) t = min(t, (uCeil - uCam.y) / d.y);
   if (d.x < -1e-5) t = min(t, (uXL - uCam.x) / d.x);
   if (d.x > 1e-5) t = min(t, (uXR - uCam.x) / d.x);
   vec2 q = toPaint(uCam + d * t) / uSize;
@@ -94,7 +98,7 @@ export class TipRenderer {
       const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       const a = gl.getAttribLocation(p, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-      for (const n of ['uRes', 'uPx', 'uOrigin', 'uW', 'uF', 'uHy', 'uCam', 'uYaw', 'uVp', 'uSize', 'uFp', 'uZRef', 'uEye', 'uXL', 'uXR', 'uFar', 'uTex', 'uCut', 'uCutBox', 'uCutZ', 'uHasCut', 'uMode', 'uFgZ'])
+      for (const n of ['uRes', 'uPx', 'uOrigin', 'uW', 'uF', 'uHy', 'uCam', 'uYaw', 'uVp', 'uSize', 'uFp', 'uZRef', 'uEye', 'uXL', 'uXR', 'uFar', 'uCeil', 'uTex', 'uCut', 'uCutBox', 'uCutZ', 'uHasCut', 'uMode', 'uFgZ'])
         this.loc[n] = gl.getUniformLocation(p, n);
       gl.uniform1i(this.loc.uTex, 0); gl.uniform1i(this.loc.uCut, 1);
       this.blank = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.blank);
@@ -139,15 +143,22 @@ export class TipRenderer {
     if (this.canvas.width !== cw || this.canvas.height !== ch) { this.canvas.width = cw; this.canvas.height = ch; }
     gl.viewport(0, 0, cw, ch);
     const [pw, ph] = plate.size, [vx, vy] = plate.vp, fp = 0.95 * ph;
-    // the painting must reach the screen edges: on screens wider than the painting, narrow the view a touch
-    const F = Math.max(v.F, (v.w / 2) * fp / Math.min(vx, pw - vx), v.hy * fp / vy, (v.h - v.hy) * fp / (ph - vy));
+    // Sideways the painting only reaches so far, so a lane step moves the plate's camera a quarter as far
+    // (like the flat plates' gentle slide). Before the painting's own viewpoint the plate holds still.
+    const cxe = cam.x * LATERAL, cze = plate.zRef + Math.max(0, cam.z - plate.zRef) * (tip.travel ?? 1);
+    // The painting must reach every screen edge. Far edges: the classic cover rule. Near floor at the bottom
+    // corners: a lane step looks past the painting's side unless we narrow the view a touch (the flat plates
+    // zoomed in the same way).
+    const below = Math.max(1, v.h - v.hy), side = 0.8 * v.w / below;   // floor x at the bottom corners, per unit lateral reach
+    const need = Math.max(Math.max(0, side - cxe) * fp / vx, Math.max(0, side + cxe) * fp / (pw - vx), 1.6 * fp / (ph - vy));
+    const F = Math.max(v.F, (v.w / 2) * fp / Math.min(vx, pw - vx), v.hy * fp / vy, (need - (cze - plate.zRef)) * below / 1.6);
     const L = this.loc;
     gl.uniform2f(L.uRes, cw, ch); gl.uniform1f(L.uPx, px); gl.uniform2f(L.uOrigin, ox, oy);
     gl.uniform1f(L.uW, v.w); gl.uniform1f(L.uF, F); gl.uniform1f(L.uHy, v.hy);
-    gl.uniform3f(L.uCam, cam.x, cam.y, cam.z); gl.uniform1f(L.uYaw, cam.yaw);
+    gl.uniform3f(L.uCam, cxe, cam.y, cze); gl.uniform1f(L.uYaw, cam.yaw);
     gl.uniform2f(L.uVp, vx, vy); gl.uniform2f(L.uSize, pw, ph); gl.uniform1f(L.uFp, fp);
     gl.uniform1f(L.uZRef, plate.zRef); gl.uniform1f(L.uEye, 1.6);
-    gl.uniform1f(L.uXL, tip.walls[0]); gl.uniform1f(L.uXR, tip.walls[1]); gl.uniform1f(L.uFar, tip.far);
+    gl.uniform1f(L.uXL, tip.walls[0]); gl.uniform1f(L.uXR, tip.walls[1]); gl.uniform1f(L.uFar, tip.far); gl.uniform1f(L.uCeil, tip.ceiling ?? 0);
     gl.uniform1f(L.uMode, mode === 'fg' ? 1 : 0); gl.uniform1f(L.uFgZ, tip.fgZ ?? plate.zRef + 3.2);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.texture(base));
     const c = tip.cut?.[0];

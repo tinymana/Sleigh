@@ -275,7 +275,7 @@ export class View3D {
   /** Draw a plate in 2.5D if it has a TipDef and everything it needs is loaded. */
   private plateTip(p: PlateDef, mode: 'bg' | 'fg'): boolean {
     if (!p.tip) return false;
-    const base = mode === 'bg' ? this.art(p.tip.clean) : p.fg ? this.art(p.fg) : undefined;
+    const base = mode === 'bg' ? this.art(p.tip.clean ?? p.bg) : p.fg ? this.art(p.fg) : undefined;
     const c = p.tip.cut?.[0], cut = c ? this.art(c.file) : undefined;
     if (!base || (mode === 'bg' && c && !cut)) return false;
     this.tip ??= new TipRenderer();
@@ -298,7 +298,7 @@ export class View3D {
   /** The foreground frame is a few steps away: it rushes past and fades as Santa moves up the street. */
   private plateFg(sim: Sim) {
     const p = this.plateFor(sim);
-    if (p?.tip && p.fg && this.tip?.ok && this.art(p.tip.clean)) { this.plateTip(p, 'fg'); return; }
+    if (p?.tip && p.fg && this.tip?.ok && this.art(p.tip.clean ?? p.bg)) { this.plateTip(p, 'fg'); return; }
     const img = p?.fg && this.art(p.fg);
     if (!p || !img) return;
     const near = 4, dz = Math.max(0, this.cam.z - p.zRef);
